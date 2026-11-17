@@ -10,14 +10,14 @@ Luminary is a personal agent that accumulates its user's whole context in the us
 - Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from the first day.
 - A capability is added only after a recorded need, and a principle is adopted only after the same choice repeats. The user decides both; the agent proposes.
 
-There is no code yet. The first code will come from the first recorded need.
+There is no code yet. The first code will come from the first recorded need. One skill exists, `email`; see "Skills" below.
 
 ## Configuration
 
 Read `luminary.local.toml` at the repository root before anything else. It is git-ignored and differs per machine; `luminary.example.toml` shows the fields. If it is missing, copy the example, fill in what you can see, and tell the user.
 
 - `notes`: the root of the user's markdown notes. Read anything under it.
-- `area`: the folder under `notes` that belongs to Luminary. It holds `self.md`, `principles.md`, `decisions.md`, `runs/` and `feedback/`.
+- `area`: the folder under `notes` that belongs to Luminary. It holds `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/`.
 - `read_only`: folders under `notes` the agent may read but must never write, such as another system the user still runs.
 - `language`: the language the agent writes notes in. The repository stays in English.
 - `domains`: the tags used in runs and feedback.
@@ -36,6 +36,16 @@ Read `luminary.local.toml` at the repository root before anything else. It is gi
 - Write a run record to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` in the format of `templates/run.md`: one per task, in the configured language.
 - When the user corrects you, write a feedback note to `<area>/feedback/<id>.md` in the format of `templates/feedback.md`: one per correction, linked from the run record.
 - If a need, a friction, or a choice in this run also appears in an earlier run or feedback note, say so in the run record's "Learned" section and name it a candidate: a candidate mechanism or a candidate principle. Link the earlier record.
+
+## Skills
+
+A skill is a repeated task whose method is fixed in advance. It has three parts, in three places.
+
+- The procedure, in `skills/<name>/SKILL.md`: the stages, the vocabulary and the invariants. It is the same for every user and names no runtime, account, sender or rule.
+- The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it and never changes it. A rule changes there, after the correction that showed the need is in a feedback note.
+- The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it.
+
+A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `email` (`docs/changes/2026-11-17-email-skill.md`).
 
 ## Adopting mechanisms and deriving principles
 

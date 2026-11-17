@@ -1,0 +1,13 @@
+---
+name: email
+description: Read and handle the user's inbox on their behalf. Sorts each new thread (act, know, file, drop), archives or trashes what the user's policy allows, asks about the rest, and leaves a ledger in the run record. Use when the user asks to check, read, triage, sweep, clean up or process their email or inbox.
+---
+
+Follow `skills/email/SKILL.md` at the repository root. That file is the procedure; this one only maps what it needs to this runtime.
+
+- Mail connector: the Gmail connector's tools. Load them with ToolSearch using the connector's name. They list and read threads, add a label, remove a thread from the inbox, and move a thread to the trash. When the connector needs authorization, stop and tell the user; do not look for another way in.
+- Connected account: the connector's profile, or the recipient address of the fetched threads when the connector has no profile call. Compare it with the policy's Accounts before fetching.
+- Question tool: `AskUserQuestion`. When this session does not have it, follow "Without a question tool".
+- Notes: the file tools, on the paths the configuration gives (`notes`, `area`).
+- Tool scope: during a run use nothing but the above and the lookups the policy names. No WebFetch, no WebSearch, no other MCP server.
+- The run record goes to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` as `templates/run.md` says, with the fields the procedure adds.
