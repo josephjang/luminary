@@ -1,0 +1,5 @@
+# AGENTS.md and the files under templates/ are prompts and note formats:
+# their exact bytes are what a runtime reads and what gets written into the
+# vault. Nothing in this repository is EOL-converted, in either direction,
+# so a clone on Windows receives the same bytes as one on macOS or Linux.
+* -text

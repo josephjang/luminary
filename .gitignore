@@ -1,0 +1,4 @@
+luminary.local.toml
+.cache/
+node_modules/
+.obsidian/
