@@ -18,7 +18,8 @@ updated: YYYY-MM-DD
 
 ## Marker label
 
-<!-- Applied before any other action. Search for it to find everything the agent touched. -->
+<!-- Applied before any other action. Search for it to find everything the agent touched.
+     The first run creates it in the mailbox if it does not exist. -->
 
 - `luminary`
 
