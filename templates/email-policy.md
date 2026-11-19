@@ -37,7 +37,19 @@ updated: YYYY-MM-DD
 
 - none
 
+## Record value
+
+<!-- What counts as "value as a record" for you: the kinds of mail you keep so you can find them later,
+     for example receipts, contracts and terms, account records, tax documents.
+     The sort stage archives these (file) and trashes only what has no value (drop).
+     Nothing here means the agent judges record value from the content alone. -->
+
+- none
+
 ## Questions and reports
+
+<!-- The proposal in a question follows the agent's content judgment: act and know propose keep,
+     file proposes archive, drop proposes trash. Write exceptions here. -->
 
 - One question per topic. A question is self-contained. Questions come before the report.
 - The report gives counts per class, then one bullet per topic. No message body. No slashes joining topics in one line.
@@ -45,16 +57,19 @@ updated: YYYY-MM-DD
 ## Sender classes
 
 <!-- The first matching row wins. The last row, other, must stay.
-     default class: a floor. The agent may raise a thread's class, never lower it.
+     default class: a floor. The agent judges every thread's class from its content and may raise it, never lower it.
      auto or ask: for rows whose default class is file or drop. act and know rows always go to the user; write ask.
      trash: allowed or forbidden. Only drop threads of an allowed row are trashed; everything else is archived.
+     other: has no default class; the agent's content judgment is the class. With ask, every unmatched thread is asked about.
+       With auto, an unmatched thread the agent is sure is file is archived, and one it is sure is drop is trashed
+       when trash is allowed (archived otherwise), and each is listed in the report. act, know and unsure threads are always asked.
      into notes: none (thread id, class and reason only), subject (also the subject), line (also one line by the agent). Never a message body.
      special handling: conditions, lookups, exceptions. -->
 
 | sender class | how to recognize | default class | auto or ask | trash | into notes | special handling |
 |---|---|---|---|---|---|---|
 | <name> | <sender, domain, subject pattern, header> | act, know, file or drop | auto or ask | allowed or forbidden | none, subject or line | |
-| other | no row above fits | (unsure) | ask | forbidden | subject | a repeated answer becomes a row above |
+| other | no row above fits | (judged) | ask | forbidden | subject | a repeated answer becomes a row above |
 
 ## Mailbox filters the user maintains
 
