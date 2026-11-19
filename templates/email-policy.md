@@ -63,6 +63,7 @@ updated: YYYY-MM-DD
        act and know threads never leave the inbox without your answer, and unsure threads are always asked; act and know rows write ask.
      trash: allowed or forbidden. Only drop threads of an allowed row are trashed; everything else is archived.
      other: has no default class; the agent's content judgment is the class. Each unmatched thread handled without a question is listed in the report.
+       Its default class column must read (judged) for its auto and trash to take effect; (unsure), from earlier templates, asks about every unmatched thread.
        Trash allowed here means the agent's judgment, not a sender you listed, chooses trash for mail from senders no row above names.
      into notes: none (thread id, class and reason only), subject (also the subject), line (also one line by the agent). Never a message body.
      special handling: conditions, lookups, exceptions. -->
