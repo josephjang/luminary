@@ -36,11 +36,11 @@ Separately, the user adopted two principles in their notes: judge from content w
 - R3: A thread matched by the `other` row is `sure` only when all of the following hold: `judged` is `file` or `drop`; nothing read is suspicious; all its messages fall in one class; it is not a message a person wrote to the user; no lookup is needed. Otherwise it is `unsure` and asked about.
 - R4: Sort's action rule applies to the `other` row like any row: `auto` with `sure` acts by class (`file` archive, `drop` trash when the row allows trash, otherwise archive); `ask` or `unsure` asks.
 - R5: The proposed answer of a question follows `judged`: `act` and `know` propose `keep`, `file` proposes `archive`, `drop` proposes `trash`, then the policy's Questions and reports exceptions apply. A question says in one line which of the four questions decided `judged` and, when the row's floor raised the class above it, that the row set the class.
-- R6: The ledger gains two columns, `judged` after `sender class` and `proposed` after `sure`. The Result section counts proposals that differ from answers, per class.
+- R6: The ledger gains two columns, `judged` after `sender class` and `proposed` after `sure`. The Result section counts proposals that differ from answers, per class. Only the deciding answers (`keep`, `archive`, `trash`) are compared; `later` and `pending` are left out, since the thread is asked again and compared when it gets a deciding answer.
 - R7: Fetch also lists reversals: threads in the previous run's ledger that the run archived or trashed and that are back in the inbox with no newer message. The record counts them by sender class; they are not acted on again and are treated as `keep`.
 - R8: The report lists every thread of the `other` row handled without a question, one line each: sender, subject in quotes, class, reason.
 - R9: The policy template gains a "Record value" section, and its `other` row explains `auto` and `trash` for unmatched threads.
-- Metric: the share of questions whose answer differs from the proposal (four-run baseline 14/48), the number of questions per run, and reversals of actions taken without a question, from the ledger.
+- Metric: the share of deciding answers (`later` and `pending` left out) that differ from the proposal (four-run baseline 14/48), the number of questions per run, and reversals of actions taken without a question, from the ledger.
 - Observation: three runs after the change, or 2026-12-03, whichever comes first.
 
 ## Decisions
