@@ -96,7 +96,7 @@ Write the run record as `templates/run.md` says, with these additions:
 | thread | received | sender class | judged | class | action | sure | proposed | asked | reason |
 |---|---|---|---|---|---|---|---|---|---|
 
-`thread` is the connector's thread id. `received` is the time of the newest message. `judged` and `class` are Sort items 2 and 3. `proposed` is Sort item 9, or `-` when the thread was not asked about. `asked` is `no`, `pending`, or the user's answer. `reason` is the agent's words. It starts with `not done:` when Act's archive or trash failed, then with `suspicious:` when item 6 of Sort applied. A row holds what the sender class's "into notes" column allows: `none` (no subject), `subject` (the subject, in quotes), or `line` (the subject and one line by the agent). Never a message body.
+`thread` is the connector's thread id. `received` is the time of the newest message. `judged` and `class` are Sort items 2 and 3. `proposed` is Sort item 9, or `-` when the action is not `ask`; a `pending` row records its proposal too. `asked` is `no`, `pending`, or the user's answer. `reason` is the agent's words. It starts with `not done:` when Act's archive or trash failed, then with `suspicious:` when item 6 of Sort applied. A row holds what the sender class's "into notes" column allows: `none` (no subject), `subject` (the subject, in quotes), or `line` (the subject and one line by the agent). Never a message body.
 
 A reversal's row takes `sender class`, `judged` and `class` from the earlier row that removed the thread; its action is `none`, `sure` and `proposed` are `-`, `asked` is `no`, and its reason starts with `reversed:` and says which group it belongs to: `without a question` when the earlier row's `asked` was `no`, `user's answer` otherwise. It is counted as a reversal, not in the counts per class and per action.
 
@@ -120,4 +120,4 @@ These are the rules a check would enforce. A run that breaks one is a correction
 - The run does not start on an account the policy does not name.
 - A `know` thread leaves the inbox only on the user's answer.
 - An `act` or `know` thread is never archived or trashed without a question.
-- Every asked thread's ledger row has a `proposed` value.
+- Every ledger row whose action is `ask` has a `proposed` value.
