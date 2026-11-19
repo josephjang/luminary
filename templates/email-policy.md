@@ -63,6 +63,7 @@ updated: YYYY-MM-DD
      other: has no default class; the agent's content judgment is the class. With ask, every unmatched thread is asked about.
        With auto, an unmatched thread the agent is sure is file is archived, and one it is sure is drop is trashed
        when trash is allowed (archived otherwise), and each is listed in the report. act, know and unsure threads are always asked.
+       Trash allowed here means the agent's judgment, not a sender you listed, chooses trash for mail from senders no row above names.
      into notes: none (thread id, class and reason only), subject (also the subject), line (also one line by the agent). Never a message body.
      special handling: conditions, lookups, exceptions. -->
 
