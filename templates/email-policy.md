@@ -59,11 +59,10 @@ updated: YYYY-MM-DD
 
 <!-- The first matching row wins. The last row, other, must stay.
      default class: a floor. The agent judges every thread's class from its content and may raise it, never lower it.
-     auto or ask: for rows whose default class is file or drop. act and know rows always go to the user; write ask.
+     auto or ask: with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
+       act and know threads never leave the inbox without your answer, and unsure threads are always asked; act and know rows write ask.
      trash: allowed or forbidden. Only drop threads of an allowed row are trashed; everything else is archived.
-     other: has no default class; the agent's content judgment is the class. With ask, every unmatched thread is asked about.
-       With auto, an unmatched thread the agent is sure is file is archived, and one it is sure is drop is trashed
-       when trash is allowed (archived otherwise), and each is listed in the report. act, know and unsure threads are always asked.
+     other: has no default class; the agent's content judgment is the class. Each unmatched thread handled without a question is listed in the report.
        Trash allowed here means the agent's judgment, not a sender you listed, chooses trash for mail from senders no row above names.
      into notes: none (thread id, class and reason only), subject (also the subject), line (also one line by the agent). Never a message body.
      special handling: conditions, lookups, exceptions. -->
