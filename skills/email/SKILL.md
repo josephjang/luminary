@@ -91,7 +91,7 @@ Labeling and archiving are idempotent; repeating them after a connector error is
 Write the run record as `templates/run.md` says, with these additions:
 
 - frontmatter: `skill: email`, `email_account` (the connected account) and `email_until` (the time of the newest message among the fetched threads; the previous cursor when nothing was fetched);
-- Result: the counts per class and per action, the number of pending questions, the number of answers that differ from the proposal (per `judged` class), the reversals per sender class in two groups (actions taken without a question, and the user's own answers), the remainder beyond the cap, and the ledger, one row per fetched thread and one per reversal, with these columns in this order:
+- Result: the counts per class and per action, the number of pending questions, the number of answers that differ from the proposal (per `judged` class; only the deciding answers `keep`, `archive` and `trash` are compared, while `later` and `pending` are left out, because such a thread is asked again and compared when it gets a deciding answer), the reversals per sender class in two groups (actions taken without a question, and the user's own answers), the remainder beyond the cap, and the ledger, one row per fetched thread and one per reversal, with these columns in this order:
 
 | thread | received | sender class | judged | class | action | sure | proposed | asked | reason |
 |---|---|---|---|---|---|---|---|---|---|
