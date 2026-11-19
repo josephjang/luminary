@@ -41,7 +41,8 @@ updated: YYYY-MM-DD
 
 <!-- What counts as "value as a record" for you: the kinds of mail you keep so you can find them later,
      for example receipts, contracts and terms, account records, tax documents.
-     The sort stage archives these (file) and trashes only what has no value (drop).
+     Mail listed here counts as worth keeping: when it asks nothing of you to do or understand, it is judged file, not drop.
+     Whether it is then archived or asked about follows its sender class row below.
      Nothing here means the agent judges record value from the content alone. -->
 
 - none
