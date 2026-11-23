@@ -14,14 +14,14 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 
 ## Status
 
-Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration example, and one skill, `email`, whose procedure is prose. The first code will come from the first recorded need. See `docs/changes/` for what has been decided and why.
+Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration example, and two skills, `record` and `email`, whose procedures are prose. The first code will come from the first recorded need. See `docs/changes/` for what has been decided and why.
 
 ## Setup
 
 1. Clone the repository and copy `luminary.example.toml` to `luminary.local.toml`. Point `notes` at your markdown notes (an Obsidian vault or any folder) and `area` at the folder inside it that Luminary may write.
 2. Create `<area>/self.md`: who you are, how you want to be worked with, what matters now. Keep it under 2 KB.
 3. Open the repository in an agent runtime that reads `AGENTS.md`. Claude Code reads it through `CLAUDE.md`; Codex reads it directly. Ask for something.
-4. To use a skill, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`.
+4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`. `record` has none.
 5. After the task, read the run record under `<area>/runs/`. Correct what is wrong; each correction becomes a feedback note.
 
 ## Layout
@@ -32,6 +32,7 @@ Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration
 | `CLAUDE.md` | Imports `AGENTS.md` for Claude Code |
 | `templates/run.md` | The run record, one per task |
 | `templates/feedback.md` | The feedback note, one per correction |
+| `skills/record/SKILL.md` | The record skill: how every run record and feedback note is written and checked |
 | `skills/email/SKILL.md` | The email skill: its procedure, the same for every user; its policy template is `templates/email-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
