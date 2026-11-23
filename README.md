@@ -7,7 +7,7 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 ## The practice in five lines
 
 1. Everything the agent knows about you lives in your notes. The repository is the same for everyone.
-2. Only one note is read in full every session, `self.md`, so it stays small. Everything else is searched for when a task needs it.
+2. Only one note is read in full every session, `self.md`, so it stays small. What a task learns about your world is appended to a hub, a note about one subject; the next task lists the hubs, reads the ones it touches, and searches for the rest.
 3. Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from day one.
 4. A mechanism is added only after a run record or a feedback note shows the need, with an expected effect and a date to observe it.
 5. A principle is adopted only after the same choice repeats, written with the observation that would refute it. You decide; the agent proposes.
@@ -21,7 +21,7 @@ Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration
 1. Clone the repository and copy `luminary.example.toml` to `luminary.local.toml`. Point `notes` at your markdown notes (an Obsidian vault or any folder) and `area` at the folder inside it that Luminary may write.
 2. Create `<area>/self.md`: who you are, how you want to be worked with, what matters now. Keep it under 2 KB.
 3. Open the repository in an agent runtime that reads `AGENTS.md`. Claude Code reads it through `CLAUDE.md`; Codex reads it directly. Ask for something.
-4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`. `record` has none.
+4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`, `templates/record-policy.md` for `record`.
 5. After the task, read the run record under `<area>/runs/`. Correct what is wrong; each correction becomes a feedback note.
 
 ## Layout
@@ -32,10 +32,12 @@ Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration
 | `CLAUDE.md` | Imports `AGENTS.md` for Claude Code |
 | `templates/run.md` | The run record, one per task |
 | `templates/feedback.md` | The feedback note, one per correction |
-| `skills/record/SKILL.md` | The record skill: how every run record and feedback note is written and checked |
+| `templates/hub.md` | A hub: a note about one subject, with the two frontmatter keys and the timeline |
+| `templates/record-policy.md` | The record policy: subjects not recorded, details never written, where new hubs go |
+| `skills/record/SKILL.md` | The record skill: how every run record and feedback note is written and checked, and how facts are filed into hubs |
 | `skills/email/SKILL.md` | The email skill: its procedure, the same for every user; its policy template is `templates/email-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
 | `docs/changes/` | This repository's change proposals |
 
-Your notes hold the rest: `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/` under the configured area, and any direction document you keep for yourself.
+Your notes hold the rest: `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/` under the configured area, the hubs wherever you keep them, and any direction document you keep for yourself.

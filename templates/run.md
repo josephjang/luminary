@@ -21,9 +21,9 @@ outcome: done
 
 ## Recall
 
-- Read: notes, files, external systems, with paths or links.
+- Read: the hubs the request touched, then notes, files, external systems, with paths or links.
 - Searched: each query run at write time, where it was run (notes, runs, feedback), and how many results it returned.
-- Looked for and did not find: what was missing; candidates for new notes. Each item is backed by a query above.
+- Looked for and did not find: what was missing, and each subject of the request that had no hub; candidates for new notes and hubs. Each item is backed by a query above.
 
 ## Result
 
@@ -31,9 +31,13 @@ outcome: done
 - Anything sent outside, and where.
 - Record check: the path taken and how it was reserved, the shared notes re-read, the absence claims and queries, whether the headings match, and any check skipped with its reason.
 
+## Facts
+
+- One line per fact the task learned about the user's world, as skills/record/SKILL.md says: `<outcome>: <hub> | <the line as filed>`. The outcome is filed, not recorded, pending, or skipped with its reason.
+
 ## Corrections
 
-- What the user corrected, each with its feedback note id (`feedback/<id>.md`). If the correcting information already existed in the notes at the time, mark it "recall miss".
+- What the user corrected, each with its feedback note id (`feedback/<id>.md`). If the correcting information already existed in the notes at the time, mark it "recall miss" and say where it was: in a hub, or elsewhere in the notes.
 
 ## Learned
 
