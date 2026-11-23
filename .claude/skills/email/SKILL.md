@@ -9,5 +9,5 @@ Follow `skills/email/SKILL.md` at the repository root. That file is the procedur
 - Connected account: the connector's profile, or the recipient address of the fetched threads when the connector has no profile call. Compare it with the policy's Accounts before fetching.
 - Question tool: `AskUserQuestion`. When this session does not have it, follow "Without a question tool".
 - Notes: the file tools, on the paths the configuration gives (`notes`, `area`). Write the run record and any other long file with the file-writing tool, not a shell heredoc: a long heredoc fails on the shell's command-length limit.
-- Tool scope: during a run use nothing but the above and the lookups the policy names. No WebFetch, no WebSearch, no other MCP server.
-- The run record goes to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` as `templates/run.md` says, with the fields the procedure adds.
+- Tool scope: during a run use nothing but the above, the lookups the policy names, and what the record skill's adapter names for writing the record. No WebFetch, no WebSearch, no other MCP server.
+- The run record goes to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` as `skills/record/SKILL.md` and `templates/run.md` say, with the fields the procedure adds.

@@ -9,8 +9,10 @@ outcome: done
 ---
 # <slug>: <one line>
 
-<!-- One record per task, at <area>/runs/YYYY/YYYY-MM-DD-<slug>.md, in the configured language.
+<!-- One record per task, at <area>/runs/YYYY/YYYY-MM-DD-<slug>.md, written as skills/record/SKILL.md says.
+     Keep the headings below as they are, in English. Write the bodies in the configured language.
      outcome: done, partial, blocked or cancelled. domains: values from the configuration.
+     session: the runtime's session id, or the session's start time when there is none.
      Fill every section. Write "none" rather than leaving one empty. -->
 
 ## Request
@@ -20,12 +22,14 @@ outcome: done
 ## Recall
 
 - Read: notes, files, external systems, with paths or links.
-- Looked for and did not find: what was missing; candidates for new notes.
+- Searched: each query run at write time, where it was run (notes, runs, feedback), and how many results it returned.
+- Looked for and did not find: what was missing; candidates for new notes. Each item is backed by a query above.
 
 ## Result
 
 - What was made or changed, with paths or links.
 - Anything sent outside, and where.
+- Record check: the path taken and how it was reserved, the shared notes re-read, the absence claims and queries, whether the headings match, and any check skipped with its reason.
 
 ## Corrections
 
