@@ -10,7 +10,7 @@ Luminary is a personal agent that accumulates its user's whole context in the us
 - Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from the first day.
 - A capability is added only after a recorded need, and a principle is adopted only after the same choice repeats. The user decides both; the agent proposes.
 
-There is no code yet. The first code will come from the first recorded need. Two skills exist, `record` and `email`; see "Skills" below. What tasks learn about the user is kept in hubs; see "Hubs".
+There is no code yet. The first code will come from the first recorded need. Three skills exist, `record`, `email` and `stylist`; see "Skills" below. What tasks learn about the user is kept in hubs; see "Hubs".
 
 ## Configuration
 
@@ -63,7 +63,7 @@ A skill is a repeated task whose method is fixed in advance. It has up to three 
 - The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it, and writes to it only where it says an answer of the user is remembered. Any other rule changes there after the correction that showed the need is in a feedback note. A skill with no user rules has no policy note.
 - The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it. `record` is used by every task, so it is never a value of `skill:`; its ledger is the `Record check:` line that every record carries.
 
-A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`) and `email` (`docs/changes/2026-11-17-email-skill.md`).
+A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`), `email` (`docs/changes/2026-11-17-email-skill.md`) and `stylist` (`docs/changes/2026-11-24-stylist-skill.md`).
 
 ## Adopting mechanisms and deriving principles
 
