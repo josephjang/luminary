@@ -14,7 +14,8 @@ updated: YYYY-MM-DD
 ## Inventory
 
 <!-- Where the list of your clothes is: a note under your notes root, or a document the runtime can read
-     through a connector (give its link). The agent reads it at every run and never writes it.
+     through a connector (give its link). The agent reads it at every run. When it is a note, the agent adds or
+     removes the entries you ask it to, and nothing else; a connector document is never written.
      Only items listed there are proposed. Say here what the list covers (a season, work clothes only). -->
 
 - Source: <path or link>
