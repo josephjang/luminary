@@ -57,7 +57,8 @@ updated: YYYY-MM-DD
      With a folder (a path under your notes root), each summary of a source with an address (a page's, or a file's
      path) becomes a new note there; a pasted text has none, so its summary is given in the chat only. The agent
      finds a note again by the source's address and by the names of its subject, and never writes a second note
-     for one source.
+     for a source whose earlier summary it found. When the file name is already taken by another note, the new
+     note gets the next free suffix, and the answer names the note that held the name.
      File name and Fields say how the note is named and which frontmatter keys it gets. Name the key that holds
      the source's address (a file's path, for a file), the one for its published date and the one for the date it
      was read. A note counts as an earlier summary of a source when the address key holds that source's address;
