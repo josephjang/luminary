@@ -14,7 +14,8 @@ updated: YYYY-MM-DD
 ## Formats
 
 <!-- One "###" heading per format, named by you. For each source the first format whose "Applies to" fits is used.
-     A source that no format fits is not summarized by this skill.
+     A source that no format fits is not summarized by this skill. A format whose name, "Applies to" or section
+     headings still hold the "<...>" placeholders below counts as none, and a run stops until you replace them.
 
      Under a format:
      - Applies to: the kinds of source, in your words.
