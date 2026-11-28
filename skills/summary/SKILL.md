@@ -48,7 +48,7 @@ Answers the user can give to a summary: `accepted`, `corrected` (with what was c
 1. Read the policy. Choose the format: the first whose "Applies to" fits the source. When none fits, the request is outside the skill: answer it as any other task. Its run record has no `skill: summary` and no ledger row, and says in Learned which kind of source it was.
 2. Look for an earlier summary of the same source. Search the notes for the source's address, by its host and path so that a different scheme, a trailing slash or a query string does not hide it. Search the run records with `skill: summary` for a ledger row with the same source. Tell an earlier summary by its fields alone: its body is not read before the check is done, and it is never a source for the points. An earlier summary does not stop the run. A ledger row with no note behind it is reported with its run record, and the summary is then saved as usual.
 3. Look for earlier notes on the same subject: search the notes for the subject names and keep the closest few, to link them.
-4. Keep what was searched and what was not found; the run record needs both.
+4. Keep what was searched and what was not found; the run record needs both. "No earlier summary found" is such a claim, and stage 7 says what its search at write time leaves out.
 
 ## 3. Points
 
@@ -122,6 +122,7 @@ When Save says `none`, nothing is written outside the run record.
 
 Write the run record as `skills/record/SKILL.md` says, in the format of `templates/run.md`, with these additions:
 
+- Recall: when the record skill runs the search for "no earlier summary found" again at write time, the note this run saved, the one its ledger row names in `note`, is not an earlier summary and does not make the claim false. Any other note that holds the address in the field still does.
 - frontmatter: `skill: summary`;
 - Result: the ledger, one row per source, with these columns in this order:
 
