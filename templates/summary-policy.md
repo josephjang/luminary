@@ -54,10 +54,11 @@ updated: YYYY-MM-DD
 ## Save
 
 <!-- Where a summary is kept as a note. "Folder: none" means the summary is given in the chat only.
-     With a folder (a path under your notes root), each summary of a source with an address (a page's, or a file's
-     path) becomes a new note there; a pasted text has none, so its summary is given in the chat only. The agent
-     finds a note again by the source's address and by the names of its subject, and never writes a second note
-     for a source whose earlier summary it found. When the file name is already taken by another note, the new
+     With a folder (a path under your notes root), every summary becomes a new note there. The agent finds a note
+     again by the source's address (a page's, or a file's path) and by the names of its subject, and never writes
+     a second note for a source whose earlier summary it found. A text you paste is saved with the address your
+     request gives, or with the address key left empty when it gives none; a second paste of the same text then
+     makes a second note. When the file name is already taken by another note, the new
      note gets the next free suffix, and the answer names the note that held the name.
      File name and Fields say how the note is named and which frontmatter keys it gets. Name the key that holds
      the source's address (a file's path, for a file), the one for its published date and the one for the date it
