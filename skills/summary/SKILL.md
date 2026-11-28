@@ -60,7 +60,7 @@ Answers the user can give to a summary: `accepted`, `corrected` (with what was c
 With the list made, look in the notes for what the points touch. This comes after the list because it needs the things the points name: a platform, a tool, a product, a version, a practice.
 
 - Make the hub list and read the hubs whose title, aliases or description cover one of those things.
-- Search the notes for them. Keep the notes that say what the user has, runs, uses, works on or decided.
+- Search the notes for them. Keep the notes that say what the user has, runs, uses, works on or decided. A saved summary is not such a note: its part for the user is the agent's reading. When one of its lines names a note, read that note and cite it instead. The earlier summary of this same source is not read here, as stage 2 says.
 - Keep what was searched and not found.
 
 ## 4. Compose
