@@ -109,7 +109,7 @@ Answer in the configured language, in this order:
 
 When the policy's Save names a folder:
 
-1. When the recall found an earlier summary, write no second note. Say where the earlier one is and that it stays as it is. When the user then says to replace it, re-read it and write the new summary at its path.
+1. When the recall found an earlier summary, write no second note. Say where the earlier one is and that it stays as it is. When it is under a `read_only` path, say also that it cannot be replaced there, and offer no replacement; the ledger row's `note` is `exists:` and its path. Otherwise, when the user then says to replace it, re-read it and write the new summary at its path.
 2. Otherwise create a new note in that folder, with the file name and the fields the policy's Save gives, by an operation that creates the file only if it does not exist. When the name is taken by a note of another source, take the next free suffix. Where the file name asks for a date the source does not give, the date it was read takes its place. Characters a file name cannot hold are left out.
 3. The note carries the source's address, its published date and the date it was read, in the fields the policy names for them. A field for a date the source does not give is left empty. Its body is the answer's from the summary to the links, with the part for the user dated. A summary of a part, of a transcript or of a retelling says so in the first line of the body.
 4. When the policy's Save names no field for the address, do not save, and say so: a note without it would not be found again.
