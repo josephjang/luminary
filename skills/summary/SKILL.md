@@ -37,6 +37,7 @@ Answers the user can give to a summary: `accepted`, `corrected` (with what was c
 
 - Get the text of the source now, word for word: fetch the page, read the file, take the pasted text, get the transcript.
 - A summary is never written from a title, a search result, an earlier summary, or what is remembered of the document.
+- A text that is not the source's is not the source: an error page, a login wall, a bot challenge, or any page that stands where the document should be ("Page not found", "Access denied"). Such a text gives no words; it is never summarized, saved or counted as a reading.
 - When the words cannot be had but a retelling can, go on with the retelling. The answer then says so before anything else, the check cannot be made, and the ledger says `unchecked`. When neither can be had, stop and say so. This stop, and any stop the runtime's adapter names for a source that cannot be read, ends only this source: in a request with several sources, the next one is taken. The unread source gets its ledger row, as stage 7 says.
 - Note the identity, from the source itself. What the source does not give is written as not given; it is not looked up elsewhere.
 - When only a part could be read (a paywall, a transcript that breaks off, a length limit), go on with that part and say in the answer which part it is.
