@@ -5,7 +5,7 @@ requires: a way to get the text of a source word for word (a page at an address,
 ---
 # summary: summarize one source in the user's format
 
-This is the procedure. It is the same for every user and names no runtime, format, section, language or folder. The user's formats are in the policy note at `<area>/policies/summary.md`, started from `templates/summary-policy.md`. A summary is kept as a note in the folder the policy names, when it names one. The state is in the run records (`skill: summary`). The reasons behind this shape are in `docs/changes/2026-11-27-summary-skill.md`.
+This is the procedure. It is the same for every user and names no runtime, format, section, language or folder. The user's formats are in the policy note at `<area>/policies/summary.md`, started from `templates/summary-policy.md`. A summary of a source with an address is kept as a note in the folder the policy names, when it names one. The state is in the run records (`skill: summary`). The reasons behind this shape are in `docs/changes/2026-11-27-summary-skill.md`.
 
 A summary has one source and two voices. The summary itself says only what the source says. A separate part after it says what the source means for the user; that part is the agent's reading and says so. The stages are: source, recall, points, compose, check, answer, record. Stop at the first precondition that fails and say which one.
 
