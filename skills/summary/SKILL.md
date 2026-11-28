@@ -29,7 +29,7 @@ Answers the user can give to a summary: `accepted`, `corrected` (with what was c
 ## Preconditions
 
 1. The configuration, `self.md` and `principles.md` have been read, as in every session.
-2. The policy note exists at `<area>/policies/summary.md` and has at least one format. If not, stop: say that it is missing and point at `templates/summary-policy.md`.
+2. The policy note exists at `<area>/policies/summary.md` and has at least one format. If the note is missing, say that it is missing; if it has no format, say that it has none. In both cases stop and point at `templates/summary-policy.md`.
 3. The request gives a source, or says where it is. If not, ask for it.
 
 ## 1. Source
