@@ -96,7 +96,7 @@ Answer in the configured language, in this order:
 - the part for the user;
 - the closest few earlier notes on the same subject, as links, when there are any;
 - one line on the check: how many statements were removed or corrected, or that the check could not be made, and which lines of the format could not be met;
-- where the summary was saved, or that it was not and why.
+- where the summary was saved, or that it was not and why; when its file name was taken, the note that held it, as Save step 6 says.
 
 ### The part for the user
 
@@ -116,7 +116,7 @@ When the policy's Save names a folder:
 3. A pasted text has no address, so it is not saved either, and the answer says so, for the same reason. Its ledger row's `note` is `-`.
 4. A note is never written under a `read_only` path. When the folder is under one, do not save, and say so.
 5. Otherwise, right before creating the note, search the notes for the source's address again, as Recall step 2 does: other sessions write to the notes while this one works, and the create-only operation guards only one file name. When this search now finds an earlier summary, follow step 1 instead, and the answer says that it was found at saving.
-6. Otherwise create a new note in that folder, with the file name and the fields the policy's Save gives, by an operation that creates the file only if it does not exist. When the name is taken by a note of another source, take the next free suffix. Where the file name asks for a date the source does not give, the date it was read takes its place. Characters a file name cannot hold are left out. When the name with its suffix and extension would pass 255 bytes, shorten the title part at a character boundary until it fits, and keep the date; the full title stays in the note's title line.
+6. Otherwise create a new note in that folder, with the file name and the fields the policy's Save gives, by an operation that creates the file only if it does not exist. When the name is taken, take the next free suffix, and the answer names the note that held the name, with its link, as a possible earlier summary: it may be of the same source but lack the address in the policy's field, so it is not told apart by its fields, and it stays as it is. Where the file name asks for a date the source does not give, the date it was read takes its place. Characters a file name cannot hold are left out. When the name with its suffix and extension would pass 255 bytes, shorten the title part at a character boundary until it fits, and keep the date; the full title stays in the note's title line.
 7. The note carries the source's address (a file's path, for a file), its published date and the date it was read, in the fields the policy names for them. A field for a date the source does not give is left empty. A field value taken from the source, such as a title or an address, is written as a double-quoted YAML string, with each `\` written `\\` and each `"` written `\"`, whenever it holds a character or word YAML treats specially: `: ` or ` #` anywhere; a leading `[`, `{`, `&`, `*`, `!`, `|`, `>`, `'`, `"`, `%`, `@`, `` ` ``, or `-` or `?` followed by a space; or a whole value such as `yes`, `no`, `true`, `false`, `null`, `~` or a number. Its body is the answer's from the summary to the links, with the part for the user dated. A summary of a part, of a transcript or of a retelling says so in the first line of the body.
 8. When the user corrects the summary, re-read the note this run wrote and correct it as well.
 
