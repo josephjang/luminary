@@ -8,7 +8,7 @@
 
 --expect is the area's full name, exactly as `find` prints it. The site answers an unknown code with
 another area's forecast, and many cities share a neighbourhood's name, so a forecast is printed only
-when the area is the expected one.
+when the area is the expected one. A word that repeats the word before it is the only difference allowed.
 On any failed check the script prints the reason to stderr and exits with 1.
 """
 import argparse
@@ -41,6 +41,16 @@ def find(name):
     return json.loads(get("renew2021/rest/main/place-search.do", query=name))
 
 
+def same_area(one, other):
+    # The search doubles the city's name for Sejong ("세종특별자치시 세종특별자치시 고운동") and the feed does not,
+    # so a word equal to the word before it is dropped from both names. The rest must be equal.
+    def form(name):
+        words = name.split()
+        return [word for word, before in zip(words, [None, *words]) if word != before]
+
+    return form(one) == form(other)
+
+
 def check_age(issued, now):
     if not timedelta(0) <= now - issued <= MAX_AGE:
         raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
@@ -49,7 +59,7 @@ def check_age(issued, now):
 def hourly(code, expect, now, only=None):
     root = ET.fromstring(get("rss/dfs/hr1-forecast.do", zone=code))
     area = root.findtext(".//item/category") or ""
-    if area != expect:
+    if not same_area(area, expect):
         raise CheckFailed(f"the response is for '{area}', not '{expect}'")
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
     check_age(issued, now)
@@ -100,7 +110,7 @@ def page_issued(page, kind, now):
 def daily(code, expect, now):
     # The page carries no area name, so the code is confirmed by a search. The search matches one word,
     # the neighbourhood, and returns at most ten areas; one it leaves out cannot be confirmed.
-    if not any(a["dongCode"] == code and a["address"] == expect for a in find(expect.split()[-1].split("/")[0])):
+    if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in find(expect.split()[-1].split("/")[0])):
         raise CheckFailed(f"a search does not return '{expect}' with the code {code}")
     page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
     # The mid-term forecast is issued about twice a day, so only the short-term one has a limit on its age.
