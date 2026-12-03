@@ -52,6 +52,8 @@ The run record is the calling task's, or this run's own, with `skill: weather`, 
 
 `Weather: <full name> <code> | <date> | <hourly, daily, web or unknown> | <issue or read time> | <failures, or ->`
 
+When the figures of one place came from two sources, it is still one line: the source column lists both, joined with ` + ` (`hourly + daily`), and the time column gives their times in the same order, joined the same way. The time of `daily` is its two issue times, the short-term one first, with ` / ` between them. A source that was tried and gave no figure is not in the source column.
+
 Add `(assumed)` after the code when the area was assumed. A place without a code has its name and `-`. A place the user said is theirs is a fact only when it says something a later task would use; the Places row is its home.
 
 ## Invariants
