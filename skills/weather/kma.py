@@ -49,13 +49,21 @@ def hourly(code, expect, now):
     if not timedelta(0) <= now - issued <= MAX_AGE:
         raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
     lines = [f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"]
-    at = issued
+    at, offset = issued, None
     for row in root.iterfind(".//data"):
         # The feed gives an hour from 1 to 24 and a day index; the date follows from the issue time.
         hour = int(row.findtext("hour")) % 24
         at += timedelta(hours=1)
         while at.hour != hour:
             at += timedelta(hours=1)
+        # The day index checks the dates and never makes them. Hour 24 belongs to the day it ends, and what
+        # the index counts from after midnight is not documented, so a first row of the next date may have 0 or 1.
+        days = ((at - timedelta(hours=1)).date() - issued.date()).days
+        index = int(row.findtext("day"))
+        if offset is None and index in {0: (0,), 1: (0, 1)}.get(days, ()):
+            offset = days - index
+        if days - index != offset:
+            raise CheckFailed(f"the rows' days do not follow the issue time {issued:%Y-%m-%d %H:%M}")
         lines.append(
             f"{at:%Y-%m-%d %H:%M}  {float(row.findtext('temp')):g}C  {row.findtext('wfKor')}"
             f"  rain {row.findtext('pop')}%  {row.findtext('pcp')}mm  snow {row.findtext('sno')}cm"
