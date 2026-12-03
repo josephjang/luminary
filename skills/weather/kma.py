@@ -13,7 +13,6 @@ When `find` prints ten areas, a note on stderr says that more may exist; that is
 On any failed check the script prints the reason to stderr and exits with 1.
 """
 import argparse
-import html
 import http.client
 import json
 import math
@@ -140,6 +139,46 @@ def page_issued(page, kind, now):
         raise CheckFailed(f"the page's issue time for {kind} is not a date: {match.group(0)}") from None
 
 
+def read_days(page):
+    # The page's own script draws its days from this list, so every day is in it, also one whose rain chance
+    # the page shows as "-". A day that two forecasts cover is in it twice, one marked as duplicated.
+    marker = "const rawDailyItems = "
+    if marker not in page:
+        raise CheckFailed("the page has no list of days")
+    days, _ = json.JSONDecoder().raw_decode(page, page.index(marker) + len(marker))
+    if not isinstance(days, list) or not all(isinstance(day, dict) for day in days):
+        raise CheckFailed("the page's list of days cannot be read")
+    return [day for day in days if not day.get("duplicated")]
+
+
+def day_row(day, is_today):
+    # Today's morning and afternoon are null once they are over, and late in the evening both are: they are
+    # printed as "-". A rain chance the service gives as "-" stays "-". Anything else that cannot be read fails.
+    def field(key, pattern, unit=""):
+        value = day.get(key)
+        if value is None and is_today and key[:3] in ("wea", "pop"):
+            return "-"
+        if value == "-" and key.startswith("pop"):
+            return "-"
+        if not isinstance(value, str) or not re.fullmatch(pattern, value.strip()):
+            raise CheckFailed(f"the day {day.get('date')} has no {key} that can be read: {value!r}")
+        return value.strip() + unit
+
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(day.get("date"))):
+        raise CheckFailed(f"a day has no date that can be read: {day.get('date')!r}")
+    sky, rain = r"(?!-$).+", r"\d{1,3}"
+    low, high = field("tmnText", r"-?\d+(?:\.\d+)?℃"), field("tmxText", r"-?\d+(?:\.\d+)?℃")
+    morning, afternoon = field("weatherAmKo", sky), field("weatherPmKo", sky)
+    rain_am, rain_pm = field("popAmText", rain, "%"), field("popPmText", rain, "%")
+    one_entry = day.get("midtermForecast") and len(day.get("items") or []) == 1
+    if one_entry and (morning, rain_am) == (afternoon, rain_pm):
+        return f"{day['date']}  종일 {morning}  최저 : {low} 최고 : {high}  강수확률 {rain_am}"
+    return (
+        f"{day['date']}  오전 {morning} 오후 {afternoon}  최저 : {low} 최고 : {high}"
+        f"  오전 강수확률 {rain_am} 오후 강수확률 {rain_pm}"
+    )
+
+
 def daily(code, expect, now):
     # The page carries no area name, so the code is confirmed by a search. The search matches one word,
     # the neighbourhood, and returns at most ten areas; it also finds no name with dots and no whole city.
@@ -153,29 +192,21 @@ def daily(code, expect, now):
                 f"neither a search nor the hourly feed confirms '{expect}' with the code {code}: {error}"
             ) from None
     page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
-    days = re.split(r'data-date="(\d{4}-\d\d-\d\d)"', page)[1:]
+    days = read_days(page)
     if not days:
         raise CheckFailed("the page has no days that can be read")
     # The mid-term forecast is issued about twice a day, so only the short-term one has a limit on its age.
     short = page_issued(page, "단기예보", now)
     check_age(short, now)
     mid = page_issued(page, "중기예보", now)
-    if days[0] != f"{now:%Y-%m-%d}":
-        raise CheckFailed(f"the page starts at {days[0]}, not today")
+    today = f"{now:%Y-%m-%d}"
+    if days[0].get("date") != today:
+        raise CheckFailed(f"the page starts at {days[0].get('date')}, not today")
     header = (
         f"{expect} ({code}), short-term issued {short:%Y-%m-%d %H:%M} KST,"
         f" mid-term issued {mid:%Y-%m-%d %H:%M} KST, source: KMA daily"
     )
-    rows = []
-    for day, part in zip(days[::2], days[1::2]):
-        part = part.split("</h4>", 1)[-1].split('class="dfs-daily-slide"', 1)[0]
-        text = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", part)).split())
-        match = re.match(r".*?강수확률 \d+%(?: 오후 강수확률 \d+%)?", text)
-        if match:
-            rows.append(f"{day}  {match.group(0)}")
-    if not rows:
-        raise CheckFailed("none of the page's days can be read")
-    return [header, *rows]
+    return [header, *(day_row(day, day["date"] == today) for day in days)]
 
 
 def main():
