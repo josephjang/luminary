@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Read the forecast of a place in Korea from the Korea Meteorological Administration's site.
+
+  kma.py find <name>                    areas whose name matches, with their codes (at most ten)
+  kma.py hourly <code> --expect <name>  hourly rows for about three days
+  kma.py daily <code> --expect <name>   one row per day for about ten days
+
+--expect is the area's full name, exactly as `find` prints it. The site answers an unknown code with
+another area's forecast, and many cities share a neighbourhood's name, so a forecast is printed only
+when the area is the expected one.
+On any failed check the script prints the reason to stderr and exits with 1.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+SITE = "https://www.weather.go.kr/w"
+KST = timezone(timedelta(hours=9))
+MAX_AGE = timedelta(hours=6)
+
+
+class CheckFailed(Exception):
+    pass
+
+
+def get(path, **params):
+    url = f"{SITE}/{path}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return response.read().decode("utf-8")
+
+
+def find(name):
+    return json.loads(get("renew2021/rest/main/place-search.do", query=name))
+
+
+def hourly(code, expect, now):
+    root = ET.fromstring(get("rss/dfs/hr1-forecast.do", zone=code))
+    area = root.findtext(".//item/category") or ""
+    if area != expect:
+        raise CheckFailed(f"the response is for '{area}', not '{expect}'")
+    issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
+    if not timedelta(0) <= now - issued <= MAX_AGE:
+        raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
+    lines = [f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"]
+    at = issued
+    for row in root.iterfind(".//data"):
+        # The feed gives an hour from 1 to 24 and a day index; the date follows from the issue time.
+        hour = int(row.findtext("hour")) % 24
+        at += timedelta(hours=1)
+        while at.hour != hour:
+            at += timedelta(hours=1)
+        lines.append(
+            f"{at:%Y-%m-%d %H:%M}  {float(row.findtext('temp')):g}C  {row.findtext('wfKor')}"
+            f"  rain {row.findtext('pop')}%  {row.findtext('pcp')}mm  snow {row.findtext('sno')}cm"
+            f"  wind {float(row.findtext('ws')):.1f}m/s  humidity {row.findtext('reh')}%"
+        )
+    if len(lines) == 1:
+        raise CheckFailed("the response has no rows")
+    return lines
+
+
+def daily(code, expect, now):
+    # The page carries no area name, so the code is confirmed by a search. The search matches one word,
+    # the neighbourhood, and returns at most ten areas; one it leaves out cannot be confirmed.
+    if not any(a["dongCode"] == code and a["address"] == expect for a in find(expect.split()[-1].split("/")[0])):
+        raise CheckFailed(f"a search does not return '{expect}' with the code {code}")
+    page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
+    lines = [f"{expect} ({code}), read {now:%Y-%m-%d %H:%M} KST, source: KMA daily"]
+    days = re.split(r'data-date="(\d{4}-\d\d-\d\d)"', page)[1:]
+    for date, part in zip(days[::2], days[1::2]):
+        part = part.split("</h4>", 1)[-1].split('class="dfs-daily-slide"', 1)[0]
+        text = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", part)).split())
+        match = re.match(r".*?강수확률 \d+%(?: 오후 강수확률 \d+%)?", text)
+        if match:
+            lines.append(f"{date}  {match.group(0)}")
+    if len(lines) == 1:
+        raise CheckFailed("the page has no days that can be read")
+    if days[0] != f"{now:%Y-%m-%d}":
+        raise CheckFailed(f"the page starts at {days[0]}, not today")
+    return lines
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("find").add_argument("name")
+    for name in ("hourly", "daily"):
+        command = commands.add_parser(name)
+        command.add_argument("code")
+        command.add_argument("--expect", required=True)
+    args = parser.parse_args()
+    now = datetime.now(KST)
+    try:
+        if args.command == "find":
+            lines = [f"{a['dongCode']}  {a['address']}" for a in find(args.name)]
+            if not lines:
+                raise CheckFailed(f"no area matches '{args.name}'")
+        else:
+            if not args.expect.strip():
+                raise CheckFailed("--expect is empty")
+            lines = {"hourly": hourly, "daily": daily}[args.command](args.code, args.expect.strip(), now)
+    except (CheckFailed, OSError, ValueError, TypeError, KeyError, ET.ParseError) as error:
+        print(f"kma.py: {args.command} failed: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

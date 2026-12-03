@@ -1,7 +1,7 @@
 ---
 name: stylist
 description: Propose what the user wears, from the clothes they own. Read the inventory and the user's styling rules, find the occasion and the weather, compose an outfit only from inventory items, explain it plainly, and leave a ledger in the run record.
-requires: a way to read the inventory at the source the policy names (a note, or a document connector), and a weather source that gives the forecast for a place and a date. A question tool is used when present (see "Without a question tool").
+requires: a way to read the inventory at the source the policy names (a note, or a document connector), and what the weather skill requires. A question tool is used when present (see "Without a question tool").
 ---
 # stylist: propose an outfit from the user's own clothes
 
@@ -42,7 +42,7 @@ Check the policy against the inventory: a rule or a look that names an item the 
 
 1. The day. The date the outfit is for, in the user's time zone. Today when the request does not say.
 2. The occasion. Take it from the request. When the request does not give one, take the policy's Schedule for that weekday, and say in the proposal that it was assumed. Match it to a row of the Occasions table; when none fits, compose by the nearest row and say which.
-3. The conditions. When the day is within the weather source's forecast, get the forecast for the policy's Place and that day, before composing. State in the proposal what was found and when it was looked up. When Place is empty, ask the user once and write the answer into the policy's Place. When the weather cannot be had, say so, compose for the season, and mark the conditions `unknown`. A request about indoor wear only needs no weather.
+3. The conditions. When the day is within the forecast, get the forecast for the policy's Place and that day with the weather skill (`skills/weather/SKILL.md`), before composing. State in the proposal what was found and when it was looked up. When Place is empty, ask the user once and write the answer into the policy's Place. When the weather cannot be had, say so, compose for the season, and mark the conditions `unknown`. A request about indoor wear only needs no weather.
 4. What the user said about the day: a constraint (an item at the cleaner's, a wish to wear something) is followed unless it breaks a rule; then say which rule and offer both.
 
 ## 3. Compose
@@ -103,7 +103,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 
 ## Tool scope
 
-During an outfit run the agent uses the inventory source, the weather source, and the notes under the configured root. An inventory change uses the inventory note and the notes only. Nothing else. A need for more (a calendar to learn the occasion, a shop to compare prices) goes into Learned; it is not met on the spot.
+During an outfit run the agent uses the inventory source, the weather skill, and the notes under the configured root. An inventory change uses the inventory note and the notes only. Nothing else. A need for more (a calendar to learn the occasion, a shop to compare prices) goes into Learned; it is not met on the spot.
 
 ## Invariants
 
