@@ -14,6 +14,7 @@ On any failed check the script prints the reason to stderr and exits with 1.
 import argparse
 import html
 import json
+import math
 import re
 import sys
 import urllib.parse
@@ -69,6 +70,25 @@ def read_feed(code, expect):
     return root, area
 
 
+def text_of(row, field):
+    text = (row.findtext(field) or "").strip()
+    if not text:
+        raise CheckFailed(f"a row has no {field}")
+    return text
+
+
+def number(row, field):
+    # The feed writes -999.0 for a value it does not have, so a figure that low is no figure.
+    text = text_of(row, field)
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= -900:
+        raise CheckFailed(f"a row has no {field} that can be read: '{text}'")
+    return value
+
+
 def hourly(code, expect, now, only=None):
     root, area = read_feed(code, expect)
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
@@ -92,9 +112,9 @@ def hourly(code, expect, now, only=None):
             raise CheckFailed(f"the rows' days do not follow the issue time {issued:%Y-%m-%d %H:%M}")
         rows.append((
             at.date(),
-            f"{at:%Y-%m-%d %H:%M}  {float(row.findtext('temp')):g}C  {row.findtext('wfKor')}"
-            f"  rain {row.findtext('pop')}%  {row.findtext('pcp')}mm  snow {row.findtext('sno')}cm"
-            f"  wind {float(row.findtext('ws')):.1f}m/s  humidity {row.findtext('reh')}%",
+            f"{at:%Y-%m-%d %H:%M}  {number(row, 'temp'):g}C  {text_of(row, 'wfKor')}"
+            f"  rain {number(row, 'pop'):g}%  {number(row, 'pcp')}mm  snow {number(row, 'sno')}cm"
+            f"  wind {number(row, 'ws'):.1f}m/s  humidity {number(row, 'reh'):g}%",
         ))
     if not rows:
         raise CheckFailed("the response has no rows")
