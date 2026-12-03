@@ -1,6 +1,6 @@
 ---
 name: record
-description: Write the run record of a task and the feedback note of a correction, and file the facts the task learned into their hubs. Reserve a path no other session has taken, re-read a shared note just before changing it, run the searches behind every claim of absence at the moment of writing, and end the record with the result of these checks.
+description: Write the run record of a task and the feedback note of a correction, and file the facts the task learned into their hubs. Reserve a path no other session has taken, re-read a shared note just before changing it, run the searches behind every claim of absence at the moment of writing, and end the record with the result of these checks. Use at the end of every task in this repository, and whenever the user corrects you, before writing anything under the configured area's runs or feedback folders.
 requires: file tools that can read and write under the configured notes, and a search over them. An operation that creates a file only if it does not exist is used when present (see "Without a create-only operation"). A question tool is used when present (see "File the facts").
 ---
 # record: write the run record and the feedback note, and file the facts
