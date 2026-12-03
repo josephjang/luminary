@@ -155,22 +155,23 @@ def daily(code, expect, now):
     short = page_issued(page, "단기예보", now)
     check_age(short, now)
     mid = page_issued(page, "중기예보", now)
-    lines = [
+    header = (
         f"{expect} ({code}), short-term issued {short:%Y-%m-%d %H:%M} KST,"
         f" mid-term issued {mid:%Y-%m-%d %H:%M} KST, source: KMA daily"
-    ]
+    )
+    rows = []
     days = re.split(r'data-date="(\d{4}-\d\d-\d\d)"', page)[1:]
     for day, part in zip(days[::2], days[1::2]):
         part = part.split("</h4>", 1)[-1].split('class="dfs-daily-slide"', 1)[0]
         text = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", part)).split())
         match = re.match(r".*?강수확률 \d+%(?: 오후 강수확률 \d+%)?", text)
         if match:
-            lines.append(f"{day}  {match.group(0)}")
-    if len(lines) == 1:
+            rows.append(f"{day}  {match.group(0)}")
+    if not rows:
         raise CheckFailed("the page has no days that can be read")
     if days[0] != f"{now:%Y-%m-%d}":
         raise CheckFailed(f"the page starts at {days[0]}, not today")
-    return lines
+    return [header, *rows]
 
 
 def main():
