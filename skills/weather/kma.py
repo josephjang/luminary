@@ -213,11 +213,14 @@ def main():
                 lines = hourly(args.code, expect, now, args.date)
             else:
                 lines = daily(args.code, expect, now)
-    except (
+    except (CheckFailed, OSError, http.client.HTTPException) as error:
         # A response that is cut off or malformed is an HTTPException, which is not an OSError.
-        CheckFailed, OSError, http.client.HTTPException, ValueError, TypeError, KeyError, ET.ParseError
-    ) as error:
         print(f"kma.py: {args.command} failed: {error}", file=sys.stderr)
+        return 1
+    except (ValueError, TypeError, KeyError, ET.ParseError) as error:
+        # The text of such an error, such as 'dongCode', does not say by itself what failed.
+        reason = f"the response cannot be read ({type(error).__name__}: {error})"
+        print(f"kma.py: {args.command} failed: {reason}", file=sys.stderr)
         return 1
     print("\n".join(lines))
     return 0
