@@ -40,14 +40,18 @@ def find(name):
     return json.loads(get("renew2021/rest/main/place-search.do", query=name))
 
 
+def check_age(issued, now):
+    if not timedelta(0) <= now - issued <= MAX_AGE:
+        raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
+
+
 def hourly(code, expect, now):
     root = ET.fromstring(get("rss/dfs/hr1-forecast.do", zone=code))
     area = root.findtext(".//item/category") or ""
     if area != expect:
         raise CheckFailed(f"the response is for '{area}', not '{expect}'")
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
-    if not timedelta(0) <= now - issued <= MAX_AGE:
-        raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
+    check_age(issued, now)
     lines = [f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"]
     at, offset = issued, None
     for row in root.iterfind(".//data"):
@@ -74,13 +78,33 @@ def hourly(code, expect, now):
     return lines
 
 
+def page_issued(page, kind, now):
+    # The page states its issue times as "<kind>(<range>): MM.DD.(<weekday>) HH:MM", without a year.
+    text = " ".join(re.sub(r"<[^>]*>", " ", page.partition("최근발표시각")[2]).split())
+    match = re.search(rf"(?<!초){kind}(?:\([^)]*\))? ?: ?(\d\d)\.(\d\d)\.\(.\) (\d\d):(\d\d)", text)
+    if not match:
+        raise CheckFailed(f"the page has no issue time for {kind} that can be read")
+    try:
+        issued = datetime(now.year, *map(int, match.groups()), tzinfo=KST)
+        return issued.replace(year=now.year - 1) if issued - now > timedelta(days=1) else issued
+    except ValueError:
+        raise CheckFailed(f"the page's issue time for {kind} is not a date: {match.group(0)}") from None
+
+
 def daily(code, expect, now):
     # The page carries no area name, so the code is confirmed by a search. The search matches one word,
     # the neighbourhood, and returns at most ten areas; one it leaves out cannot be confirmed.
     if not any(a["dongCode"] == code and a["address"] == expect for a in find(expect.split()[-1].split("/")[0])):
         raise CheckFailed(f"a search does not return '{expect}' with the code {code}")
     page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
-    lines = [f"{expect} ({code}), read {now:%Y-%m-%d %H:%M} KST, source: KMA daily"]
+    # The mid-term forecast is issued about twice a day, so only the short-term one has a limit on its age.
+    short = page_issued(page, "단기예보", now)
+    check_age(short, now)
+    mid = page_issued(page, "중기예보", now)
+    lines = [
+        f"{expect} ({code}), short-term issued {short:%Y-%m-%d %H:%M} KST,"
+        f" mid-term issued {mid:%Y-%m-%d %H:%M} KST, source: KMA daily"
+    ]
     days = re.split(r'data-date="(\d{4}-\d\d-\d\d)"', page)[1:]
     for date, part in zip(days[::2], days[1::2]):
         part = part.split("</h4>", 1)[-1].split('class="dfs-daily-slide"', 1)[0]
