@@ -2,7 +2,8 @@
 """Read the forecast of a place in Korea from the Korea Meteorological Administration's site.
 
   kma.py find <name>                    areas whose name matches, with their codes (at most ten)
-  kma.py hourly <code> --expect <name>  hourly rows for about three days
+  kma.py hourly <code> --expect <name> [--date YYYY-MM-DD]
+                                        hourly rows for about three days, or those of one date
   kma.py daily <code> --expect <name>   one row per day for about ten days
 
 --expect is the area's full name, exactly as `find` prints it. The site answers an unknown code with
@@ -18,7 +19,7 @@ import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 SITE = "https://www.weather.go.kr/w"
 KST = timezone(timedelta(hours=9))
@@ -45,14 +46,15 @@ def check_age(issued, now):
         raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
 
 
-def hourly(code, expect, now):
+def hourly(code, expect, now, only=None):
     root = ET.fromstring(get("rss/dfs/hr1-forecast.do", zone=code))
     area = root.findtext(".//item/category") or ""
     if area != expect:
         raise CheckFailed(f"the response is for '{area}', not '{expect}'")
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
     check_age(issued, now)
-    lines = [f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"]
+    header = f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"
+    rows = []
     at, offset = issued, None
     for row in root.iterfind(".//data"):
         # The feed gives an hour from 1 to 24 and a day index; the date follows from the issue time.
@@ -68,14 +70,18 @@ def hourly(code, expect, now):
             offset = days - index
         if days - index != offset:
             raise CheckFailed(f"the rows' days do not follow the issue time {issued:%Y-%m-%d %H:%M}")
-        lines.append(
+        rows.append((
+            at.date(),
             f"{at:%Y-%m-%d %H:%M}  {float(row.findtext('temp')):g}C  {row.findtext('wfKor')}"
             f"  rain {row.findtext('pop')}%  {row.findtext('pcp')}mm  snow {row.findtext('sno')}cm"
-            f"  wind {float(row.findtext('ws')):.1f}m/s  humidity {row.findtext('reh')}%"
-        )
-    if len(lines) == 1:
+            f"  wind {float(row.findtext('ws')):.1f}m/s  humidity {row.findtext('reh')}%",
+        ))
+    if not rows:
         raise CheckFailed("the response has no rows")
-    return lines
+    lines = [line for day, line in rows if only in (None, day)]
+    if not lines:
+        raise CheckFailed(f"the feed has no row on {only}; its last date is {rows[-1][0]}")
+    return [header, *lines]
 
 
 def page_issued(page, kind, now):
@@ -106,12 +112,12 @@ def daily(code, expect, now):
         f" mid-term issued {mid:%Y-%m-%d %H:%M} KST, source: KMA daily"
     ]
     days = re.split(r'data-date="(\d{4}-\d\d-\d\d)"', page)[1:]
-    for date, part in zip(days[::2], days[1::2]):
+    for day, part in zip(days[::2], days[1::2]):
         part = part.split("</h4>", 1)[-1].split('class="dfs-daily-slide"', 1)[0]
         text = " ".join(html.unescape(re.sub(r"<[^>]*>", " ", part)).split())
         match = re.match(r".*?강수확률 \d+%(?: 오후 강수확률 \d+%)?", text)
         if match:
-            lines.append(f"{date}  {match.group(0)}")
+            lines.append(f"{day}  {match.group(0)}")
     if len(lines) == 1:
         raise CheckFailed("the page has no days that can be read")
     if days[0] != f"{now:%Y-%m-%d}":
@@ -127,6 +133,8 @@ def main():
         command = commands.add_parser(name)
         command.add_argument("code")
         command.add_argument("--expect", required=True)
+        if name == "hourly":
+            command.add_argument("--date", type=date.fromisoformat, metavar="YYYY-MM-DD")
     args = parser.parse_args()
     now = datetime.now(KST)
     try:
@@ -137,7 +145,11 @@ def main():
         else:
             if not args.expect.strip():
                 raise CheckFailed("--expect is empty")
-            lines = {"hourly": hourly, "daily": daily}[args.command](args.code, args.expect.strip(), now)
+            expect = args.expect.strip()
+            if args.command == "hourly":
+                lines = hourly(args.code, expect, now, args.date)
+            else:
+                lines = daily(args.code, expect, now)
     except (CheckFailed, OSError, ValueError, TypeError, KeyError, ET.ParseError) as error:
         print(f"kma.py: {args.command} failed: {error}", file=sys.stderr)
         return 1
