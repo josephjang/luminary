@@ -14,14 +14,14 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 
 ## Status
 
-Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration example, and four skills, `record`, `email`, `stylist` and `summary`, whose procedures are prose. The first code will come from the first recorded need. See `docs/changes/` for what has been decided and why.
+Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and five skills, `record`, `email`, `stylist`, `summary` and `weather`, whose procedures are prose. The only code is the script `weather` uses; it came from a recorded need, and so will the next. See `docs/changes/` for what has been decided and why.
 
 ## Setup
 
 1. Clone the repository and copy `luminary.example.toml` to `luminary.local.toml`. Point `notes` at your markdown notes (an Obsidian vault or any folder) and `area` at the folder inside it that Luminary may write.
 2. Create `<area>/self.md`: who you are, how you want to be worked with, what matters now. Keep it under 2 KB.
 3. Open the repository in an agent runtime that reads `AGENTS.md`. Claude Code reads it through `CLAUDE.md`; Codex reads it directly. Ask for something.
-4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`, `templates/record-policy.md` for `record`, `templates/stylist-policy.md` for `stylist`, `templates/summary-policy.md` for `summary`.
+4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`, `templates/record-policy.md` for `record`, `templates/stylist-policy.md` for `stylist`, `templates/summary-policy.md` for `summary`, `templates/weather-policy.md` for `weather`.
 5. After the task, read the run record under `<area>/runs/`. Correct what is wrong; each correction becomes a feedback note.
 
 ## Layout
@@ -38,6 +38,8 @@ Started 2026-11-17. There is no code: an `AGENTS.md`, templates, a configuration
 | `skills/email/SKILL.md` | The email skill: its procedure, the same for every user; its policy template is `templates/email-policy.md` |
 | `skills/stylist/SKILL.md` | The stylist skill: proposes an outfit from the user's own inventory by occasion and weather; its policy template is `templates/stylist-policy.md` |
 | `skills/summary/SKILL.md` | The summary skill: summarizes one source in the user's own format, checks it against the source, and says separately what it means for the user; its policy template is `templates/summary-policy.md` |
+| `skills/weather/SKILL.md` | The weather skill: gets a place's forecast from its national weather service, for a question or for another skill; its policy template is `templates/weather-policy.md` |
+| `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
 | `docs/changes/` | This repository's change proposals |
