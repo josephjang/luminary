@@ -113,7 +113,7 @@ def hourly(code, expect, now, only=None):
         rows.append((
             at.date(),
             f"{at:%Y-%m-%d %H:%M}  {number(row, 'temp'):g}C  {text_of(row, 'wfKor')}"
-            f"  rain {number(row, 'pop'):g}%  {number(row, 'pcp')}mm  snow {number(row, 'sno')}cm"
+            f"  rain {number(row, 'pop'):g}%  {number(row, 'pcp'):.1f}mm  snow {number(row, 'sno'):.1f}cm"
             f"  wind {number(row, 'ws'):.1f}m/s  humidity {number(row, 'reh'):g}%",
         ))
     if not rows:
