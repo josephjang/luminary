@@ -8,7 +8,7 @@ updated: YYYY-MM-DD
 <!-- Your rules for the stylist skill, at <area>/policies/stylist.md, in the configured language.
      The procedure (skills/stylist/SKILL.md) is the same for every user; this note is yours.
      The procedure reads every heading below. Keep the headings in English; change the values.
-     The agent writes your answer under Place when it is empty. The rest changes on your word,
+     The agent writes your answer under Place when it had to ask for it. The rest changes on your word,
      after the correction that showed the need is in a feedback note. -->
 
 ## Inventory
@@ -23,7 +23,8 @@ updated: YYYY-MM-DD
 
 ## Place
 
-<!-- Where the weather is looked up. Empty means the agent asks once and writes your answer here. -->
+<!-- Where the weather is looked up. Empty means the Default of your weather policy is used; when that has none,
+     the agent asks once, down to the neighbourhood, and writes your answer here. -->
 
 - 
 
