@@ -62,7 +62,7 @@ Answers the user can give to a summary: `accepted`, `corrected` (with what was c
 
 With the list made, look in the notes for what the points touch. This comes after the list because it needs the things the points name: a platform, a tool, a product, a version, a practice.
 
-- Make the hub list and read the hubs whose title, aliases or description cover one of those things.
+- List the context notes and read the ones whose folder or file name covers one of those things.
 - Search the notes for them. Keep the notes that say what the user has, runs, uses, works on or decided. A saved summary is not such a note: its part for the user is the agent's reading. When one of its lines names a note, read that note and cite it instead. The earlier summary of this same source is not read here, as stage 2 says.
 - Keep what was searched and not found.
 
@@ -102,7 +102,7 @@ Answer in the configured language, in this order:
 ### The part for the user
 
 - It stands after the summary, under the heading the format gives for it, at the level of the sections. It begins with a line that says it is the agent's reading and gives the date.
-- It names the points that touch the user, judged from the hubs, `self.md` and the notes found in stage 3. The point of view is the one the request names. When the request names none, it is the user's role in `self.md` and what the notes show the user uses.
+- It names the points that touch the user, judged from the context notes, `self.md` and the notes found in stage 3. The point of view is the one the request names. When the request names none, it is the user's role in `self.md` and what the notes show the user uses.
 - Each line that says a point touches the user gives the point, why it touches them, the note it rests on, and what the user may want to do when something follows from it.
 - When a note shows the user has the thing a point is about but not the detail that decides it (a version, an architecture), the line says what the note shows and what it lacks, and does not conclude.
 - When the notes say nothing about the subject, the part is one line that says so. What the user has, runs or uses is never guessed, and advice that would fit any reader is not added.

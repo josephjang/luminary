@@ -3,7 +3,9 @@
 
 machine = "desktop"                   # id of this machine, recorded in every run
 notes = "/path/to/your/notes"         # root of your markdown notes: an Obsidian vault, a folder, anything
-area = "Luminary"                     # folder under notes that Luminary writes: self.md, principles.md, decisions.md, runs/, feedback/
+area = "Luminary"                     # folder under notes that Luminary writes: self.md, principles.md, decisions.md, runs/, feedback/, policies/
+context = ["Projects", "Areas"]       # folders under notes holding active projects and ongoing areas; use ["."] when notes is small
+context_exclude = []                  # folders under context skipped when listing or filing, e.g. daily notes; area, read_only and hidden folders are always excluded
 read_only = []                        # folders under notes the agent may read but never write, e.g. a system you still run alongside
 language = "en"                       # language of the notes the agent writes; the repository itself stays in English
 domains = ["work", "personal"]        # tags for runs and feedback; choose your own
