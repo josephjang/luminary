@@ -23,7 +23,7 @@ Answers the user can give to a proposal: `accepted`, `changed` (with what was ch
 
 ## Preconditions
 
-1. The configuration, `self.md` and `principles.md` have been read, and the hubs the request touches, as in every session.
+1. The configuration, `self.md` and `principles.md` have been read, and the context notes the request touches, as in every session.
 2. The policy note exists at `<area>/policies/stylist.md`. If not, stop: say that it is missing and point at `templates/stylist-policy.md`.
 3. The inventory source the policy names can be read in this session. If it cannot, stop and say so. Never work from an inventory remembered from an earlier session, from the policy's examples, or from a look.
 

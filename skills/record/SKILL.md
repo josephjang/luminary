@@ -1,11 +1,11 @@
 ---
 name: record
-description: Write the run record of a task and the feedback note of a correction, and file the facts the task learned into their hubs. Reserve a path no other session has taken, re-read a shared note just before changing it, run the searches behind every claim of absence at the moment of writing, and end the record with the result of these checks. Use at the end of every task in this repository, and whenever the user corrects you, before writing anything under the configured area's runs or feedback folders.
+description: Write the run record of a task and the feedback note of a correction, and file the facts the task learned into context notes. Reserve a path no other session has taken, re-read a shared note just before changing it, run the searches behind every claim of absence at the moment of writing, and end the record with the result of these checks. Use at the end of every task in this repository, and whenever the user corrects you, before writing anything under the configured area's runs or feedback folders.
 requires: file tools that can read and write under the configured notes, and a search over them. An operation that creates a file only if it does not exist is used when present (see "Without a create-only operation"). A question tool is used when present (see "File the facts").
 ---
 # record: write the run record and the feedback note, and file the facts
 
-This is the procedure. It is the same for every user and names no runtime. The user's rules for facts are in the policy note at `<area>/policies/record.md`, started from `templates/record-policy.md`; when the note is missing, its lists are empty. Every task uses this skill, so a record never has `skill: record`; the `skill` field names the task's own skill or stays empty. The reasons behind this shape are in `docs/changes/2026-11-23-record-skill.md` and `docs/changes/2026-11-23-file-facts.md`.
+This is the procedure. It is the same for every user and names no runtime. The user's rules for facts are in the policy note at `<area>/policies/record.md`, started from `templates/record-policy.md`; when the note is missing, its lists are empty. The procedure reads `## Not recorded` and `## Never written` and ignores any other section in an existing policy note. Every task uses this skill, so a record never has `skill: record`; the `skill` field names the task's own skill or stays empty. The reasons behind this shape are in `docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md` and `docs/changes/2026-12-03-para-context-notes.md`.
 
 Other sessions write to the same notes while this one works. What this session read at its start may no longer be true. Every step below that looks at the notes does so at the moment of writing, not from memory.
 
@@ -13,7 +13,7 @@ A record is a run record (`templates/run.md`, one per task) or a feedback note (
 
 ## Vocabulary
 
-A hub is a note about one subject, as `AGENTS.md` ("Hubs") defines it: the `hub` and `aliases` keys in its frontmatter, and a `## Timeline` heading. The hub list is the search that section gives.
+A context note is an ordinary markdown file under the configured `context` folders outside the excluded paths (`<area>`, `read_only`, `context_exclude` and hidden folders), as `AGENTS.md` ("Context notes") defines it. The context list is the markdown paths under `context` outside those excluded paths, listed on demand.
 
 A fact is one statement about the user's world that the task learned: something the user has, pays, ordered, agreed to, was told, or must do by a date. It is not general knowledge, and not what the task itself did. A fact has a subject (what it is about), a date (when it became true or was observed), and a source id when the source has one (a mail thread id). It is written as one line, in the configured language:
 
@@ -24,7 +24,7 @@ A fact is one statement about the user's world that the task learned: something 
 - The run record name is the record's file name without its extension.
 - A detail is kept when a later task would plausibly use it: who, what, when, how much, until when.
 - A detail that grants access or identifies an instrument is never written: passwords, codes, full account and card numbers, approval and transaction numbers. Neither is anything on the policy's Never written list.
-- When neither rule decides a detail, the fact is asked about (step 4) with the detail named, and written without it until the answer.
+- When neither rule decides a detail, ask about the fact before writing (step 4), naming the detail; without an answer it stays `pending` rather than writing the undecided detail.
 
 ## 1. Draft
 
@@ -73,24 +73,31 @@ List the folder immediately before writing, choose a free path, and write at onc
 
 Do this for the facts of the draft, and for the facts earlier run records left pending: search the run records for Facts lines that begin `- pending:`. Skip the step when there are none of either.
 
-1. Make the hub list now. Drop each fact whose subject is on the policy's Not recorded list; its outcome is `not recorded`.
-2. Match each fact's subject against the hubs' titles and aliases.
-3. One hub matches, and the fact is not marked ask-first: re-read the hub and append the line at the end of its Timeline. When the same source id and the same statement are already there, do not append again. The outcome is `filed`.
-4. No hub matches, several do, or the fact is ask-first: ask. One question per subject, in one call; what does not fit in the call stays `pending`. A question is self-contained: the facts as they would be written, where they came from, and the answers offered:
-   - an existing hub the agent proposes, when one is close. On this answer the subject's name is added to that hub's `aliases`, then the facts are filed;
-   - a new hub at a path the agent proposes, by the policy's New hubs or by the layout the notes already have. On this answer the hub is created from `templates/hub.md` with its `hub` line and its `aliases`, then the facts are filed;
-   - `not recorded`. The subject is added to the policy's Not recorded list with the date, and is not asked about again;
-   - `later`. The facts stay `pending`.
-5. Without a question tool, do not ask in chat text. The facts are `pending`.
-6. A hub under a `read_only` path is never written. The outcome is `skipped: read-only`.
-7. A hub, an alias and a Not recorded line are written only on the user's answer. Everything in a hub above its Timeline is the user's: propose a change to it in chat, and write it only on an answer.
-8. When a pending fact of an earlier record gets its outcome, re-read that record and change the line's `pending` to the outcome, followed by this record's name.
+1. Drop each fact whose subject is on the policy's Not recorded list; its outcome is `not recorded`.
+2. List the context notes now (markdown paths under `context`, excluding `<area>`, `read_only`, `context_exclude` and hidden folders). When `context` is `[]` and no target note can be identified without it, ordinary facts get the outcome `skipped: no context`.
+3. Ask only when a fact is marked `ask-first` by its skill or carries a detail neither kept nor forbidden by the sensitivity rules. One question per subject, in one call; what does not fit in the call stays `pending`. A question is self-contained: the facts as they would be written (naming any undecided detail), where they came from, the target note or new path the agent proposes, and the answers offered (`file`, `not recorded`, `later`, or whether to include the undecided detail).
+   - On `not recorded`, re-read `<area>/policies/record.md` immediately and append the subject with the date under `## Not recorded`; the subject is not asked about again.
+   - Without a question tool, do not ask in chat text; the fact stays `pending`.
+   - On `later`, the fact stays `pending`.
+4. For every remaining fact (ordinary facts, and asked facts the user approved), choose its target note under `context`:
+   - Match by folder, file name, and what the note covers. When paths alone leave two or more notes plausible (such as a payments note and an accounts note), read or search under `context` to choose the fitting note.
+   - When an existing context note fits: re-read it immediately before writing and append the fact line at the end of its `## Timeline` section (appending a `## Timeline` heading at the end of the note if it does not have one yet). When the same source id and the same statement are already there, do not append again. The outcome is `filed`.
+   - When no existing context note fits:
+     - a one-off event (a single purchase, refund, shipment, or one-time notice) goes into an existing or newly created area note for that kind of event rather than a separate file per merchant or sender;
+     - a fact about an ongoing subject (a person, a device, a vehicle, a project, an ongoing area of responsibility) gets a new note in the fitting folder under `context`, or in a new subfolder under `context` when no existing folder fits.
+     Create a new note with a create-only operation, following the frontmatter conventions of neighbouring notes in that folder (or the vault's note template when present), `# <title>`, and `## Timeline` with the fact line, without any Luminary-specific key or routing `aliases`. If another session created the same path first, re-read that note and append under its `## Timeline` instead of taking a numeric suffix. The outcome is `filed`.
+5. A path under `read_only`, `<area>` or `context_exclude` is never written (`skipped: read-only` for `read_only`; never choose `<area>` or `context_exclude` when filing).
+6. Everything in a context note above `## Timeline` belongs to the user and is changed only on the user's answer. Never write or edit `aliases` when filing facts.
+7. When a pending fact of an earlier record gets its outcome, re-read that record and change the line's `pending` to the outcome, followed by this record's name.
+8. Reversals after reporting: when the user tells the agent to drop a subject after a filing was reported, re-read `<area>/policies/record.md` and add the subject with the date under `## Not recorded`, re-read the note and remove the appended line, and delete a note created for that line alone in the reported run on the user's word.
 
-The Facts section of the run record has one line per fact: `- <outcome>: <hub path, or -> | <date> <statement> (<source id>)`. A `not recorded` line holds the subject only, without the statement.
+The Facts section of the run record has one line per fact: `- <outcome>: <note path, or -> | <date> <statement> (<source id>)`. A `not recorded` line holds the subject only, without the statement.
+
+Every task that files one or more facts states in its answer each fact filed and the note path written, marking any note or folder created in this run as new.
 
 ## 5. Change shared notes
 
-The record step often changes other notes: a decision entry, a principle, a policy row, the `violations` of an earlier feedback note, a link in an earlier record. The hubs and the policy that step 4 writes are shared notes too.
+The record step often changes other notes: a decision entry, a principle, a policy row, the `violations` of an earlier feedback note, a link in an earlier record. The context notes and the policy that step 4 writes are shared notes too.
 
 - Re-read the note immediately before changing it.
 - Apply the change to the content as it is then, never to the copy read earlier.
@@ -102,7 +109,7 @@ Write the record to the reserved path. Its Result section ends with one line tha
 
 - the path taken, whether it was reserved or listed, and any suffix;
 - the shared notes that were re-read, or "none";
-- the facts by outcome, and the hubs written, or "no facts";
+- the facts by outcome, and the context notes written (marking any new note or folder), or "no facts";
 - the number of absence claims and the number of queries;
 - whether the headings match the template;
 - any check that was skipped, with the reason.
@@ -116,5 +123,6 @@ A skipped check is allowed only when it is named here. The line is what the next
 3. A shared note is changed only on top of its content at that moment.
 4. The headings are the template's.
 5. Every record ends its Result with the `Record check:` line.
-6. A Timeline is only appended to. A hub, an alias and a Not recorded line are written only on the user's answer.
-7. No passage of a source, and no detail that grants access, is written into a hub or a Facts section.
+6. A Timeline is only appended to, and everything above it is changed only on the user's answer. No Luminary-specific frontmatter key or routing `aliases` is written when filing facts. A Not recorded line is written only on the user's answer.
+7. No passage of a source, and no detail that grants access, is written into a context note or a Facts section.
+8. Every filed fact, its note path, and any note or folder created while filing are reported in the answer.

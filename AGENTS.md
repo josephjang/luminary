@@ -10,7 +10,7 @@ Luminary is a personal agent that accumulates its user's whole context in the us
 - Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from the first day.
 - A capability is added only after a recorded need, and a principle is adopted only after the same choice repeats. The user decides both; the agent proposes.
 
-The only code is the script of the `weather` skill; more comes only from a recorded need. For the skills, see "Skills" below. What tasks learn about the user is kept in hubs; see "Hubs".
+The only code is the script of the `weather` skill; more comes only from a recorded need. For the skills, see "Skills" below. What tasks learn about the user is kept in context notes; see "Context notes".
 
 ## Configuration
 
@@ -18,10 +18,14 @@ Read `luminary.local.toml` at the repository root before anything else. It is gi
 
 - `notes`: the root of the user's markdown notes. Read anything under it.
 - `area`: the folder under `notes` that belongs to Luminary. It holds `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/`.
+- `context`: folders under `notes` whose markdown notes hold the user's active projects and ongoing areas (for example `["Projects", "Areas"]`, or `["."]` when `notes` is small).
+- `context_exclude`: folders under `context` left out of the context list and never chosen when filing facts (for example a daily-notes folder). `<area>`, `read_only`, and hidden folders (names starting with `.`) are always excluded without being listed here.
 - `read_only`: folders under `notes` the agent may read but must never write, such as another system the user still runs.
 - `language`: the language the agent writes notes in. The repository stays in English.
 - `domains`: the tags used in runs and feedback.
 - `machine`: the id of this machine, recorded in every run.
+
+When `context` or `context_exclude` is absent from an existing `luminary.local.toml`, tell the user and treat the missing key as `[]` until it is set; do not rewrite `luminary.local.toml` unasked.
 
 ## Every session
 
@@ -29,11 +33,11 @@ Read `luminary.local.toml` at the repository root before anything else. It is gi
 2. Read `<area>/self.md`. It is the only note read in full every session, so it stays small.
 3. Read `<area>/principles.md` if it exists. Adopted principles are the criteria for every judgment below. Candidates are not yet.
 4. Before acting on a request, recall what is already known about it, in this order:
-   - make the hub list (see "Hubs");
-   - read the hubs the request touches, by title, alias or description. Read a long timeline from its end;
-   - search the notes for what the hubs do not cover.
+   - list the markdown paths under `context`, excluding `<area>`, `read_only`, `context_exclude` and hidden folders (see "Context notes"); when `context` is `[]`, this list is empty;
+   - read the context notes the request touches, matched by folder or file name (in a project folder with many files, read its overview note first and then the files the request touches). Read a long `## Timeline` from its end;
+   - search the notes for what the paths alone do not settle, including any specific name in the request that no file path matches.
 
-   Keep track of what you read and of what you looked for and did not find, each subject without a hub among them; both go into the run record.
+   Keep track of what you read and of what you looked for and did not find, each subject without a note covering it among them; both go into the run record.
 5. Never write under a `read_only` path. If a task seems to require it, stop and say so.
 6. Other sessions write to the same notes. Re-read a note immediately before changing it, and change it as it is then.
 
@@ -42,18 +46,17 @@ Read `luminary.local.toml` at the repository root before anything else. It is gi
 - Write a run record to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` in the format of `templates/run.md`: one per task, in the configured language.
 - When the user corrects you, write a feedback note to `<area>/feedback/<id>.md` in the format of `templates/feedback.md`: one per correction, linked from the run record.
 - Write both as `skills/record/SKILL.md` says: reserve the path, search before recording that something is absent, and end the record with its check line.
-- List the facts the task learned about the user's world in the run record, and file each into its hub, as the same skill says.
+- List the facts the task learned about the user's world in the run record, file each into its context note, and report every filed fact and any newly created note or folder in the answer, as the same skill says.
 - If a need, a friction, or a choice in this run also appears in an earlier run or feedback note, say so in the run record's "Learned" section and name it a candidate: a candidate mechanism or a candidate principle. Link the earlier record.
 
-## Hubs
+## Context notes
 
-A hub is a note about one subject of the user's world: a person, a thing, an account, a group of subscriptions. It is where a task leaves what it learned and where the next task finds it.
+A context note is any ordinary markdown file under `context` outside the excluded paths (`<area>`, `read_only`, `context_exclude` and hidden folders). It is where a task leaves what it learned and where the next task finds it.
 
-- A note anywhere under `notes` is a hub when its frontmatter has both keys, each on one line: `hub`, one sentence saying what the subject is and what the note holds; and `aliases`, a list of every name the subject is found under. `templates/hub.md` shows the shape.
-- The hub list is one search of the notes for lines that begin `hub:` or `aliases:`, kept for the notes that have a `hub` line: each hub's path, description and names. It is made when it is needed and stored nowhere.
-- The names are the one key. A fact is filed under them and a request is matched against them, so a name the user or a source uses for the subject belongs in `aliases`.
-- A hub has a `## Timeline` heading. The agent appends dated lines under it and changes nothing else in the note without the user's answer.
-- A hub and an alias are created only on the user's answer.
+- No Luminary-specific frontmatter key is required or written. Follow the vault's own conventions, and never write or edit `aliases` when filing facts.
+- The context list is the markdown paths under `context` outside the excluded paths. It is made when it is needed and stored nowhere.
+- Everything in a context note above `## Timeline` belongs to the user and is changed only on the user's answer.
+- The agent appends dated lines under `## Timeline` (appending the `## Timeline` heading at the end of an existing note when its first fact is filed) and creates a plain note in a fitting folder under `context` when no existing note fits an ongoing subject, reporting every write and new file in the answer (see `skills/record/SKILL.md`).
 
 ## Skills
 
@@ -63,7 +66,7 @@ A skill is a repeated task whose method is fixed in advance. It has up to three 
 - The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it, and writes to it only where it says an answer of the user is remembered. Any other rule changes there after the correction that showed the need is in a feedback note. A skill with no user rules has no policy note.
 - The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it. `record` is used by every task, so it is never a value of `skill:`; its ledger is the `Record check:` line that every record carries. `weather` is also used by other tasks; its ledger is the `Weather:` line, in their records as well as in its own with `skill: weather`.
 
-A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. Runtimes that read `.agents/skills`, such as Codex and the Antigravity CLI, get the procedures themselves: `.agents/skills` is a link to `skills/`. The sentence in a skill's `description` that says when to use it is in the procedure and in the adapter; a change to one is made to the other in the same commit. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`), `email` (`docs/changes/2026-11-17-email-skill.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`) and `weather` (`docs/changes/2026-12-03-weather-skill.md`).
+A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. Runtimes that read `.agents/skills`, such as Codex and the Antigravity CLI, get the procedures themselves: `.agents/skills` is a link to `skills/`. The sentence in a skill's `description` that says when to use it is in the procedure and in the adapter; a change to one is made to the other in the same commit. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`, `docs/changes/2026-12-03-para-context-notes.md`), `email` (`docs/changes/2026-11-17-email-skill.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`) and `weather` (`docs/changes/2026-12-03-weather-skill.md`).
 
 Any task that needs a forecast uses `weather`.
 
