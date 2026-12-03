@@ -1,6 +1,6 @@
 ---
 name: email
-description: Read the user's inbox on their behalf. Sort each new thread, archive or trash what the policy allows, ask about the rest, keep the facts the mail tells in their hubs, and leave a ledger in the run record.
+description: Read the user's inbox on their behalf. Sort each new thread, archive or trash what the policy allows, ask about the rest, keep the facts the mail tells in their hubs, and leave a ledger in the run record. Use when the user asks to check, read, triage, sweep, clean up or process their email or inbox.
 requires: a mail connector that can list and read inbox threads, add a label, remove a thread from the inbox, and move a thread to the trash. A question tool is used when present (see "Without a question tool").
 ---
 # email: read and handle the user's inbox

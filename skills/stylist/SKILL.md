@@ -1,6 +1,6 @@
 ---
 name: stylist
-description: Propose what the user wears, from the clothes they own. Read the inventory and the user's styling rules, find the occasion and the weather, compose an outfit only from inventory items, explain it plainly, and leave a ledger in the run record.
+description: Propose what the user wears, from the clothes they own. Read the inventory and the user's styling rules, find the occasion and the weather, compose an outfit only from inventory items, explain it plainly, and leave a ledger in the run record. Also add items to the inventory or remove them when the user asks. Use when the user asks what to wear, for an outfit or a look for a day, a meeting, a trip or the weather, asks about their wardrobe, their clothes or their styling rules, or asks to add clothes to their wardrobe or inventory.
 requires: a way to read the inventory at the source the policy names (a note, or a document connector), and what the weather skill requires. A question tool is used when present (see "Without a question tool").
 ---
 # stylist: propose an outfit from the user's own clothes
