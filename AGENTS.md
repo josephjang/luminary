@@ -63,7 +63,9 @@ A skill is a repeated task whose method is fixed in advance. It has up to three 
 - The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it, and writes to it only where it says an answer of the user is remembered. Any other rule changes there after the correction that showed the need is in a feedback note. A skill with no user rules has no policy note.
 - The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it. `record` is used by every task, so it is never a value of `skill:`; its ledger is the `Record check:` line that every record carries.
 
-A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`), `email` (`docs/changes/2026-11-17-email-skill.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`) and `weather` (`docs/changes/2026-12-03-weather-skill.md`). Any task that needs a forecast uses `weather`.
+A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`), `email` (`docs/changes/2026-11-17-email-skill.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`) and `weather` (`docs/changes/2026-12-03-weather-skill.md`).
+
+Any task that needs a forecast uses `weather`.
 
 ## Adopting mechanisms and deriving principles
 
