@@ -61,6 +61,6 @@ Add `(assumed)` after the code when the area was assumed. A place without a code
 
 - A forecast is never given without its area, its date, its time and its source.
 - The script's failure is never worked around by reading the same address another way.
-- `--expect` is the full name from the policy or from `find`, never the name a response just gave.
+- `--expect` is the full name from the policy, from `find` or, for the built-in Seoul area, from step 1.1, never the name a response just gave.
 - A Places row and the Default are written, and a missing policy note is created, only on the user's answer.
 - Every use leaves a `Weather:` line.
