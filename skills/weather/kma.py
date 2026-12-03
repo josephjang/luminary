@@ -173,6 +173,10 @@ def daily(code, expect, now):
 
 
 def main():
+    # The console's own encoding may not hold Korean, as a Western code page does not, so all output is UTF-8.
+    # A new encoding alone would also make stderr strict, and a reason could then end in a traceback.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors=stream.errors)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("find").add_argument("name")
