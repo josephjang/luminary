@@ -13,6 +13,7 @@ On any failed check the script prints the reason to stderr and exits with 1.
 """
 import argparse
 import html
+import http.client
 import json
 import math
 import re
@@ -145,7 +146,7 @@ def daily(code, expect, now):
     if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in found):
         try:
             read_feed(code, expect)
-        except (CheckFailed, OSError, ValueError, ET.ParseError) as error:
+        except (CheckFailed, OSError, http.client.HTTPException, ValueError, ET.ParseError) as error:
             raise CheckFailed(
                 f"neither a search nor the hourly feed confirms '{expect}' with the code {code}: {error}"
             ) from None
@@ -201,7 +202,10 @@ def main():
                 lines = hourly(args.code, expect, now, args.date)
             else:
                 lines = daily(args.code, expect, now)
-    except (CheckFailed, OSError, ValueError, TypeError, KeyError, ET.ParseError) as error:
+    except (
+        # A response that is cut off or malformed is an HTTPException, which is not an OSError.
+        CheckFailed, OSError, http.client.HTTPException, ValueError, TypeError, KeyError, ET.ParseError
+    ) as error:
         print(f"kma.py: {args.command} failed: {error}", file=sys.stderr)
         return 1
     print("\n".join(lines))
