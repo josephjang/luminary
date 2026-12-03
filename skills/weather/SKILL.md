@@ -24,7 +24,7 @@ For a place in Korea, the sources are, in this order:
 
 1. `python3 skills/weather/kma.py hourly <code> --expect '<full name>' --date <YYYY-MM-DD>`: hourly, about four days; it prints the rows of the requested date. Leave `--date` out only when the request needs more than one date, such as a night past midnight.
 2. `python3 skills/weather/kma.py daily <code> --expect '<full name>'`: one row per day, about ten days, with the issue times of the short-term and the mid-term forecast. A `-` in a row is a value the service does not give, such as today's morning once it is over, or a rain chance: say that it is not given, and never read it as 0.
-3. The runtime's web search, for the forecast of the place and the date. Among the pages it finds, prefer the national weather service's, but never open the address that a failed command reads. Open the page a figure comes from and confirm the figure, the place and the date there.
+3. The runtime's web search, for the forecast of the place and the date. Among the pages it finds, prefer the national weather service's, but never open the address that a failed command reads. Open the page a figure comes from and confirm the figure, the place and the date there, in the page's own words. When only a retelling of the page could be read, the answer says so.
 
 What was asked decides which one answers:
 
