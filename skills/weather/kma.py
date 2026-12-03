@@ -56,11 +56,21 @@ def check_age(issued, now):
         raise CheckFailed(f"the forecast was issued at {issued:%Y-%m-%d %H:%M}")
 
 
-def hourly(code, expect, now, only=None):
+def read_feed(code, expect):
+    # The feed answers an unknown code with another area, so its link must carry the code as well as its
+    # category the name: with the name alone, every unknown code would pass as that area.
     root = ET.fromstring(get("rss/dfs/hr1-forecast.do", zone=code))
     area = root.findtext(".//item/category") or ""
     if not same_area(area, expect):
         raise CheckFailed(f"the response is for '{area}', not '{expect}'")
+    link = root.findtext(".//item/link") or ""
+    if not link.strip().endswith(f"#dong/{code}"):
+        raise CheckFailed(f"the response is for the code in '{link}', not {code}")
+    return root, area
+
+
+def hourly(code, expect, now, only=None):
+    root, area = read_feed(code, expect)
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
     check_age(issued, now)
     header = f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"
@@ -109,9 +119,16 @@ def page_issued(page, kind, now):
 
 def daily(code, expect, now):
     # The page carries no area name, so the code is confirmed by a search. The search matches one word,
-    # the neighbourhood, and returns at most ten areas; one it leaves out cannot be confirmed.
-    if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in find(expect.split()[-1].split("/")[0])):
-        raise CheckFailed(f"a search does not return '{expect}' with the code {code}")
+    # the neighbourhood, and returns at most ten areas; it also finds no name with dots and no whole city.
+    # Only an area it leaves out is confirmed by the hourly feed, so that `daily` can stand in for the feed.
+    found = find(expect.split()[-1].split("/")[0])
+    if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in found):
+        try:
+            read_feed(code, expect)
+        except (CheckFailed, OSError, ValueError, ET.ParseError) as error:
+            raise CheckFailed(
+                f"neither a search nor the hourly feed confirms '{expect}' with the code {code}: {error}"
+            ) from None
     page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
     # The mid-term forecast is issued about twice a day, so only the short-term one has a limit on its age.
     short = page_issued(page, "단기예보", now)
