@@ -57,7 +57,7 @@ Luminary gets a fifth skill, `weather`: given a place and a time, it returns the
 
 - **The site changes.** The script exits nonzero, the fallback runs, and the `Weather:` line shows it.
 - **The assumed neighbourhood is not the user's.** The answer says which was used; the policy row ends it.
-- **The service objects to automated reads.** `robots.txt` did not disallow these paths on 2026-12-03. One request per use, no polling.
+- **The service objects to automated reads.** `robots.txt` did not disallow these paths on 2026-12-03. A use sends a few requests: one for each command, and more for `daily`, which confirms the area before it reads the page. Nothing polls.
 
 ## References
 
