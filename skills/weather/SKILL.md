@@ -1,7 +1,7 @@
 ---
 name: weather
 description: Get the forecast of a place from its national weather service, with the area, the issue time and the source, for a question about the weather or for another skill or task that needs it.
-requires: a shell with Python 3 and access to the network for places in Korea, and a web search that can open the pages it finds for other places and as the fallback. A question tool is used when present.
+requires: a web search that can open the pages it finds, for places outside Korea and as the fallback. For places in Korea, a shell with Python 3 and access to the network, for the national service's script; without them the web search is used. A question tool is used when present.
 ---
 # weather: the forecast of a place, from its source
 
@@ -12,7 +12,7 @@ A run starts from a question about the weather, or from another skill or task th
 ## 1. Place and time
 
 1. The place is the one the request or the calling task names, otherwise the policy's Default. With no Default, it is Seoul, by the neighbourhood of its city hall (`1114055000`, `서울특별시 중구 명동`), and the answer says that it was assumed. Match it to the names in the policy's Places table. A row gives the area code and the area's full name.
-2. No row for a place in Korea: find the area with `python3 skills/weather/kma.py find <name>`. It matches a neighbourhood or a city, and returns at most ten areas in alphabetical order, so for a city do not take the first: search the neighbourhood where its city hall stands. Use that area, and say in the answer which one it is and that it was assumed.
+2. No row for a place in Korea: find the area with `python3 skills/weather/kma.py find <name>`. It matches a neighbourhood or a city, and returns at most ten areas in alphabetical order, so for a city do not take the first: search the neighbourhood where its city hall stands. Use that area, and say in the answer which one it is and that it was assumed. When `find` gives no area or cannot be run, look the place up with the web search, by its name; it has no code, so no row is offered for it.
 3. Then, when the place is one the user will ask about again, ask which area to keep, with the question tool, offering the area used. Write the row in Places on the answer, re-reading the note just before. Without a question tool, do not ask in chat text and do not wait.
 4. The time is a date and, when the request gives them, the hours. Take the current time from the machine first. "Tomorrow" said between midnight and morning may mean the same day; state the date in the answer.
 
@@ -32,7 +32,9 @@ What was asked decides which one answers:
 - A whole coming day (sky, rain, wind, lowest and highest temperature): `hourly` when it has all 24 rows of that date, otherwise `daily`.
 - Today: the remaining `hourly` rows for what is still ahead, such as an evening outfit. The lowest and highest temperature come from `daily`, and the hourly rows still ahead are read as well: when one lies below the low or above the high, widen the range to that figure, and say in the answer that the two sources differ, with both figures. When `hourly` failed, give the `daily` figures as printed.
 
-Go on to the next source when a command fails or cannot be run, or when its rows do not cover what was asked. When `hourly` says that the feed has no row on the date, the service did not fail: go on, and do not write it under failures in the `Weather:` line.
+Go on to the next source when a command fails or cannot be run, or when its rows do not cover what was asked. A command that cannot be run, because there is no shell tool or the call is declined, counts as failed, and the other commands of the script with it: go to the web search, and say in the answer and under failures that the script could not be run. Do not try a declined command again in another form.
+
+When `hourly` says that the feed has no row on the date, the service did not fail: go on, and do not write it under failures in the `Weather:` line.
 
 For a place elsewhere, the web search only, preferring the national weather service's page.
 
@@ -50,7 +52,7 @@ The run record is the calling task's, or this run's own, with `skill: weather`, 
 
 `Weather: <full name> <code> | <date> | <hourly, daily, web or unknown> | <issue or read time> | <failures, or ->`
 
-Add `(assumed)` after the code when the area was assumed. A place the user said is theirs is a fact only when it says something a later task would use; the Places row is its home.
+Add `(assumed)` after the code when the area was assumed. A place without a code has its name and `-`. A place the user said is theirs is a fact only when it says something a later task would use; the Places row is its home.
 
 ## Invariants
 
