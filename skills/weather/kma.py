@@ -3,7 +3,7 @@
 
   kma.py find <name>                    areas whose name matches, with their codes (at most ten)
   kma.py hourly <code> --expect <name> [--date YYYY-MM-DD]
-                                        hourly rows for about three days, or those of one date
+                                        hourly rows for about four days, or those of one date
   kma.py daily <code> --expect <name>   one row per day for about ten days
 
 --expect is the area's full name, exactly as `find` prints it. The site answers an unknown code with
