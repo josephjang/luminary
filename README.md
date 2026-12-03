@@ -14,14 +14,14 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 
 ## Status
 
-Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and five skills, `record`, `email`, `stylist`, `summary` and `weather`, whose procedures are prose. The only code is the script `weather` uses; it came from a recorded need, and so will the next. See `docs/changes/` for what has been decided and why.
+Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the skills listed under Layout, whose procedures are prose. The only code is the script `weather` uses; it came from a recorded need, and so will the next. See `docs/changes/` for what has been decided and why.
 
 ## Setup
 
 1. Clone the repository and copy `luminary.example.toml` to `luminary.local.toml`. Point `notes` at your markdown notes (an Obsidian vault or any folder) and `area` at the folder inside it that Luminary may write.
 2. Create `<area>/self.md`: who you are, how you want to be worked with, what matters now. Keep it under 2 KB.
 3. Open the repository in an agent runtime that reads `AGENTS.md`. Claude Code reads it through `CLAUDE.md`; Codex reads it directly. Ask for something.
-4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template: `templates/email-policy.md` for `email`, `templates/record-policy.md` for `record`, `templates/stylist-policy.md` for `stylist`, `templates/summary-policy.md` for `summary`, `templates/weather-policy.md` for `weather`.
+4. To use a skill that has a policy, create its policy note under `<area>/policies/` from its template, `templates/<skill>-policy.md`.
 5. After the task, read the run record under `<area>/runs/`. Correct what is wrong; each correction becomes a feedback note.
 
 ## Layout

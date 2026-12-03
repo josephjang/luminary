@@ -10,7 +10,7 @@ Luminary is a personal agent that accumulates its user's whole context in the us
 - Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from the first day.
 - A capability is added only after a recorded need, and a principle is adopted only after the same choice repeats. The user decides both; the agent proposes.
 
-The only code is the script of the `weather` skill; more comes only from a recorded need. Five skills exist, `record`, `email`, `stylist`, `summary` and `weather`; see "Skills" below. What tasks learn about the user is kept in hubs; see "Hubs".
+The only code is the script of the `weather` skill; more comes only from a recorded need. For the skills, see "Skills" below. What tasks learn about the user is kept in hubs; see "Hubs".
 
 ## Configuration
 
