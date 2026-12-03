@@ -13,7 +13,7 @@ A run starts from a question about the weather, or from another skill or task th
 
 1. The place is the one the request or the calling task names, otherwise the policy's Default. With no Default, it is Seoul, by the neighbourhood of its city hall (`1114055000`, `서울특별시 중구 명동`), and the answer says that it was assumed. Match it to the names in the policy's Places table. A row gives the area code and the area's full name.
 2. No row for a place in Korea: find the area with `python3 skills/weather/kma.py find <name>`. It matches a neighbourhood or a city, and returns at most ten areas in alphabetical order, so for a city do not take the first: search the neighbourhood where its city hall stands. Use that area, and say in the answer which one it is and that it was assumed. When nothing matches, search again with one word: the administrative neighbourhood the place lies in (for 여의도, `여의동`), or the central one of an island or a region. Other cities may have a neighbourhood of that name, so take the result that lies in the place, and treat it as assumed. When that also finds no such area, or `find` fails or cannot be run, look the place up with the web search, by its name, and write `find` under failures in the `Weather:` line. Such a place has no code, so no row is offered for it; never make up a code.
-3. Then, when the place is one the user will ask about again, ask which area to keep, with the question tool, offering the area used. Write the row in Places on the answer, re-reading the note just before. Without a question tool, do not ask in chat text and do not wait.
+3. Then, when the place is one the user will ask about again, ask which area to keep, with the question tool, offering the area used. When the policy's Default is `none`, the same question also asks whether this is the place to use when a request names none. On the answer, write the row in Places and, on a yes, the place's name in Default, re-reading the note just before. Without a question tool, do not ask in chat text and do not wait.
 4. The time is a date and, when the request gives them, the hours. Take the current time from the machine first. "Tomorrow" said between midnight and morning may mean the same day; state the date in the answer.
 
 Only a place name or an area code is sent out. Never a street address, a person's name or text from the notes.
@@ -61,5 +61,5 @@ Add `(assumed)` after the code when the area was assumed. A place without a code
 - A forecast is never given without its area, its date, its time and its source.
 - The script's failure is never worked around by reading the same address another way.
 - `--expect` is the full name from the policy or from `find`, never the name a response just gave.
-- A Places row is written only on the user's answer.
+- A Places row and the Default are written only on the user's answer.
 - Every use leaves a `Weather:` line.

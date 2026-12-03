@@ -8,7 +8,8 @@ updated: YYYY-MM-DD
 <!-- Your places for the weather skill, at <area>/policies/weather.md, in the configured language.
      The procedure (skills/weather/SKILL.md) is the same for every user; this note is yours.
      The procedure reads every heading below. Keep the headings in English; change the values.
-     The agent adds a row to Places on your answer. The rest changes on your word. -->
+     The agent adds a row to Places, and sets a Default that is `none`, on your answer.
+     The rest changes on your word. -->
 
 ## Default
 
