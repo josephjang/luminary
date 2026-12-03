@@ -9,6 +9,7 @@
 --expect is the area's full name, exactly as `find` prints it. The site answers an unknown code with
 another area's forecast, and many cities share a neighbourhood's name, so a forecast is printed only
 when the area is the expected one. A word that repeats the word before it is the only difference allowed.
+When `find` prints ten areas, a note on stderr says that more may exist; that is not a failure.
 On any failed check the script prints the reason to stderr and exits with 1.
 """
 import argparse
@@ -26,6 +27,7 @@ from datetime import date, datetime, timedelta, timezone
 SITE = "https://www.weather.go.kr/w"
 KST = timezone(timedelta(hours=9))
 MAX_AGE = timedelta(hours=6)
+MAX_FOUND = 10  # the search returns no more areas than this and does not say when it left some out
 
 
 class CheckFailed(Exception):
@@ -195,6 +197,12 @@ def main():
             lines = [f"{a['dongCode']}  {a['address']}" for a in find(args.name)]
             if not lines:
                 raise CheckFailed(f"no area matches '{args.name}'")
+            if len(lines) == MAX_FOUND:
+                print(
+                    f"kma.py: the search returns at most {MAX_FOUND} areas, so more may exist;"
+                    " search a neighbourhood or a district",
+                    file=sys.stderr,
+                )
         else:
             if not args.expect.strip():
                 raise CheckFailed("--expect is empty")
