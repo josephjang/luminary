@@ -46,7 +46,7 @@ Luminary gets a fifth skill, `weather`: given a place and a time, it returns the
 
 ## Decisions
 
-- **D1: A skill of its own, not a line in the `stylist` adapter.** The author asked for it to be used wherever it is needed. A line in an adapter would reach one skill in one runtime.
+- **D1: A skill of its own, not a line in the `stylist` adapter.** The author asked for it to be used wherever it is needed. A line in an adapter would reach one skill in one runtime. This reverses decision D6 of `docs/changes/2026-11-24-stylist-skill.md`, which had the adapter name the weather source: the stylist procedure now names the weather skill. The source itself can still change inside the weather skill without a change to the stylist procedure, which keeps that proposal's goal.
 - **D2: A script rather than prose.** The checks in R3 are exact, the failures they catch are silent, and a feed of 30 KB should not be read into a session for a few rows. A script also runs the same in every runtime that has a shell.
   - *Revisit when* the script needs changes for the site more than twice in the observation period.
 - **D3: Keyless addresses first.** They are undocumented, and one is formally discontinued. They are accepted because the script fails loudly and there are two behind it. The official API was rejected for now: it needs an account, a key kept on each machine, and a conversion to grid coordinates.
