@@ -47,6 +47,14 @@ updated: YYYY-MM-DD
 
 - none
 
+## Source notifications
+
+<!-- Optional: identify a pure notification type, the authoritative item and system, and whether
+     disposal is authorized after no work remains. Name any needed read-only lookup in Lookups.
+     This does not authorize changing the source. Mail with independent record value is excluded. -->
+
+- none
+
 ## Questions and reports
 
 <!-- The proposal in a question follows the agent's content judgment: act and know propose keep,
