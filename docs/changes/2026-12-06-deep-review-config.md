@@ -8,7 +8,7 @@ Add `.deep-review/config.toml`, the repository's file of review policy for the d
 
 Every deep-review run on this repository has used the engine's defaults, so the repository's policy was decided afresh by each run and by each person's own settings. Three recorded needs:
 
-- No build, typecheck, lint or test command exists here, and each review run had to find that out again and report that no check ran (the fix passes recorded in `2026-11-28-summary-pr-review-fixes`, `2026-12-05-bookmark-actions-deep-review-fix` and `2026-12-05-email-source-change-to-merge-worker`, dated run records under the configured area's `runs/2026/`).
+- No build, typecheck or test command exists here, and no lint beyond git's own whitespace and conflict-marker check, and each review run had to find that out again and report that no check ran (the fix passes recorded in `2026-11-28-summary-pr-review-fixes`, `2026-12-05-bookmark-actions-deep-review-fix` and `2026-12-05-email-source-change-to-merge-worker`, dated run records under the configured area's `runs/2026/`).
 - A review's criteria must be this repository's own rules (`AGENTS.md` and what it imports). The engine otherwise lets its surveyor decide whether the reviewer's personal files, such as `~/.claude/CLAUDE.md`, also apply; that choice belongs to the repository, not to whoever runs the review.
 - `config show` on a checkout (`2026-12-06-deep-review-config-guide`) reported every setting at its default, with no repository, operator or clone file applied.
 
