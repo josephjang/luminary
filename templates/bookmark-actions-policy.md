@@ -56,7 +56,9 @@ updated: YYYY-MM-DD
      Locator: how that line refers to a summary note, for example a path relative to your notes root or an
        Obsidian link to it. Never an absolute file path. Check that it opens on the clients you use.
      Note heading: the heading of the section the agent appends at the end of a summary note.
-     Return reference: the line under it that points back at the bookmark, with the item's id. -->
+     Return reference: the line under it that points back at the bookmark, with the item's id.
+     In a form, write what the agent fills in for each item in braces, such as {provider}, {item id} or
+       {date}. Angle brackets mark a value you have not filled in yet, and a run stops on them. -->
 
 - Summary done: <tag>
 - Reviewed: <tag>
@@ -64,7 +66,7 @@ updated: YYYY-MM-DD
 - Line prefix: <for example: Luminary:>
 - Locator: <for example: a path relative to the notes root>
 - Note heading: <for example: Bookmarks>
-- Return reference: <for example: - <provider> <item id>, saved <date>>
+- Return reference: <for example: - {provider} {item id}, saved {date}>
 
 ## Rules
 
