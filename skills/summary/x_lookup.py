@@ -123,8 +123,11 @@ def get(path, token):
                     return response.status, b""
                 require(response.getheader("Content-Type", "").split(";")[0].strip().lower()
                         == "application/json")
+                length = response.getheader("Content-Length")
+                if length is not None:
+                    require(re.fullmatch(r"[0-9]+", length) and int(length) <= MAX_RESPONSE)
                 body = response.read(MAX_RESPONSE + 1)
-                require(len(body) <= MAX_RESPONSE)
+                require(len(body) <= MAX_RESPONSE and (length is None or len(body) == int(length)))
                 return response.status, body
         finally:
             conn.close()
@@ -217,7 +220,8 @@ def parent(mode, data, includes):
     body = text_field(form, "text")
     require(all(text_field(other, "text") == body and url_entities(other) == url_entities(form)
                 for other in long_forms[1:]))
-    result.update(text=body, field=next((k for k in ("note_tweet", "note_post") if k in data), "text"))
+    field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
+    result.update(text=body, field=field)
     if mode != "parent":
         result.update(base_text=base, base_urls=url_entities(data), urls=url_entities(form))
         quotes = set()
@@ -237,7 +241,7 @@ def parent(mode, data, includes):
         require(isinstance(raw_keys, list))
         keys = [media_key(v) for v in raw_keys]
         result["attachments"] = keys
-        result["other_attachment"] = bool(attachments.keys() - {"media_keys"})
+        result["other_attachment"] = bool(attachments.keys() - {"media_keys", "media_source_tweet_id"})
         if mode == "parent-media":
             attach_media(result, includes, keys)
     return result
@@ -270,6 +274,10 @@ def project(args, payload):
         if "article" in data:
             result.update(disposition="article", article_id=article_id(data))
         else:
+            require("article_title" not in data)
+            require(not any(entity["url"] == data.get("text", "").strip()
+                            and ARTICLE_URL.fullmatch(entity["expanded_url"])
+                            for entity in url_entities(data)))
             result.update(disposition="ordinary")
     else:
         identity = article_id(data)
