@@ -11,6 +11,15 @@ updated: YYYY-MM-DD
      A summary run never writes this note. It changes on your word, after the correction that showed
      the need is in a feedback note. -->
 
+## Sources
+
+<!-- X linked content: yes reads the public post and actual attached images, and summarizes each
+     directly linked article separately, both on direct X input and when selected as a bookmark.
+     no (also when absent) retains the text-only embed. It does not authorize recursive crawling,
+     private content or other posts. -->
+
+- X linked content: no
+
 ## Formats
 
 <!-- One "###" heading per format, named by you. For each source the first format whose "Applies to" fits is used.
