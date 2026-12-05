@@ -75,7 +75,7 @@ For each thread:
 
 A policy may have a `Source notifications` section identifying notifications whose authoritative item and state can be retrieved independently, and authorizing disposal of those notifications. Apply this exception only to a pure notification with no independent record value; do not apply it to suspicious content, authentication material, receipts, contracts, or a notice whose authoritative source cannot be identified. Merely having a sender's website is insufficient. When eligibility is uncertain, use the normal rules.
 
-For an eligible notification, the question is whether anything remains to do at the source. Use only the policy's named read-only lookups when current state is needed. Apply the precedence rule in Sort item 5:
+For an eligible notification, the question is whether anything remains to do at the source. Use only the policy's named read-only lookups when current state is needed, subject to the sender-row permission in Sort item 3. During sorting, reuse an already obtained, still-current result for the same authoritative item and lookup context (system, account, and permitted view) across notifications in this run. Refresh when newer evidence or an intervening action could invalidate it. Do not carry cached state across runs or use pre-action state as proof that an action completed. Apply the precedence rule in Sort item 5:
 
 - No outstanding action and no information the user still needs: judge `drop`, and trash when the section authorizes it.
 - Information or an action still needs a decision: ask about that information or specific source action, not whether to keep, archive, trash or defer the email. A decision to do nothing is a valid source decision.
