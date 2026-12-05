@@ -262,6 +262,44 @@ def author(result, data, includes, expanded):
         result["username"] = handle
 
 
+def body_evidence(body, entities):
+    # Compare complete URL tokens by their evidenced targets, never by a
+    # substring replacement. Keep URLs atomic so a URL prefix is not treated
+    # as evidence of a different target. This copy never replaces literal text.
+    aliases = {}
+    for entity in entities:
+        short, target = entity["url"], entity["expanded_url"]
+        if short in aliases and aliases[short] != target:
+            return None
+        aliases[short] = target
+    targets = set(aliases.values())
+    evidence = []
+    end = 0
+    for match in re.finditer(r"https?://[^\s<>\"']+", body):
+        evidence.extend(body[end:match.start()])
+        literal = match[0]
+        # Prefer an exact entity token; otherwise leave sentence punctuation
+        # outside the URL when comparing the surrounding prose.
+        token = literal if literal in aliases or literal in targets else literal.rstrip(".,;:!?)]}…")
+        evidence.append((aliases.get(token, token),))
+        evidence.extend(literal[len(token):])
+        end = match.end()
+    evidence.extend(body[end:])
+    return evidence
+
+
+def reconcile_bodies(base, body, base_urls, urls):
+    prefix = base
+    for ending in ("…", "..."):
+        if prefix.rstrip().endswith(ending):
+            prefix = prefix.rstrip()[:-len(ending)].rstrip()
+            break
+    base_evidence = body_evidence(prefix, base_urls)
+    long_evidence = body_evidence(body, urls)
+    return bool(base_evidence and long_evidence
+                and long_evidence[:len(base_evidence)] == base_evidence)
+
+
 def parent(mode, data, includes):
     result = {}
     author(result, data, includes, mode == "parent-media")
@@ -272,9 +310,13 @@ def parent(mode, data, includes):
     require(all(text_field(other, "text") == body and url_entities(other) == url_entities(form)
                 for other in long_forms[1:]))
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
-    result.update(text=body, field=field)
+    base_urls, urls = url_entities(data), url_entities(form)
+    consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
+    result.update(text=body, field=field, base_text=base, base_urls=base_urls, urls=urls,
+                  body_consistency=("consistent" if consistent else "conflicting")
+                  if long_forms else "uncompared",
+                  partial_reasons=[] if consistent else ["base-long-text-conflict"])
     if mode != "parent":
-        result.update(base_text=base, base_urls=url_entities(data), urls=url_entities(form))
         quotes = set()
         references = objects(data, "referenced_tweets")
         if "referenced_posts" in data:

@@ -84,6 +84,66 @@ class Validation(unittest.TestCase):
                 self.assertIsInstance(self.project("classify", {
                     "id": "41", "text": "https://t.co/a", **fields}), str)
 
+    def parent(self, mode, base, body, base_urls=(), long_urls=()):
+        return self.project(mode, {
+            "id": "41", "author_id": "12", "text": base,
+            "entities": {"urls": list(base_urls)},
+            "note_tweet": {"text": body, "entities": {"urls": list(long_urls)}}})
+
+    def test_parent_conflicting_bodies_stay_partial_in_every_mode(self):
+        for mode in ("parent", "parent-refs", "parent-media"):
+            with self.subTest(mode=mode):
+                result = self.parent(mode, "The vote passed.", "The vote failed.")
+                self.assertEqual(result.get("body_consistency"), "conflicting")
+                self.assertEqual(result["partial_reasons"], ["base-long-text-conflict"])
+                self.assertEqual(result["base_text"], "The vote passed.")
+                self.assertEqual(result["text"], "The vote failed.")
+
+    def test_parent_literal_prefixes_and_ellipsis_reconcile(self):
+        for base in ("First line", "First line…", "First line...", "First line\nLast line"):
+            result = self.parent("parent", base, "First line\nLast line")
+            self.assertEqual(result["body_consistency"], "consistent")
+            self.assertEqual(result["partial_reasons"], [])
+            self.assertEqual(result["base_text"], base)
+            self.assertEqual(result["text"], "First line\nLast line")
+
+    def test_parent_verified_url_aliases_reconcile_without_rewriting(self):
+        target = "https://example.test/doc"
+        base_urls = [{"url": "https://t.co/base", "expanded_url": target}]
+        long_urls = [{"url": "https://t.co/long", "expanded_url": target}]
+        for body in ("Read https://t.co/long.\nMore", "Read " + target + ".\nMore"):
+            result = self.parent("parent", "Read https://t.co/base.", body, base_urls, long_urls)
+            self.assertEqual(result["body_consistency"], "consistent")
+            self.assertEqual(result["base_urls"], base_urls)
+            self.assertEqual(result["urls"], long_urls)
+            self.assertEqual(result["text"], body)
+
+    def test_parent_unproven_or_conflicting_url_aliases_stay_partial(self):
+        target = "https://example.test/doc"
+        for base, body, base_urls, long_urls in (
+                ("Read https://t.co/a", "Read https://t.co/b", [], []),
+                ("Read https://t.co/a", "Read https://t.co/a/suffix",
+                 [{"url": "https://t.co/a", "expanded_url": target}], []),
+                ("Read https://t.co/a", "Read https://t.co/a",
+                 [{"url": "https://t.co/a", "expanded_url": target}],
+                 [{"url": "https://t.co/a", "expanded_url": target + "-different"}]),
+                ("Read " + target, "Read " + target + "-different", [], []),
+                ("…", "A whole body", [], [])):
+            with self.subTest(base=base, body=body):
+                result = self.parent("parent", base, body, base_urls, long_urls)
+                self.assertEqual(result.get("body_consistency"), "conflicting")
+                self.assertEqual(result["partial_reasons"], ["base-long-text-conflict"])
+
+    def test_parent_base_only_does_not_claim_reconciliation(self):
+        result = self.project("parent", {"id": "41", "author_id": "12", "text": "Body"})
+        self.assertEqual(result["body_consistency"], "uncompared")
+        self.assertEqual(result["text"], result["base_text"])
+
+    def test_parent_malformed_body_evidence_cannot_be_partial_content(self):
+        for body in (None, "", 42):
+            self.assertIsInstance(self.parent("parent", "Base", body), str)
+        self.assertIsInstance(self.parent("parent", "Base", "Body", [{}]), str)
+
 
 if __name__ == "__main__":
     unittest.main()
