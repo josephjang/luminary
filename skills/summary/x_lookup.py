@@ -181,6 +181,15 @@ def url_entities(part):
             for entity in objects(part.get("entities", {}), "urls")]
 
 
+def url_mapping(entities):
+    mapping = {}
+    for entity in entities:
+        alias, target = entity["url"], entity["expanded_url"]
+        require(alias not in mapping or mapping[alias] == target)
+        mapping[alias] = target
+    return mapping
+
+
 def article_references(article):
     # Article URL entities store the literal reference in "text". They can
     # exist outside plain_text. They are evidence only, never request targets.
@@ -316,10 +325,11 @@ def parent(mode, data, includes):
     long_forms = [data[key] for key in ("note_tweet", "note_post") if key in data]
     form = long_forms[0] if long_forms else data
     body = text_field(form, "text")
-    require(all(text_field(other, "text") == body and url_entities(other) == url_entities(form)
+    base_urls, urls = url_entities(data), url_entities(form)
+    mapping = url_mapping(urls)
+    require(all(text_field(other, "text") == body and url_mapping(url_entities(other)) == mapping
                 for other in long_forms[1:]))
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
-    base_urls, urls = url_entities(data), url_entities(form)
     consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
     result.update(text=body, field=field, base_text=base, base_urls=base_urls, urls=urls,
                   body_consistency=("consistent" if consistent else "conflicting")

@@ -148,6 +148,29 @@ class Validation(unittest.TestCase):
         return self.project("parent-refs", {
             "id": "41", "author_id": "12", "text": "Body", **fields})
 
+    def long_aliases(self, urls, alternate):
+        body = "Read https://t.co/a and https://t.co/b"
+        return self.project("parent", {
+            "id": "41", "author_id": "12", "text": body,
+            "note_tweet": {"text": body, "entities": {"urls": urls}},
+            "note_post": {"text": body, "entities": {"urls": alternate}}})
+
+    def test_long_aliases_ignore_url_order_and_duplicates(self):
+        urls = [{"url": "https://t.co/" + key,
+                 "expanded_url": "https://example.test/" + key} for key in ("a", "b")]
+        for alternate in (urls[::-1], urls[::-1] + [urls[0]]):
+            result = self.long_aliases(urls, alternate)
+            self.assertIsInstance(result, dict, "equivalent URL mappings were rejected")
+            self.assertEqual(result["urls"], urls)
+            self.assertEqual(result["field"], "note_tweet")
+
+    def test_long_aliases_reject_conflicting_or_malformed_mappings(self):
+        urls = [{"url": "https://t.co/a", "expanded_url": "https://example.test/a"}]
+        conflict = {"url": "https://t.co/a", "expanded_url": "https://example.test/other"}
+        for alternate in ([], [conflict], urls + [conflict], [{}]):
+            self.assertIsInstance(self.long_aliases(urls, alternate), str)
+        self.assertIsInstance(self.long_aliases(urls + [conflict], urls + [conflict]), str)
+
     def test_references_accept_reordered_and_duplicate_relations(self):
         refs = [{"type": "quoted", "id": "51"}, {"type": "replied_to", "id": "52"},
                 {"type": "retweeted", "id": "53"}]
