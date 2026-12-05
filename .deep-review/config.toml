@@ -15,4 +15,4 @@ user_rules = "ignore"
 build = false
 typecheck = false
 lint = "git diff --check HEAD"
-test = false
+test = "python3 -B -m unittest discover -s tests -v"
