@@ -50,7 +50,8 @@ updated: YYYY-MM-DD
 ## Source notifications
 
 <!-- Optional: identify a pure notification type, the authoritative item and system, and whether
-     disposal is authorized after no work remains. Name each needed read-only lookup both in Lookups
+     disposal is explicitly authorized after no work remains. Without this opt-in the ordinary rules apply.
+     Name each needed read-only lookup both in Lookups
      and in the matching sender row's special handling. Source-notification eligibility alone does
      not grant lookup access.
      This does not authorize changing the source. Mail with independent record value is excluded. -->
