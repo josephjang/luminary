@@ -365,6 +365,50 @@ class Reader(unittest.TestCase):
         data["text"] = SECRET
         self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
 
+    def test_allowlisted_403_problems_and_no_raw_error_output(self):
+        base = "https://api.x.com/2/problems/"
+        for kind in ("client-forbidden", "unsupported-authentication"):
+            problem = {"type": base + kind, "status": 403, "detail": SECRET}
+            for payload in (problem, {"errors": [problem]}):
+                self.assertEqual(self.run_case(["parent", "41"], payload, 403), "unavailable")
+        entitlement = {"type": base + "client-forbidden", "client_id": "12",
+                       "reason": "client-not-enrolled", "required_enrollment": "endpoint access"}
+        self.assertEqual(self.run_case(["parent", "41"], entitlement, 403), "unavailable")
+
+    def test_ambiguous_403_problems_stay_restricted(self):
+        base = "https://api.x.com/2/problems/"
+        app = {"type": base + "client-forbidden"}
+        resource = {"type": base + "not-authorized-for-resource"}
+        for problem in (resource, {"type": base + "missing-scopes"}, {"type": "client-forbidden"},
+                        {"detail": "not enrolled"}, {**app, "reason": "unknown"},
+                        {**app, "resource_id": "41"}, {**app, "status": 403.0},
+                        {**app, "errors": [resource]}, {"errors": [app, resource]},
+                        {"errors": [app], "data": {}}, {**app, "detail": {}},
+                        {"type": base + "client-forbidden?other"}, b"invalid", b"{}", b'[]',
+                        b'{"type":"resource","type":"https://api.x.com/2/problems/client-forbidden"}',
+                        {**app, "detail": "x" * x.MAX_PROBLEM}):
+            with self.subTest(payload_kind=type(problem)):
+                self.assertEqual(self.run_case(["parent", "41"], problem, 403), "restricted-or-unresolved")
+        self.assertFalse(Path("diagnostic.json").exists())
+
+    def test_get_bounds_403_content_before_translation(self):
+        raw = b'{"type":"https://api.x.com/2/problems/client-forbidden"}'
+        for mime, length, body, expected in (("application/problem+json", None, raw, raw),
+                    ("application/json", str(len(raw)), raw, raw),
+                    ("application/json", str(len(raw) + 1), raw, b""),
+                    ("text/html", None, raw, b""),
+                    ("application/json", str(x.MAX_PROBLEM + 1), raw, b""),
+                    ("application/json", None, b"x" * (x.MAX_PROBLEM + 1), b"")):
+            with self.subTest(mime=mime, length=length), patch.object(x, "pinned_socket"), \
+                 mock_https() as (_, conn, response):
+                response.status = 403
+                response.getheader.side_effect = [mime, length]
+                response.read.return_value = body
+                self.assertEqual(x.get("/2/tweets/41", SECRET), (403, expected))
+                conn.request.assert_called_once()
+                if response.read.called:
+                    response.read.assert_called_once_with(x.MAX_PROBLEM + 1)
+
     def mock_bus(self, uid=1001):
         runtime = f"/run/user/{uid}"
         self.enterContext(patch.object(os, "getuid", return_value=uid))
