@@ -176,7 +176,7 @@ Then write `bookmark_finished`.
 
 ## Providers
 
-The provider's own operations are named in the runtime's adapter. This section maps the vocabulary to a provider's fields, from its documentation.
+This section maps the vocabulary to each provider's fields and operations, from its documentation. The runtime's adapter says how this runtime calls those operations: its tool, its credentials and the provider's rate limits.
 
 ### Raindrop
 
