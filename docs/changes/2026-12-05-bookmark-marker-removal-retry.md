@@ -23,7 +23,8 @@ The existing scan holds items with a missing verified status marker. The manual 
 
 - Add an optional Markers policy value, `On marker removal: retry` or `hold` (the existing behavior, including when absent).
 - Detect removal of all current and earlier status markers on a previously verified item of the same address. In retry mode, consider it unprocessed with a fresh attempt budget. An earlier `held: marker removed by the user` row qualifies under the same conditions. An explicit `leave` still wins; address changes and remaining conflicting markers do not qualify.
-- Do not write a marker until successful processing and normal verification. A marker removed during an active update or ambiguous recovery remains a conflict; do not retry that write in the same run. Preserve existing summary deduplication and no-overwrite rules.
+- Reserve the fresh attempt with its selection cause and the scanned marker set, preserving this evidence through recovery and subsequent Mark reads. An interruption before a decided result resumes Judge, never skips fresh judgment because an older summary exists.
+- Do not write a marker until successful processing and normal verification; compare the scanned agent-marker set before every new write, including resumed attempts. A marker removed during an active update or ambiguous recovery remains a conflict; do not retry that write in the same run. Preserve existing summary deduplication and no-overwrite rules.
 - Record the removal-triggered retry in the selection reason. Items that do not fit the batch remain eligible.
 
 ## Validation and observation
