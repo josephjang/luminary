@@ -12,7 +12,7 @@ Review findings RIPPLE-2/DESIGN-5, SCAN-1 and SWEEP-1 trace three gaps in the bo
 
 - Extend the existing attempt evidence with item/source association, the original answer and timestamp, explicit action, and replacement target, source identity and required overwrite acceptance. Reserve it before consuming the answer; recovery and Result use the same immutable evidence. Summary Save retains its ownership, read-only and changed-after-answer checks.
 - Bind each replacement authorization to its named retained note path and source identity, including linked child notes. Forward the original instruction, required consent and original answer timestamp only to the matching parent or child summary call; preserve that association in immutable attempt evidence across recovery. Parent consent never authorizes child replacement or vice versa, and every receiving call applies Summary Save checks.
-- A same-address marker-removal hold preserves every unconsumed answer and its details until actual selection, including when the batch is full. `leave` still prevents selection.
+- A same-address marker-removal hold preserves every unconsumed answer and its details until actual selection, including when the batch is full. If Scan records a hold and Select takes the item in the same run, reserve only the selected row with its original answer evidence, not two equally recent rows. `leave` still prevents selection.
 - Separately from ordinary verified-marker removal policy, removal of a recorded, reported stale marker after a conflict run finishes permits bounded fresh judgment. Require the same source, no remaining agent marker and no `leave`; do not infer removal without evidence or retry an active or ambiguous write.
 
 ## Validation and observation
