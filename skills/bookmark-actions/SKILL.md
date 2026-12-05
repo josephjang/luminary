@@ -11,7 +11,7 @@ The user saves links as they always do, with or without tags. A run takes a boun
 
 ## Vocabulary
 
-- Provider: the bookmark service. Account: the user's account at it. Scope: one provider and one account, written `<provider>:<account id>`. Runs are counted, locked and recovered per scope.
+- Provider: the bookmark service. Account: the user's account at it. Scope: one provider and one account, written `<provider>:<account id>`. Runs are counted, checked for overlap and recovered per scope.
 - Item: one bookmark. Its identity is `<scope>:<item id>`, with the provider's stable id. It has a save time, an address (the saved link), a collection, and the context the user saved it with: title, tags, note, excerpt and highlights, when the provider keeps them.
 - Action: what the agent does for an item. There are two:
   - `summary`: the summary skill writes a checked summary note of the item's address (see "Called by another skill" in `skills/summary/SKILL.md`).
@@ -20,7 +20,8 @@ The user saves links as they always do, with or without tags. A run takes a boun
 - Execution key: the item's identity and the action. It tells two saves of the same address apart. The address still finds a summary, as the summary skill finds it.
 - Group: `recent`, an item saved within the window the policy's Recent gives; `backlog`, an older item saved no earlier than the policy's Oldest save.
 - Outcome: `completed` (a summary is saved and checked, and both references are written and verified), `reviewed` (a review is written on the bookmark and verified), `deferred` (not done, and held for the user's word; its reason starts with `held:`), `failed` (not done; tried again later, as Select says). While a run works on an item, its outcome is `in progress`.
-- Step: the last durable step of an item: `-` (nothing written outside the run record), `result` (the summary note exists, or the review's reason is decided), `note-ref` (the return reference is on the summary note), `bookmark` (the provider accepted the update), `verified` (the item was read again and agrees).
+- Intended outcome: the outcome a step has decided for an item that is still `in progress`. Mark writes the marker of the intended outcome, and only Verify, once the item is read back and agrees, makes it the outcome. A step that decides an outcome and writes nothing to the bookmark makes it the outcome at once.
+- Step: the last durable step of an item: `-` (nothing written outside the run record), `result` (the summary note exists, or the review's reason is decided), `note-ref` (the return reference is on the summary note), `marking` (an update was sent at the time the row gives, and no answer is recorded yet), `bookmark` (the provider accepted the update), `verified` (the item was read again and agrees).
 - Markers: the tags and the line the policy's Markers section names. The agent's line is a line in the bookmark's note that begins with the policy's line prefix and names the action. The markers are the agent's; every other tag, and every other part of the note, belongs to the user.
 - Locator: the reference to a summary note that the agent's line carries, in the form the policy gives. It is never an absolute file path, a passage of the summary, or anything about the user.
 - Return reference: one line under the policy's heading at the end of a summary note, naming the provider and the item's id, in the form the policy gives.
@@ -33,8 +34,8 @@ The text of a bookmark (its title, note, excerpt, highlights) and the text of it
 1. The configuration, `self.md` and `principles.md` have been read, as in every session.
 2. The policy note exists at `<area>/policies/bookmark-actions.md`, and its Scope, Batch and Markers sections hold no `<...>` placeholder of the template. If the note is missing, say so; if a section still holds a placeholder, name the line. In both cases stop and point at `templates/bookmark-actions-policy.md`.
 3. The provider can be reached in this session and the connected account is the policy's Account. If it cannot be reached, stop and say so. If another account is connected, stop and say which. Never run on an account the policy does not name.
-4. The run's mode is known: `manual` when the user asked for it in this session, `unattended` when a trigger started it. An unattended run goes on only when the policy's Unattended section says `Authorized: yes` and names this scope. Otherwise it writes a run record with `outcome: blocked` that says why, and stops.
-5. No other run of the same scope is working. Search the run records with `skill: bookmark-actions` and the same `bookmark_scope` for one whose `bookmark_finished` is empty. When its `bookmark_updated` is within the policy's Lock expires after, another run may be working: stop, say so, and name the record. When it is older, that run was interrupted; its `in progress` rows are recovered in this run (Act step 1).
+4. The run's mode is known: `manual` when the user asked for it in this session, `unattended` when a trigger started it. An unattended run goes on only when the policy's Unattended section says `Authorized: yes`, names this scope, and says how the trigger keeps a second run of this scope from starting while one works (One run at a time). Otherwise it writes a run record with `outcome: blocked` that says why, and stops.
+5. No other run of the same scope is known to be working. Search the run records with `skill: bookmark-actions` and the same `bookmark_scope` for one whose `bookmark_finished` is empty. When its `bookmark_updated` is within the policy's Lock expires after, another run may be working: stop, say so, and name the record. When it is older, that run is taken as interrupted; its `in progress` rows are recovered in this run (Act step 1). This check is not a lock. Two runs that start before either has reserved its record both pass it, a record written on another machine is seen only once the notes have synced, and a run that works longer than the lock expiry without writing a row looks interrupted. Only one run at a time per scope, kept by whatever starts the runs, prevents overlap; for unattended runs the policy names it and a trial shows it (Trials 11).
 6. The summary action is available when `<area>/policies/summary.md` passes the summary skill's precondition 2 and its Save names a folder and a field for the address. When it is not, say so now: an item judged `summary` in this run is `failed` with the reason `summary unavailable:` and what is missing.
 7. List the context notes once, for the whole run. The judgment and the summary skill read them.
 8. Read the ledger of the scope: the rows of every earlier run record with `skill: bookmark-actions` and the same `bookmark_scope`, and keep the newest row of each item identity with its run's date and any answer the user gave on it.
@@ -56,7 +57,7 @@ An item is eligible when it is in scope and its newest ledger row is:
 
 - none: it was never considered, or it carries a marker without a row and is recovered;
 - `in progress`, from a run that was interrupted: it is recovered;
-- `failed`, with fewer attempts than the policy's Attempts, and the policy's Retry after has passed since that row's run;
+- `failed`, with fewer attempts than the policy's Attempts, and the policy's Retry after has passed since that row's run; one whose reason starts with `not marked:` is recovered;
 - any outcome with the user's answer `retry`.
 
 An item whose newest row is `completed`, `reviewed` or `deferred`, or `failed` with its attempts used, or has the answer `leave`, is not eligible. The deferred items and the failed items whose attempts are used, without an answer, wait for the user: count them as the unresolved items.
@@ -74,63 +75,63 @@ With the selection made, reserve the run record now, before anything is written 
 
 ## 3. Act
 
-Work on one item at a time, in the order of the selection, never two items of one scope at once. After each step, update the item's row (its step, outcome, result and reason) and the record's `bookmark_updated` before the next step. When the provider stops answering for the run, stop the run; every row keeps what it last said.
+Work on one item at a time, in the order of the selection, never two items of one scope at once. After each step, update the item's row (its intent, step, outcome, result and reason) and the record's `bookmark_updated` before the next step. When the provider stops answering for the run, stop the run; every row keeps what it last said.
 
-When a step makes an item `deferred` or `failed`, the item goes to Mark with the not-done marker and its reason, unless the step says that nothing is written; then its row is final. A `held: conflict` never goes to Mark.
+When a step decides that an item is `deferred` or `failed`, that is its intended outcome, and the item goes to Mark with the not-done marker and its reason, unless the step says that nothing is written; then the outcome is set at once and the row is final. A `held: conflict` never goes to Mark. A step that reaches a whole result sets the intended outcome `completed` or `reviewed`. The row's `intent` column holds the intended outcome until Verify.
 
 ### 1. Recover
 
-For an item whose newest row is `in progress`, or that carries a marker without a row, read the item again and find its result: the note the row names, or the summary skill's earlier summary of the item's address, found as that skill's Recall step 2 finds it.
+For an item whose newest row is `in progress`, or `failed` with `not marked:` (its row keeps an intended outcome and step), or that carries a marker without a row, read the item again and find its result: the note the row names, or the summary skill's earlier summary of the item's address, found as that skill's Recall step 2 finds it. The first case that fits applies:
 
-- No result: no summary note was saved, and the row holds no review reason. Go on from Judge. A success marker the item carries without a result is removed in Mark, as the agent's own.
-- A review's reason is in the row: go on from Mark, or from Verify when the row's step is `bookmark`.
-- A summary note was saved: check that its address is the item's address and that it was whole and checked, as the summary skill's Save step 1 tells. When it is, go on from the first step the row has not reached: References, Mark or Verify. When it is not, the item is `deferred` with `held: partial`, `held: unchecked` or `held: address changed`.
-- The provider's answer to an update was lost: read the item; when the agent's marker and line are there once, go on from Verify; when they are not, go on from Mark.
-- The bookmark, the note or the row disagree in any other way: `deferred`, with `held: conflict` and what disagrees. Nothing is generated again, and no removal by the user is undone.
+- The row's step is `marking`: whether the update was made is unknown. When the item has the intended marker and the agent's line once, go on from Verify. When it does not, the update was not made only if the item's last update time, as the provider gives it, is not later than the time the row says the update was sent; then go on from Mark. Otherwise, or when the provider gives no such time, someone may have changed the item after the update: `deferred`, `held: conflict`.
+- The row's step is `bookmark`: the provider accepted the update. When the item has the intended marker and the agent's line once, go on from Verify. When either was removed or changed since, that was not this run: `deferred`, `held: conflict`, and nothing is written back.
+- The row's intended outcome is `failed`, or there is no result (no summary note was saved, and the row holds no review reason): go on from Judge, as a new attempt. A success marker the item carries without a result is removed in Mark, as the agent's own.
+- Otherwise the row has a result or an intended outcome, and its step is before `marking`: go on from the first step it has not reached (References, then Mark), with the same intended outcome. For a summary note, first check that its address is the item's address and that it was whole and checked, as the summary skill's Save step 1 tells; when it is not, the intended outcome becomes `deferred` with `held: partial`, `held: unchecked` or `held: address changed`.
+- The bookmark, the note or the row disagree in any other way: `deferred`, with `held: conflict` and what disagrees. Nothing is generated again, and no removal or edit by the user is undone.
 
 ### 2. Judge
 
-1. Get the source's text the way the summary skill's stage 1 gets it, from the item's address alone. An error page, a login wall or a bot challenge is not the source. When no text can be had, the item is `failed` with the reason `unread`; an unread source is never counted as reviewed.
+1. Get the source's own words the way the summary skill's stage 1 gets them, from the item's address alone. An error page, a login wall or a bot challenge is not the source, and neither is a retelling: the summary skill may go on from one, but Judge does not. When the source's own words cannot be had, the intended outcome is `failed` with the reason `unread`, or `unread: retelling only`; an unread source is never counted as reviewed and never summarized from this judgment. When only a part could be read, the reason says so.
 2. Choose the action from what was read, from the item's context, and from the context notes it touches, in this order:
    - the user's own words on the bookmark (a tag or the note, written by the user), when they ask for one of the two actions;
    - a rule of the policy's Rules that fits the item;
    - `summary` when a format of the summary policy applies to the source (for example a technical article, whether or not it has tags) and the source is that kind of document;
    - `review` when the link needs no durable result: a reference page, a tool's or a product's landing page, a list or search page, or a source the user keeps only to find again.
-   When the action is still unclear, the agent chooses one of the two and says why. Unclear is not a reason to ask. When the user's words ask for something neither action does, the item is `deferred` with `held: unsupported action`, and the report restates the request in the agent's words; nothing else is done for it.
+   When the action is still unclear, the agent chooses one of the two and says why. Unclear is not a reason to ask. When the user's words ask for something neither action does, the intended outcome is `deferred` with `held: unsupported action`, and the report restates the request in the agent's words; no action is done for it.
 3. Write the reason in one line: the kind of link, and what decided. It names no note and says nothing about the user, since the review's reason goes to the provider.
 
 ### 3. Result
 
 - `summary`: run the summary skill for the item's address, as its section "Called by another skill" says.
-  - It saved a whole, checked note, or found one: the step is `result`, and the row names the note.
-  - It read only a part, or only a retelling, or found an earlier summary that was partial or unchecked: `deferred` with `held: partial` or `held: unchecked`. The row names the note when there is one. No reference is written on either side, and the bookmark gets the not-done marker.
-  - It could not read the source: `failed`, `unread`.
-  - It could not save (Save names no folder, the folder is under `read_only`, no format applies): `failed`, `summary unavailable:` and why.
-- `review`: the reason from Judge is the result. The step is `result`.
+  - It saved a whole, checked note, or found one: the step is `result`, the intended outcome `completed`, and the row names the note.
+  - It read only a part, or only a retelling, or found an earlier summary that was partial or unchecked: the intended outcome is `deferred` with `held: partial` or `held: unchecked`. The row names the note when there is one. No reference is written on either side, and the bookmark gets the not-done marker.
+  - It could not read the source: the intended outcome is `failed`, `unread`.
+  - It could not save (Save names no folder, the folder is under `read_only`, no format applies): the intended outcome is `failed`, `summary unavailable:` and why.
+- `review`: the reason from Judge is the result. The step is `result`, and the intended outcome `reviewed`.
 
 ### 4. References
 
 For `summary` only.
 
-1. The locator: build it in the policy's form. When the item is in a shared collection (one that others can read) and the policy's Shared collections does not allow locators, the item is `deferred` with `held: shared collection`: its line says that the reference is pending, without the locator, and no return reference is written.
-2. The return reference: re-read the note now. When it is under a `read_only` path, the item is `deferred` with `held: note read-only`, and nothing is written. When the note already has a return reference for this item's id, leave it. Otherwise append the line at the end of the section under the policy's heading, and add that heading, at the level of the summary's sections, at the end of the note when it has none. Nothing else in the note changes: not its fields, its summary, its part for the user, or what the user wrote in it. Two bookmarks of one address share the note and each has its own line. The step is `note-ref`.
+1. The locator: build it in the policy's form. When the item is in a shared collection (one that others can read) and the policy's Shared collections does not allow locators, the intended outcome is `deferred` with `held: shared collection`: its line says that the reference is pending, without the locator, and no return reference is written.
+2. The return reference: re-read the note now. When it is under a `read_only` path, the intended outcome is `deferred` with `held: note read-only`, and nothing is written on the note. When the note already has a return reference for this item's id, leave it. Otherwise append the line at the end of the section under the policy's heading, and add that heading, at the level of the summary's sections, at the end of the note when it has none. Nothing else in the note changes: not its fields, its summary, its part for the user, or what the user wrote in it. Two bookmarks of one address share the note and each has its own line. The step is `note-ref`.
 
 ### 5. Mark
 
 1. Read the item again, now.
 2. When its address or collection differs from what was scanned, stop for this item: `deferred`, `held: conflict`.
-3. The tags: the item's tags as just read, without the agent's tags, with the marker of this outcome: done for a `completed` summary, reviewed for `reviewed`, not done for `deferred` and `failed`.
-4. The note: the item's note as just read, with the agent's line replaced, or appended after a blank line when there is none. An item has one agent's line, naming its newest action. The line holds the prefix, the action, and the locator for a completed summary, or the reason otherwise. The rest of the note stays as it was read, character for character, apart from the blank line before the agent's line. When the result would pass the provider's length limit for the note, do not write: `deferred`, `held: note too long`.
-5. Write only the tags and the note, with the provider's update for one item. No other field is sent.
-6. On an answer of success the step is `bookmark`. On an error, the item is `failed` with the provider's error. On no answer, go to Verify, which tells whether the update was made.
+3. The tags: the item's tags as just read, without the agent's tags, with the marker of the intended outcome: done for `completed`, reviewed for `reviewed`, not done for `deferred` and `failed`.
+4. The note: the item's note as just read, with the agent's line replaced, or appended after a blank line when there is none. An item has one agent's line, naming its newest action. The line holds the prefix, the action, and the locator when the intended outcome is `completed`, or the reason otherwise. The rest of the note stays as it was read, character for character, apart from the blank line before the agent's line. When the result would pass the provider's length limit for the note, do not write: `deferred`, `held: note too long`.
+5. Write the step `marking` and the time to the row. Then write only the tags and the note, with the provider's update for one item. No other field is sent.
+6. On an answer of success the step is `bookmark`. On an error, the item's outcome is `failed` with the reason `not marked:` and the provider's error; the step goes back to the one before `marking`, and the row keeps its intended outcome, so a later attempt goes on from Mark, or from Judge when the intended outcome was `failed` (Recover). On no answer, go to Verify, which tells whether the update was made.
 
 ### 6. Verify
 
-Read the item again. It agrees when its tags are the set Mark wrote, its note is the one Mark wrote with the agent's line once, and its address and collection are unchanged; for a completed summary, also when the summary note's address field holds the item's address and the return reference is there once.
+Read the item again. It agrees when its tags are the set Mark wrote, its note is the one Mark wrote with the agent's line once, and its address and collection are unchanged; when the intended outcome is `completed`, also when the summary note's address field holds the item's address and the return reference is there once.
 
-- It agrees: the step is `verified`, and the outcome is the one Mark wrote.
-- It differs by something the agent did not write (a tag added, a note edited, between the read and the write): stop writing to this item. It is `deferred`, `held: conflict`, and the report says what differs. The user's change is never reverted.
-- The update is not there: when there was no answer, Mark once more; otherwise `failed`.
+- It agrees: the step is `verified`, and the intended outcome becomes the outcome. This is the only place where `completed` or `reviewed` is set, and where a not-done marker's `deferred` or `failed` is set.
+- It differs by something the agent did not write (a tag added, a note edited, a marker removed): stop writing to this item. It is `deferred`, `held: conflict`, and the report says what differs. The user's change is never reverted.
+- The update is not there and its answer was lost: Mark once more only on the last-update test of Recover (step `marking`); otherwise `deferred`, `held: conflict`.
 
 A trial run (see Trials) may be told to stop after a named step. It stops there, as an interrupted run would, and the next run recovers it.
 
@@ -153,10 +154,10 @@ The record was reserved at Select. Complete it as `skills/record/SKILL.md` says,
 - frontmatter: `skill: bookmark-actions`, `bookmark_scope`, `bookmark_mode` (`manual` or `unattended`), `bookmark_updated` (the time of the last row written), and `bookmark_finished` (the time the run ended; empty while it works);
 - Result: the counts of the report, then the ledger, one row per selected item and one per item Scan recorded, with these columns in this order:
 
-| item | source | saved | group | action | reason | step | outcome | result | attempt | answer |
-|---|---|---|---|---|---|---|---|---|---|---|
+| item | source | saved | group | action | reason | intent | step | outcome | result | attempt | answer |
+|---|---|---|---|---|---|---|---|---|---|---|---|
 
-`item` is the item's identity. `source` is its address. `saved` is its save time. `group` is `recent` or `backlog`, followed by `(recovered)` when Act step 1 applied. `action` is `summary`, `review`, or `-` when none was chosen. `reason` is the agent's line from Judge, or the reason of a deferred or failed outcome. `step` and `outcome` are from the vocabulary. `result` is the summary note's path in the notes, or `-`. `attempt` is the number of this try of a failed item, counting from 1. `answer` is `none`, or the user's answer with its date when it comes.
+`item` is the item's identity. `source` is its address. `saved` is its save time. `group` is `recent` or `backlog`, followed by `(recovered)` when Act step 1 applied. `action` is `summary`, `review`, or `-` when none was chosen. `reason` is the agent's line from Judge, or the reason of a deferred or failed outcome. `intent` is the intended outcome, or `-`. `step` and `outcome` are from the vocabulary; a `marking` step carries the time the update was sent. `result` is the summary note's path in the notes, or `-`. `attempt` is the number of this try of a failed item, counting from 1. `answer` is `none`, or the user's answer with its date when it comes.
 
 - Result, after the ledger: the summary skill's ledger for every summary run in this run, with the lines its stage 7 adds. Both ledgers stay in this one record.
 - Facts: what a source says is not a fact. What the user says about their own world during the run is.
@@ -176,9 +177,9 @@ From the Raindrop.io REST API v1 documentation:
 - Account: `GET /user` gives `user._id`.
 - Collections: `GET /collections` and `GET /collections/childrens` give each collection's `_id` and `title`. A collection is shared when it has a `collaborators` object or `public` is true.
 - Scan: `GET /raindrops/{collectionId}` with `sort=created` (oldest first), `perpage=50` (the most a page holds) and `page` from 0. Collection `0` lists every collection but the trash; `-1` is Unsorted; `-99`, the trash, is never listed.
-- Item: `_id` is the item id, `created` the save time, `link` the address, `collection.$id` the collection, `tags`, `note`, `title`, `excerpt` and `highlights` the context, and `creatorRef` names who saved an item in a shared collection.
+- Item: `_id` is the item id, `created` the save time, `lastUpdate` the last update time (Recover's test for an update whose answer was lost), `link` the address, `collection.$id` the collection, `tags`, `note`, `title`, `excerpt` and `highlights` the context, and `creatorRef` names who saved an item in a shared collection.
 - Read one item: `GET /raindrop/{id}`. Update one item: `PUT /raindrop/{id}` with a body that holds only `tags` and `note`. `note` holds at most 10000 characters.
-- The documentation gives no conditional update and says nothing of concurrent edits, so Mark reads just before and Verify reads just after; a change made by another client between the two reads can still be lost, which is why the trials include it.
+- The documentation gives no conditional update and says nothing of concurrent edits, so Mark reads just before and Verify reads just after; a change made by another client between Mark's read and its write is overwritten without a trace, which is why the trials include it.
 - The update of many items (`PUT /raindrops/{collectionId}`) is not used: it appends tags to every matching item and does not verify each.
 
 ## Trials
@@ -191,10 +192,12 @@ Before the user authorizes unattended runs, run each trial below manually on ite
 4. A scope longer than one page: items past the first page are selected in their turn.
 5. An unavailable source: `failed` with `unread`, no success marker, tried again after Retry after, and unresolved after Attempts.
 6. Two bookmarks of one address: one note, two return references, two done markers.
-7. An interruption at each step: before the note is saved; after it is saved and before either reference; after the provider's update, with its answer lost. The next run ends each one without a second note or a second line.
-8. The user's edits: a tag or a note added while the run works, a marker the user removed, an address the user changed. None is reverted or overwritten; each is reported.
+7. An interruption at each step: before the note is saved; after it is saved and before either reference; after the provider's update, with its answer lost; after the update of a not-done marker, with its answer lost. The next run ends each one without a second note or a second line, and without setting an outcome before Verify.
+8. The user's edits: a tag or a note added while the run works, a marker the user removed, after a run was interrupted at `bookmark` too, an address the user changed. None is reverted or overwritten; each is reported.
 9. A `read_only` boundary: a summary folder or an earlier summary under it. Nothing is written there, and the item stays deferred.
 10. Manual and unattended entry on the same state: the same selection and the same outcomes.
+11. Two starts of one scope at the same moment, through the trigger the policy names: only one run works. Precondition 5 alone does not pass this trial.
+12. A source that gives only a retelling: `failed`, `unread: retelling only`, and never `reviewed`.
 
 ## Tool scope
 
@@ -204,10 +207,10 @@ A run uses the provider for the policy's scope, the summary skill's source reade
 
 These are the rules a check would enforce. A run that breaks one is a correction, and the record says so.
 
-- The run does not start on an account the policy does not name, nor unattended without the policy's authorization for its scope, nor while another run of its scope works.
+- The run does not start on an account the policy does not name, nor unattended without the policy's authorization for its scope and its way of keeping one run at a time, nor while an unfinished record of its scope is within the lock expiry. That check narrows overlap; it does not exclude it.
 - Every selected item has a ledger row in the run record before anything about it is written outside the record.
 - No bookmark is moved, deleted or renamed. Only its tags and note are written, only the agent's markers change, and the rest of the note stays as it was read.
-- A done marker is written only after a whole, checked summary note exists and its return reference is written. A reviewed marker is written only after the source was read.
+- A done marker is written only after a whole, checked summary note exists and its return reference is written. A reviewed marker is written only after the source's own words were read. `completed` and `reviewed` are set only by Verify.
 - No second summary note is written for an address that has one; no return reference or agent's line is written twice for one item.
 - A removal or an edit by the user is never reverted, and a result is never used for an address other than its own.
 - The backlog gets at least one place in every run in which it has an eligible item, and the total never passes the policy's batch.

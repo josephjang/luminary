@@ -37,7 +37,9 @@ updated: YYYY-MM-DD
        least 1. A share a group cannot fill goes to the other group; the total never grows.
      Retry after and Attempts: when a failed item is tried again, and how many tries it gets before it waits
        for your answer.
-     Lock expires after: how long an unfinished run of the same scope blocks a new one, for example 2 hours. -->
+     Lock expires after: how long an unfinished run of the same scope blocks a new one, for example 2 hours.
+       This is a check on the run records, not a lock: two runs started at the same moment, or on machines
+       whose notes have not synced, can both pass it. See One run at a time under Unattended. -->
 
 - Recent: <for example: 7 days>
 - Recent per run: <number>
@@ -78,12 +80,16 @@ updated: YYYY-MM-DD
 <!-- Whether a trigger may start a run without you. Until Authorized is yes and the scope is named, an
      unattended run writes a blocked record and stops.
      Authorized scope: <provider>:<account id>.
+     One run at a time: how the trigger keeps a second run of this scope from starting while one works, for
+       example a single scheduler on one machine that skips a start while the last run is still going.
+       Unattended runs stop while this says none; a trial must show it holds.
      Schedule: when the trigger runs; the trigger itself is set up outside this skill.
      Reports: where you see an unattended run's outcomes and exceptions; the run record always holds them.
      Evidence: the run records of the trials (the procedure's Trials) you accepted before authorizing. -->
 
 - Authorized: no
 - Authorized scope: none
+- One run at a time: none
 - Schedule: none
 - Reports: the run record
 - Evidence: none
