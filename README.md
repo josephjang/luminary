@@ -14,7 +14,7 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 
 ## Status
 
-Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the skills listed under Layout, whose procedures are prose. The only code is the script `weather` uses; it came from a recorded need, and so will the next. See `docs/changes/` for what has been decided and why.
+Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the skills listed under Layout, whose procedures are prose. The weather and public X readers came from recorded needs. See `docs/changes/` for what has been decided and why.
 
 ## Setup
 
@@ -38,6 +38,7 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `skills/stylist/SKILL.md` | The stylist skill: proposes an outfit from the user's own inventory by occasion and weather; its policy template is `templates/stylist-policy.md` |
 | `skills/summary/SKILL.md` | The summary skill: summarizes one source in the user's own format, checks it against the source, and says separately what it means for the user; its policy template is `templates/summary-policy.md` |
 | `skills/weather/SKILL.md` | The weather skill: gets a place's forecast from its national weather service, for a question or for another skill; its policy template is `templates/weather-policy.md` |
+| `skills/summary/x_lookup.py` | Its optional fixed-route public X Post Lookup reader with OS keyring authentication |
 | `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
 | `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, keeps the result and the ledger in the notes, and marks only a status tag on the bookmark; its policy template is `templates/bookmark-actions-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |

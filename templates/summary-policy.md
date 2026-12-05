@@ -15,10 +15,23 @@ updated: YYYY-MM-DD
 
 <!-- X linked content: yes reads the public post and actual attached images, and summarizes each
      directly linked article separately, both on direct X input and when selected as a bookmark.
-     no (also when absent) retains the text-only embed. It does not authorize recursive crawling,
+     no (also when absent) retains text-only reading. It does not authorize recursive crawling,
      private content or other posts. -->
 
 - X linked content: no
+- X Articles: no
+- X API: no
+- X API expected allowance per run (USD):
+- X API processing permission evidence:
+
+<!-- X Articles requires X linked content. It allows one-hop classification of a direct
+     author status link or typed quote and separate reading of a confirmed Article.
+     X API requires explicit authority for estimated spend, a finite positive decimal
+     allowance and current private evidence of permitted use. Identify the approved app
+     purpose, processing destination and text/vision use, retention conditions and the
+     provenance of that permission here or by reference to a private operator record.
+     Keep credentials in the OS keyring. An omitted allowance or permission leaves paid
+     reads disabled. The allowance is an expected-cost threshold; actual charges can lag. -->
 
 ## Formats
 

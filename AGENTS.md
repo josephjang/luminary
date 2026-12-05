@@ -10,7 +10,7 @@ Luminary is a personal agent that accumulates its user's whole context in the us
 - Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from the first day.
 - A capability is added only after a recorded need, and a principle is adopted only after the same choice repeats. The user decides both; the agent proposes.
 
-The only code is the script of the `weather` skill; more comes only from a recorded need. For the skills, see "Skills" below. What tasks learn about the user is kept in context notes; see "Context notes".
+The `weather` and `summary` skills have local readers adopted from recorded needs. For the skills, see "Skills" below. What tasks learn about the user is kept in context notes; see "Context notes".
 
 ## Configuration
 
@@ -62,7 +62,7 @@ A context note is any ordinary markdown file under `context` outside the exclude
 
 A skill is a repeated task whose method is fixed in advance. It has up to three parts, in three places.
 
-- The procedure, in `skills/<name>/SKILL.md`: the stages, the vocabulary and the invariants. It is the same for every user and names no runtime, account, sender or rule. `weather` also has a script beside its procedure, adopted as a mechanism (see below).
+- The procedure, in `skills/<name>/SKILL.md`: the stages, the vocabulary and the invariants. It is the same for every user and names no runtime, account, sender or rule. `weather` and `summary` also have scripts beside their procedures, adopted as a mechanism (see below).
 - The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it, and writes to it only where it says an answer of the user is remembered. Any other rule changes there after the correction that showed the need is in a feedback note. A skill with no user rules has no policy note.
 - The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it. `record` is used by every task, so it is never a value of `skill:`; its ledger is the `Record check:` line that every record carries. `weather` is also used by other tasks; its ledger is the `Weather:` line, in their records as well as in its own with `skill: weather`. `summary` is also used by `bookmark-actions`; its ledger table is then in that run's record, beside the bookmark ledger.
 
