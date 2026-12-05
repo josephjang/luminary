@@ -57,12 +57,16 @@ updated: YYYY-MM-DD
      Earlier names: when you rename one of the three tags, keep its old name here, beside the marker it
        names, for example "old-done-tag (Summary done)". The agent still takes the old name as its own tag,
        and writes the new name in its place the next time it writes that bookmark. none when no tag was renamed.
+     On marker removal: hold leaves a verified removal held for your answer; retry treats removal of all
+       status tags between runs as a fresh processing request, with no duplicate or automatic replacement
+       of existing summaries. This does not override conflicts during a run. Absent means hold.
      Angle brackets mark a value you have not filled in yet, and a run stops on them. -->
 
 - Summary done: <tag>
 - Reviewed: <tag>
 - Not done: <tag>
 - Earlier names: none
+- On marker removal: hold
 
 ## Rules
 
