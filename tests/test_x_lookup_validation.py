@@ -134,6 +134,49 @@ class Validation(unittest.TestCase):
                 self.assertEqual(result.get("body_consistency"), "conflicting")
                 self.assertEqual(result["partial_reasons"], ["base-long-text-conflict"])
 
+    def test_verified_teaser_suffix_preserves_literal_long_body_and_scope(self):
+        alias = "https://t.co/teaser"
+        for target, kind in (("https://twitter.com/i/web/status/41", "self"),
+                             ("https://x.com/writer/status/41/photo/1", "photo"),
+                             ("https://x.com/other/status/52/video/1", "video")):
+            prefix = "긴 설명 " * 50 + "more"
+            doc = {"url": "https://t.co/document", "expanded_url": "https://example.test/document"}
+            body = prefix + " words and a link " + doc["url"]
+            base = prefix + "… " + alias
+            entity = {"url": alias, "expanded_url": target}
+            attachments = {"media_keys": []} if kind == "self" else {
+                "media_keys": ["3_1"], "media_source_tweet_id": ["52"]}
+            data = {"id": "41", "author_id": "12", "text": base, "attachments": attachments,
+                    "entities": {"urls": [entity]}, "note_tweet": {"text": body, "entities": {"urls": [doc]}},
+                    "referenced_tweets": [{"type": "quoted", "id": "53"}]}
+            with self.subTest(kind=kind):
+                result = self.project("parent-refs", data)
+                self.assertEqual(result["body_consistency"], "consistent")
+                self.assertEqual((result["text"], result["base_text"]), (body, base))
+                self.assertEqual((result["base_urls"], result["urls"]), ([entity], [doc]))
+                self.assertEqual((result["quoted"], result["attachments"]), (["53"], attachments["media_keys"]))
+                self.assertEqual(result["base_teaser_locator"], alias)
+
+    def test_unverified_teaser_suffix_cannot_clear_conflict(self):
+        alias = "https://t.co/teaser"
+        for target, keys, extra, base in (
+                ("https://x.com/w/status/42", [], {}, "Opening"),
+                ("https://x.com/w/status/41?share=1", [], {}, "Opening"),
+                ("https://x.com.evil.test/w/status/41", [], {}, "Opening"),
+                ("https://example.test/doc", [], {}, "Opening"),
+                ("https://x.com/w/status/41/photo/1", [], {}, "Opening"),
+                ("https://x.com/w/status/41/photo/2", ["3_1"], {}, "Opening"),
+                ("https://x.com/w/status/42/photo/1", ["3_1"], {}, "Opening"),
+                ("https://x.com/w/status/41/photo/1", ["3_1"], {"media_key": "3_2"}, "Opening"),
+                ("https://x.com/w/status/41", [], {}, "False claim")):
+            with self.subTest(target=target, base=base):
+                data = {"id": "41", "author_id": "12", "text": base + " " + alias,
+                        "attachments": {"media_keys": keys}, "note_tweet": {"text": "Opening words."},
+                        "entities": {"urls": [{"url": alias, "expanded_url": target, **extra}]}}
+                result = self.project("parent-refs", data)
+                self.assertEqual(result["partial_reasons"], ["base-long-text-conflict"])
+                self.assertIsNone(result["base_teaser_locator"])
+
     def test_parent_base_only_does_not_claim_reconciliation(self):
         result = self.project("parent", {"id": "41", "author_id": "12", "text": "Body"})
         self.assertEqual(result["body_consistency"], "uncompared")
