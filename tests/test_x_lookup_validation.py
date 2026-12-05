@@ -7,7 +7,7 @@ import socket
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/summary/x_lookup.py"
@@ -170,6 +170,77 @@ class Validation(unittest.TestCase):
         for alternate in ([], [conflict], urls + [conflict], [{}]):
             self.assertIsInstance(self.long_aliases(urls, alternate), str)
         self.assertIsInstance(self.long_aliases(urls + [conflict], urls + [conflict]), str)
+
+    def dns_answers(self):
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (ip, 443))
+                for ip in ("1.1.1.1", "8.8.8.8")]
+
+    def test_pinned_socket_tries_alternatives_once_before_dispatch(self):
+        answers = self.dns_answers()
+        first, second = MagicMock(), MagicMock()
+        first.connect.side_effect = OSError("unreachable")
+        with patch.object(socket, "getaddrinfo", return_value=[answers[0]] + answers) as dns, \
+             patch.object(socket, "socket", side_effect=[first, second]) as sockets:
+            try:
+                connected = x.pinned_socket()
+            except OSError:
+                self.fail("reachable validated alternative was not attempted")
+        self.assertIs(connected, second)
+        dns.assert_called_once()
+        self.assertEqual(sockets.call_count, 2)
+        first.connect.assert_called_once_with(answers[0][4])
+        first.close.assert_called_once()
+        second.connect.assert_called_once_with(answers[1][4])
+        second.close.assert_not_called()
+
+    def test_pinned_socket_validates_all_answers_before_connecting(self):
+        answers = self.dns_answers()
+        answers.append((socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "",
+                        ("127.0.0.1", 443)))
+        with patch.object(socket, "getaddrinfo", return_value=answers), \
+             patch.object(socket, "socket") as sockets:
+            with self.assertRaises(x.Refused):
+                x.pinned_socket()
+            sockets.assert_not_called()
+
+    def test_pinned_socket_shares_deadline_and_closes_failures(self):
+        first, second = MagicMock(), MagicMock()
+        first.connect.side_effect = TimeoutError("first timed out")
+        second.connect.side_effect = OSError("second unreachable")
+        with patch.object(socket, "getaddrinfo", return_value=self.dns_answers()), \
+             patch.object(socket, "socket", side_effect=[first, second]), \
+             patch.object(x.time, "monotonic", side_effect=[100, 100, 108]):
+            with self.assertRaisesRegex(OSError, "second unreachable"):
+                x.pinned_socket()
+        self.assertEqual(first.settimeout.call_args.args, (7.5,))
+        self.assertEqual(second.settimeout.call_args.args, (7,))
+        first.close.assert_called_once()
+        second.close.assert_called_once()
+
+    def test_pinned_socket_deadline_and_cancellation_stop_attempts(self):
+        for error, ticks, expected in ((TimeoutError("slow"), [100, 100, 115], TimeoutError),
+                                       (KeyboardInterrupt(), [100, 100], KeyboardInterrupt)):
+            with self.subTest(error=type(error)), \
+                 patch.object(socket, "getaddrinfo", return_value=self.dns_answers()), \
+                 patch.object(socket, "socket") as sockets, \
+                 patch.object(x.time, "monotonic", side_effect=ticks):
+                sockets.return_value.connect.side_effect = error
+                with self.assertRaises(expected):
+                    x.pinned_socket()
+                sockets.assert_called_once()
+                sockets.return_value.close.assert_called_once()
+
+    def test_transport_never_retries_after_http_dispatch(self):
+        with patch.object(x, "pinned_socket") as connect, \
+             patch.object(x.ssl, "SSLContext"), \
+             patch.object(x.http.client, "HTTPSConnection") as connections:
+            connection = connections.return_value
+            connection.request.side_effect = OSError("uncertain dispatch")
+            with self.assertRaisesRegex(OSError, "uncertain dispatch"):
+                x.get("/2/usage/credits", "SyntheticBearerOnly")
+            connect.assert_called_once()
+            connection.request.assert_called_once()
+            connection.close.assert_called_once()
 
     def test_references_accept_reordered_and_duplicate_relations(self):
         refs = [{"type": "quoted", "id": "51"}, {"type": "replied_to", "id": "52"},
