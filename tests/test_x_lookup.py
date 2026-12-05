@@ -1,5 +1,6 @@
 """Offline tests for the fixed transport and the per-mode output boundary."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -248,7 +249,81 @@ class Reader(unittest.TestCase):
         del data["referenced_tweets"]
         self.assertEqual(self.run_case(["parent-refs", "41"], {"data": data})["quoted"], [])
         data["note_tweet"], data["note_post"] = {"text": "one"}, {"text": "two"}
-        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
+        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "long-body-conflict")
+
+    def test_long_body_conflict_preserves_only_sanitized_evidence(self):
+        for first, second, relation in (
+                ("PRIVATE_SHORT", "PRIVATE_SHORT and extra", "note_tweet-prefix-of-note_post"),
+                ("PRIVATE_SHORT and extra", "PRIVATE_SHORT", "note_post-prefix-of-note_tweet"),
+                ("PRIVATE_α", "PRIVATE_β", "neither")):
+            with self.subTest(relation=relation):
+                data = {"id": "41", "author_id": "12", "text": "PRIVATE_BASE",
+                        "note_tweet": {"text": first}, "note_post": {"text": second},
+                        "extra": SECRET}
+                outcome = self.run_case(["parent", "41"], {"data": data})
+                self.assertEqual(outcome, "long-body-conflict")
+                diagnostic = Path("diagnostic.json")
+                self.assertEqual(diagnostic.stat().st_mode & 0o777, 0o600)
+                raw = diagnostic.read_text()
+                self.assertNotIn("PRIVATE", raw)
+                self.assertNotIn(SECRET, raw)
+                self.assertEqual(json.loads(raw), {
+                    "reason": "long-body-conflict", "id": "41", "author_id": "12",
+                    "bodies": [{"field": field, "sha256": hashlib.sha256(body.encode()).hexdigest(),
+                                "characters": len(body), "utf8_bytes": len(body.encode())}
+                               for field, body in (("note_tweet", first), ("note_post", second))],
+                    "prefix_relationship": relation})
+                diagnostic.unlink()
+        self.assertEqual(len(self.calls), 3)
+
+    def test_long_body_conflict_requires_validated_identity_and_bodies(self):
+        for change in ({"id": "42"}, {"author_id": "invalid"}, {"withheld": {}},
+                       {"note_post": {"text": ""}}, {"note_post": {"text": 42}},
+                       {"note_post": {"text": "other", "entities": {"urls": [{}]}}}):
+            with self.subTest(change=change):
+                data = {"id": "41", "author_id": "12", "text": "Base",
+                        "note_tweet": {"text": "one"}, "note_post": {"text": "two"}, **change}
+                outcome = self.run_case(["parent", "41"], {"data": data})
+                self.assertIsInstance(outcome, str)
+                self.assertNotEqual(outcome, "long-body-conflict")
+                self.assertFalse(Path("diagnostic.json").exists())
+
+    def test_long_body_conflict_diagnostic_cannot_overwrite_existing_file(self):
+        diagnostic = Path("diagnostic.json")
+        diagnostic.write_text("existing")
+        data = {"id": "41", "author_id": "12", "text": "Base",
+                "note_tweet": {"text": "one"}, "note_post": {"text": "two"}}
+        self.assertEqual(self.run_case(["parent", "41"], {"data": data}),
+                         "long-body-conflict-no-diagnostic")
+        self.assertEqual(diagnostic.read_text(), "existing")
+
+    def test_long_body_conflict_removes_partial_diagnostic_on_write_failure(self):
+        original_fdopen = os.fdopen
+
+        @contextlib.contextmanager
+        def failed_output(fd, mode):
+            with original_fdopen(fd, mode) as output:
+                def write(data):
+                    output.write(data[:10])
+                    raise OSError("disk full")
+                yield SimpleNamespace(write=write)
+
+        data = {"id": "41", "author_id": "12", "text": "Base",
+                "note_tweet": {"text": "one"}, "note_post": {"text": "two"}}
+        with patch.object(os, "fdopen", side_effect=failed_output):
+            self.assertEqual(self.run_case(["parent", "41"], {"data": data}),
+                             "long-body-conflict-no-diagnostic")
+        self.assertFalse(Path("diagnostic.json").exists())
+
+    def test_long_body_conflict_diagnostic_filters_credential_collisions(self):
+        # Even validated numeric source IDs must not echo a numeric credential.
+        data = {"id": "41", "author_id": "12", "text": "Base",
+                "note_tweet": {"text": "one"}, "note_post": {"text": "two"}}
+        outcome = x.run(["parent", "41"], lambda: "41",
+                        lambda *args: (200, json.dumps({"data": data}).encode()))
+        self.assertEqual(outcome, "long-body-conflict-no-diagnostic")
+        self.assertFalse(self.result.exists())
+        self.assertFalse(Path("diagnostic.json").exists())
 
     def test_orphan_media_and_unsupported_reference(self):
         payload = {"data": carrier(), "includes": {

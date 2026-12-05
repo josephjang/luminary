@@ -4,6 +4,7 @@ Run from a new, owner-only scratch directory. Each invocation creates result.jso
 exclusively. Only a fixed status goes to the terminal. No network operation or
 credential lookup occurs on import.
 """
+import hashlib
 import http.client
 import ipaddress
 import json
@@ -36,6 +37,22 @@ MAX_RESPONSE = 8 * 1024 * 1024
 
 class Refused(Exception):
     """A fixed local outcome, safe to report without the remote response."""
+
+
+class LongBodyConflict(Refused):
+    """Validated identity and body fingerprints, never the rejected text."""
+
+    def __init__(self, identity, author_id, first, second):
+        super().__init__("long-body-conflict")
+        self.diagnostic = {
+            "reason": "long-body-conflict", "id": identity, "author_id": author_id,
+            "bodies": [{"field": field, "sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+                        "characters": len(body), "utf8_bytes": len(body.encode("utf-8"))}
+                       for field, body in (("note_tweet", first), ("note_post", second))],
+            "prefix_relationship": ("note_tweet-prefix-of-note_post" if second.startswith(first)
+                                    else "note_post-prefix-of-note_tweet" if first.startswith(second)
+                                    else "neither"),
+        }
 
 
 def require(condition):
@@ -367,8 +384,12 @@ def parent(mode, data, includes):
     body = text_field(form, "text")
     base_urls, urls = url_entities(data), url_entities(form)
     mapping = url_mapping(urls)
-    require(all(text_field(other, "text") == body and url_mapping(url_entities(other)) == mapping
-                for other in long_forms[1:]))
+    for other in long_forms[1:]:
+        other_body = text_field(other, "text")
+        other_mapping = url_mapping(url_entities(other))
+        if other_body != body:
+            raise LongBodyConflict(data["id"], result["author_id"], body, other_body)
+        require(other_mapping == mapping)
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
     consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
     result.update(text=body, field=field, base_text=base, base_urls=base_urls, urls=urls,
@@ -452,6 +473,25 @@ def project(args, payload):
     return result
 
 
+def write_conflict(diagnostic, token):
+    created = False
+    try:
+        encoded = json.dumps(diagnostic, ensure_ascii=True, allow_nan=False)
+        require(token not in encoded)
+        fd = os.open("diagnostic.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        created = True
+        with os.fdopen(fd, "wb") as output:
+            output.write(encoded.encode("ascii"))
+        return "long-body-conflict"
+    except (OSError, Refused):
+        if created:
+            try:
+                os.unlink("diagnostic.json")
+            except OSError:
+                pass  # The no-diagnostic outcome forbids reading a partial file.
+        return "long-body-conflict-no-diagnostic"
+
+
 def run(args, keyring=bearer, transport=get):
     """Call once. A failed call can have been billed; never retry internally."""
     try:
@@ -475,6 +515,9 @@ def run(args, keyring=bearer, transport=get):
             require(token not in result)
             output.write(result.encode("ascii"))
         return "ok"
+    except LongBodyConflict as error:
+        os.unlink("result.json")
+        return write_conflict(error.diagnostic, token)
     except Refused as error:
         outcome = str(error)
     except (KeyError, IndexError, ValueError, ArithmeticError, AttributeError, TypeError,
