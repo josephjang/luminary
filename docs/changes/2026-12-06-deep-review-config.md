@@ -40,5 +40,5 @@ The principles served are P2 (a recorded need precedes a mechanism), P7 (code an
 
 ## References
 
-- `docs/changes/2026-12-05-bookmark-actions.md` (the change whose fix passes recorded the missing checks)
+- `docs/changes/2026-11-27-summary-skill.md`, `docs/changes/2026-12-05-bookmark-actions.md` and `docs/changes/2026-12-05-email-source-notifications.md` (the changes whose fix passes recorded the missing checks)
 - The deep-review engine's `config explain` for each setting above
