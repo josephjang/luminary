@@ -1,0 +1,19 @@
+schema = 1
+
+[review]
+language = "en"
+approval = "clean"
+
+[scope]
+exclude = []
+
+[conventions]
+user_rules = "ignore"
+
+# No build, typecheck or test command exists. The only static check is the
+# whitespace and conflict-marker check of git.
+[checks]
+build = false
+typecheck = false
+lint = "git diff --check HEAD"
+test = false
