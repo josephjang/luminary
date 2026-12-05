@@ -224,12 +224,27 @@ def forbidden_outcome(raw):
         allowed.update(("client_id", "required_enrollment", "registration_url", "reason"))
         if "reason" in problem and problem["reason"] != "client-not-enrolled":
             return restricted
-    elif kind != "https://api.x.com/2/problems/unsupported-authentication":
+    elif kind == "https://api.x.com/2/problems/unsupported-authentication":
+        # The provider documents these two type-specific members. They are
+        # local evidence only, and do not change the exact problem-type gate.
+        allowed.update(("provided_auth_type", "supported_auth_types"))
+        if "provided_auth_type" in problem and (
+                not isinstance(problem["provided_auth_type"], str)
+                or not problem["provided_auth_type"].strip()):
+            return restricted
+        if "supported_auth_types" in problem:
+            supported = problem["supported_auth_types"]
+            if (not isinstance(supported, list) or not supported
+                    or any(not isinstance(item, str) or not item.strip() for item in supported)
+                    or problem.get("provided_auth_type") in supported):
+                return restricted
+    else:
         return restricted
     status = problem.get("status", 403)
     if problem.keys() - allowed or type(status) is not int or status != 403:
         return restricted
-    if any(not isinstance(value, str) for key, value in problem.items() if key != "status"):
+    if any(not isinstance(value, str) for key, value in problem.items()
+           if key not in ("status", "supported_auth_types")):
         return restricted
     return "unavailable"
 
@@ -321,15 +336,21 @@ def canonical_article_id(url):
 
 
 def wrapper_article_ids(data):
-    identities = set()
     # A carrier without an explicit Article ID can identify its Article by
-    # its own canonical wrapper link. Ignore incidental links in prose.
+    # its own canonical wrapper link. A full-body literal may use either
+    # provider spelling. Include every mapping of its alias before deciding
+    # identity, so a non-Article or different Article target cannot vanish.
     wrapper = data.get("text", "").strip()
-    for entity in url_entities(data):
-        identity = canonical_article_id(entity["expanded_url"])
-        if identity and entity["url"] == wrapper:
-            identities.add(identity)
-    return identities
+    entities = url_entities(data)
+    aliases = {entity["url"] for entity in entities
+               if wrapper in (entity["url"], entity["expanded_url"])}
+    targets = {entity["expanded_url"] for entity in entities if entity["url"] in aliases}
+    identities = {canonical_article_id(target) for target in targets}
+    if identities - {None}:
+        require(len(identities) == 1)
+        return identities
+    require(len(targets) <= 1)
+    return set()
 
 
 def article_id(data):
@@ -467,17 +488,18 @@ def typed_references(data, key):
 def parent(mode, data, includes):
     result = {}
     author(result, data, includes, mode == "parent-media")
-    base = text_field(data, "text")
     long_forms = [data[key] for key in ("note_tweet", "note_post") if key in data]
     form = long_forms[0] if long_forms else data
     body = text_field(form, "text")
+    for other in long_forms[1:]:
+        other_body = text_field(other, "text")
+        if other_body != body:
+            raise LongBodyConflict(data["id"], result["author_id"], body, other_body)
+    base = text_field(data, "text")
     base_urls, urls = url_entities(data), url_entities(form)
     mapping = url_mapping(urls)
     for other in long_forms[1:]:
-        other_body = text_field(other, "text")
         other_mapping = url_mapping(url_entities(other))
-        if other_body != body:
-            raise LongBodyConflict(data["id"], result["author_id"], body, other_body)
         require(other_mapping == mapping)
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
     attachments = data.get("attachments", {})
