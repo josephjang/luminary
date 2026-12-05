@@ -1,3 +1,4 @@
+# The reasons for each setting are in docs/changes/2026-12-06-deep-review-config.md and the proposals after it.
 schema = 1
 
 [review]
@@ -10,8 +11,6 @@ exclude = []
 [conventions]
 user_rules = "ignore"
 
-# No build, typecheck or test command exists. The only static check is the
-# whitespace and conflict-marker check of git.
 [checks]
 build = false
 typecheck = false
