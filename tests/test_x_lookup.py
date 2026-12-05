@@ -34,6 +34,15 @@ def carrier():
             "article": ARTICLE.copy()}
 
 
+@contextlib.contextmanager
+def mock_https():
+    with patch.object(x.ssl, "SSLContext") as contexts, \
+         patch.object(x.http.client, "HTTPSConnection") as connections:
+        connection = connections.return_value
+        response = connection.getresponse.return_value.__enter__.return_value
+        yield contexts, connection, response
+
+
 class Reader(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -304,12 +313,10 @@ class Reader(unittest.TestCase):
                  patch.object(subprocess, "run") as keyring, \
                  patch.object(socket, "getaddrinfo", return_value=[(
                      socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
-                 patch.object(socket, "socket"), patch.object(x.ssl, "SSLContext"), \
-                 patch.object(x.http.client, "HTTPSConnection") as connections, \
+                 patch.object(socket, "socket"), mock_https() as (_, _, response), \
                  contextlib.redirect_stdout(io.StringIO()) as out, \
                  contextlib.redirect_stderr(io.StringIO()) as err:
                 keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
-                response = connections.return_value.getresponse.return_value.__enter__.return_value
                 response.status = 200
                 response.getheader.side_effect = lambda key, default=None: (
                     "application/json" if key == "Content-Type" else default)
@@ -339,9 +346,7 @@ class Reader(unittest.TestCase):
             fake_socket.connect.assert_called_once_with(("1.1.1.1", 443))
 
     def test_transport_rejects_truncated_response(self):
-        with patch.object(x, "pinned_socket"), patch.object(x.ssl, "SSLContext"), \
-             patch.object(x.http.client, "HTTPSConnection") as connections:
-            response = connections.return_value.getresponse.return_value.__enter__.return_value
+        with patch.object(x, "pinned_socket"), mock_https() as (_, _, response):
             response.status = 200
             response.getheader.side_effect = ["application/json", "100"]
             response.read.return_value = b"{}"
@@ -349,10 +354,9 @@ class Reader(unittest.TestCase):
                 x.get("/2/usage/credits", SECRET)
 
     def test_tls_and_no_redirect_follow(self):
-        with patch.object(x, "pinned_socket") as raw, patch.object(x.ssl, "SSLContext") as contexts, \
-             patch.object(x.http.client, "HTTPSConnection") as connections:
-            connection = connections.return_value
-            connection.getresponse.return_value.__enter__.return_value.status = 302
+        with patch.object(x, "pinned_socket") as raw, \
+             mock_https() as (contexts, connection, response):
+            response.status = 302
             self.assertEqual(x.get("/2/usage/credits", SECRET), (302, b""))
             contexts.assert_called_once_with(x.ssl.PROTOCOL_TLS_CLIENT)
             contexts.return_value.wrap_socket.assert_called_once_with(raw.return_value.__enter__.return_value,
