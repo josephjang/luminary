@@ -1,0 +1,212 @@
+"""Offline tests for the fixed transport and the per-mode output boundary."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
+
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/summary/x_lookup.py"
+spec = importlib.util.spec_from_file_location("x_lookup", SCRIPT)
+x = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(x)
+
+SECRET = "SyntheticBearerOnly"
+ARTICLE = {"title": "PRIVATE_TITLE", "preview_text": "PRIVATE_PREVIEW",
+           "plain_text": "PRIVATE_BODY", "cover_media": "3_1",
+           "media_entities": [{"media_key": "3_2"}]}
+
+
+def carrier():
+    return {"id": "41", "author_id": "12", "text": "https://t.co/test",
+            "entities": {"urls": [{"url": "https://t.co/test",
+                                   "expanded_url": "https://x.com/i/article/93"}]},
+            "article": ARTICLE.copy()}
+
+
+class Reader(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        cwd = os.getcwd()
+        os.chdir(scratch.name)
+        self.addCleanup(os.chdir, cwd)
+        self.result = Path("result.json")
+        self.calls = []
+        self.no_network = self.enterContext(patch.object(socket, "socket",
+                                           side_effect=AssertionError("live socket")))
+        self.enterContext(patch.object(subprocess, "run", side_effect=AssertionError("real keyring")))
+
+    def run_case(self, args, payload, status=200):
+        def transport(path, token):
+            self.assertEqual(token, SECRET)
+            self.calls.append(path)
+            return status, payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            outcome = x.run(args, lambda: SECRET, transport)
+        self.assertEqual(output.getvalue(), "")
+        if outcome != "ok":
+            self.assertFalse(self.result.exists())
+            return outcome
+        self.assertEqual(self.result.stat().st_mode & 0o777, 0o600)
+        raw = self.result.read_text()
+        self.assertNotIn(SECRET, raw)
+        self.result.unlink()
+        return json.loads(raw)
+
+    def test_credits(self):
+        self.assertEqual(self.run_case(["credits"], {"data": {"total_balance": "1.23"}}),
+                         {"total_balance_usd": "1.23"})
+        self.assertEqual(self.calls, ["/2/usage/credits"])
+        for bad in (None, -1, "Infinity", "NaN"):
+            self.assertIsInstance(self.run_case(["credits"], {"data": {"total_balance": bad}}), str)
+
+    def test_invalid_route_never_opens_keyring(self):
+        for args in (["https://other.test"], ["parent", "1/other"], ["parent", "１"],
+                     ["article", "23"], ["credits", "other"], ["classify", "1", "articles"]):
+            self.assertEqual(x.run(args, self.fail, self.fail), "invalid-invocation-or-scratch")
+
+    def test_scratch_before_keyring(self):
+        os.chmod(".", 0o755)
+        self.assertEqual(x.run(["credits"], self.fail, self.fail), "invalid-invocation-or-scratch")
+        os.chmod(".", 0o700)
+        self.result.symlink_to("elsewhere")
+        self.assertEqual(x.run(["credits"], self.fail, self.fail), "invalid-invocation-or-scratch")
+        self.assertFalse(Path("elsewhere").exists())
+
+    def test_classifier_projection_and_fields(self):
+        data = carrier()
+        data["default_extra"] = "PRIVATE_OTHER"
+        data["article"]["entities"] = {"links": ["PRIVATE_LINK"]}
+        result = self.run_case(["classify", "41"], {"data": data})
+        self.assertEqual(result, {"id": "41", "article_id": "93", "disposition": "article",
+                                  "resources": {"posts": 1, "users": 0, "media": 0}})
+        route = urlsplit(self.calls[0])
+        self.assertEqual(route.path, "/2/tweets/41")
+        fields = parse_qs(route.query)
+        self.assertEqual(set(fields), {"tweet.fields"})
+        self.assertNotIn("note_tweet", fields["tweet.fields"][0])
+        self.assertNotIn("PRIVATE", json.dumps(result))
+        del data["article"]
+        data["text"] = "PRIVATE_ORDINARY_POST"
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data})["disposition"], "ordinary")
+
+    def test_article_identity_requires_carrier_evidence(self):
+        for url in ("https://x.com.evil.test/i/article/93", "https://x.com@evil.test/i/article/93",
+                    "https://x.com:8443/i/article/93", "https://x.com/i/article/%39%33"):
+            data = carrier()
+            data["entities"]["urls"][0]["expanded_url"] = url
+            self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+        data = carrier()
+        data["text"] = "An unrelated link https://t.co/test"
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+        data["article"]["id"] = "94"
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data})["article_id"], "94")
+        data["text"] = "https://t.co/test"
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+        self.assertEqual(self.run_case(["article", "41", "94"], {"data": carrier()}), "incomplete")
+
+    def test_article_content_refs_and_missing_media(self):
+        includes = {"users": [{"id": "12", "username": "renamed"}],
+                    "media": [{"media_key": "3_1", "type": "photo", "url": "https://pbs.twimg.com/media/a"}]}
+        payload = {"data": carrier(), "includes": includes}
+        refs = self.run_case(["article-refs", "41", "93"], payload)
+        self.assertEqual((refs["cover"], refs["inline"]), ("3_1", ["3_2"]))
+        self.assertNotIn("PRIVATE", json.dumps(refs))
+        result = self.run_case(["article", "41", "93"], payload)
+        self.assertEqual(result["plain_text"], "PRIVATE_BODY")
+        self.assertEqual(result["missing_media"], ["3_2"])
+        self.assertEqual(result["resources"]["media"], 1)
+        del payload["data"]["article"]["plain_text"]
+        self.assertIsInstance(self.run_case(["article", "41", "93"], payload), str)
+
+    def test_parent_projection_and_partial_enrichment(self):
+        data = carrier()
+        data.update(attachments={"media_keys": ["3_1", "13_2"]}, referenced_tweets=[
+            {"type": "quoted", "id": "51"}, {"type": "quoted", "id": "51"},
+            {"type": "replied_to", "id": "52"}, {"type": "retweeted", "id": "53"}])
+        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "another"}],
+                   "media": [{"type": "video", "media_key": "13_2",
+                              "media_source_tweet_id": "54", "variants": ["PRIVATE_VIDEO"]}]}}
+        for field in ("note_tweet", "note_post"):
+            data[field] = {"text": "Whole long-form text"}
+            result = self.run_case(["parent-media", "41", "articles"], payload)
+            self.assertEqual((result["text"], result["field"]), ("Whole long-form text", field))
+            self.assertEqual(result["quoted"], ["51"])
+            self.assertEqual(result["missing_media"], ["3_1"])
+            self.assertEqual(result["carrier_article_id"], "93")
+            self.assertNotIn("PRIVATE", json.dumps(result))
+            del data[field]
+        payload["includes"]["users"][0]["id"] = "13"
+        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete")
+
+    def test_malformed_references_and_aliases(self):
+        data = carrier()
+        for value in (None, [{}], [{"type": "unknown", "id": "1"}], [{"type": "quoted", "id": 3}]):
+            data["referenced_tweets"] = value
+            self.assertIsInstance(self.run_case(["parent-refs", "41"], {"data": data}), str)
+        del data["referenced_tweets"]
+        self.assertEqual(self.run_case(["parent-refs", "41"], {"data": data})["quoted"], [])
+        data["note_tweet"], data["note_post"] = {"text": "one"}, {"text": "two"}
+        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
+
+    def test_errors_and_identity(self):
+        for status in (301, 400, 401, 402, 403, 404, 410, 429, 500):
+            result = self.run_case(["parent", "41"], SECRET.encode(), status)
+            self.assertIn(result, {"unavailable", "restricted-or-unresolved", "incomplete"})
+            if status in (403, 404, 410):
+                self.assertEqual(result, "restricted-or-unresolved")
+        for payload in (b"{", b'{"data":{},"data":{}}', {"data": {"id": "42"}},
+                        {"data": {"id": "41", "withheld": {}}}, {"errors": [{"detail": SECRET}]}):
+            self.assertIsInstance(self.run_case(["parent", "41"], payload), str)
+        data = carrier()
+        data["text"] = SECRET
+        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
+
+    def test_no_secret_in_lookup_arguments_or_error(self):
+        with patch.object(subprocess, "run") as lookup:
+            lookup.return_value = subprocess.CompletedProcess([], 0, SECRET.encode() + b"\n")
+            self.assertEqual(x.bearer(), SECRET)
+            self.assertNotIn(SECRET, str(lookup.call_args))
+            lookup.return_value = subprocess.CompletedProcess([], 1, SECRET.encode())
+            with self.assertRaisesRegex(x.Refused, "^unavailable$"):
+                x.bearer()
+
+    def test_public_dns_checked_and_pinned_once(self):
+        def answer(ip):
+            return (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (ip, 443))
+        with patch.object(socket, "getaddrinfo", return_value=[answer("1.1.1.1"), answer("127.0.0.1")]):
+            with self.assertRaises(x.Refused):
+                x.pinned_socket()
+        self.no_network.assert_not_called()
+        fake_socket = MagicMock()
+        with patch.object(socket, "getaddrinfo", side_effect=[[answer("1.1.1.1")], self.fail]) as dns, \
+             patch.object(socket, "socket", return_value=fake_socket):
+            self.assertIs(x.pinned_socket(), fake_socket)
+            dns.assert_called_once()
+            fake_socket.connect.assert_called_once_with(("1.1.1.1", 443))
+
+    def test_tls_and_no_redirect_follow(self):
+        with patch.object(x, "pinned_socket") as raw, patch.object(x.ssl, "SSLContext") as contexts, \
+             patch.object(x.http.client, "HTTPSConnection") as connections:
+            connection = connections.return_value
+            connection.getresponse.return_value.__enter__.return_value.status = 302
+            self.assertEqual(x.get("/2/usage/credits", SECRET), (302, b""))
+            contexts.assert_called_once_with(x.ssl.PROTOCOL_TLS_CLIENT)
+            contexts.return_value.wrap_socket.assert_called_once_with(raw.return_value.__enter__.return_value,
+                                                                     server_hostname="api.x.com")
+            connection.request.assert_called_once_with("GET", "/2/usage/credits", headers={
+                "Authorization": "Bearer " + SECRET, "Accept": "application/json"})
+            self.assertFalse(connection.auto_open)
+
+
+if __name__ == "__main__":
+    unittest.main()

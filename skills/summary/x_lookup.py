@@ -1,0 +1,325 @@
+"""Private X Post Lookup transport. Run only after the gates in SKILL.md.
+
+Run from a new, owner-only scratch directory. Each invocation creates result.json
+exclusively. Only a fixed status goes to the terminal. No network operation or
+credential lookup occurs on import.
+"""
+import http.client
+import ipaddress
+import json
+import os
+import re
+import socket
+import ssl
+import stat
+import subprocess
+import sys
+from decimal import Decimal
+from urllib.parse import urlencode
+
+HOST = "api.x.com"
+ID = re.compile(r"[0-9]{1,20}")
+ARTICLE_URL = re.compile(r"https://(?:www\.)?(?:x|twitter)\.com/i/article/([0-9]{1,20})/?")
+BODY = "id,text,author_id,created_at,note_tweet,withheld"
+EXPANDED = BODY + ",entities,attachments,referenced_tweets"
+ARTICLE = "id,article,entities,withheld"
+MODES = {
+    "parent": (BODY, ""),
+    "parent-refs": (EXPANDED, ""),
+    "parent-media": (EXPANDED, "author_id,attachments.media_keys"),
+    "classify": (ARTICLE, ""),
+    "article-refs": (ARTICLE, ""),
+    "article": (ARTICLE + ",author_id,created_at", "author_id,article.cover_media,article.media_entities"),
+}
+MAX_RESPONSE = 8 * 1024 * 1024
+
+
+class Refused(Exception):
+    """A fixed local outcome, safe to report without the remote response."""
+
+
+def require(condition):
+    if not condition:
+        raise Refused("incomplete")
+
+
+def post_id(value):
+    require(isinstance(value, str) and ID.fullmatch(value))
+    return value
+
+
+def make_request(args):
+    if args == ["credits"]:
+        return "/2/usage/credits"
+    require(args and args[0] in MODES)
+    mode = args[0]
+    needs_article = mode in ("article-refs", "article")
+    inspect_articles = mode in ("parent-refs", "parent-media") and args[2:] == ["articles"]
+    require(len(args) == (3 if needs_article or inspect_articles else 2))
+    carrier = post_id(args[1])
+    if needs_article:
+        post_id(args[2])
+    fields, expansions = MODES[mode]
+    query = {"tweet.fields": fields + (",article" if inspect_articles else "")}
+    if expansions:
+        query.update(expansions=expansions)
+        query["user.fields"] = "id,username"
+        query["media.fields"] = "media_key,type,url"
+    return "/2/tweets/" + carrier + "?" + urlencode(query)
+
+
+def bearer():
+    if sys.platform != "linux":
+        raise Refused("unavailable")
+    result = subprocess.run(
+        ["/usr/bin/secret-tool", "lookup", "service", "luminary-x-api",
+         "credential", "bearer-token"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        timeout=10, check=False)
+    value = result.stdout.removesuffix(b"\n")
+    if result.returncode or not re.fullmatch(rb"[A-Za-z0-9._~+/%=-]{1,4096}", value):
+        raise Refused("unavailable")
+    return value.decode("ascii")
+
+
+def pinned_socket():
+    answers = socket.getaddrinfo(HOST, 443, type=socket.SOCK_STREAM,
+                                 proto=socket.IPPROTO_TCP)
+    require(answers)
+    for family, _, _, _, address in answers:
+        ip = ipaddress.ip_address(address[0])
+        require(family in (socket.AF_INET, socket.AF_INET6) and address[1] == 443)
+        require(ip.is_global and not ip.is_multicast and not ip.is_reserved)
+        if isinstance(ip, ipaddress.IPv6Address):
+            require(not ip.is_site_local and not ip.ipv4_mapped and not address[3])
+    family, kind, proto, _, address = answers[0]
+    sock = socket.socket(family, kind, proto)
+    try:
+        sock.settimeout(15)
+        sock.connect(address)
+        return sock
+    except BaseException:
+        sock.close()
+        raise
+
+
+def get(path, token):
+    # Use the compiled-in trust store. No proxy, redirect, netrc, SSLKEYLOGFILE,
+    # user curl configuration, or second DNS resolution participates in this GET.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    paths = ssl.get_default_verify_paths()
+    context.load_verify_locations(cafile=paths.openssl_cafile
+                                  if os.path.isfile(paths.openssl_cafile) else None,
+                                  capath=paths.openssl_capath)
+    with pinned_socket() as raw, context.wrap_socket(raw, server_hostname=HOST) as tls:
+        conn = http.client.HTTPSConnection(HOST, context=context)
+        conn.sock = tls
+        conn.auto_open = False
+        try:
+            conn.request("GET", path, headers={"Authorization": "Bearer " + token,
+                                               "Accept": "application/json"})
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    return response.status, b""
+                require(response.getheader("Content-Type", "").split(";")[0].strip().lower()
+                        == "application/json")
+                body = response.read(MAX_RESPONSE + 1)
+                require(len(body) <= MAX_RESPONSE)
+                return response.status, body
+        finally:
+            conn.close()
+
+
+def distinct_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result)
+        result[key] = value
+    return result
+
+
+def objects(mapping, key):
+    values = mapping.get(key, [])
+    require(isinstance(values, list) and all(isinstance(v, dict) for v in values))
+    return values
+
+
+def text_field(mapping, key):
+    value = mapping[key]
+    require(isinstance(value, str) and value.strip())
+    return value
+
+
+def url_entities(part):
+    return [{"url": text_field(entity, "url"),
+             "expanded_url": text_field(entity, "expanded_url")}
+            for entity in objects(part.get("entities", {}), "urls")]
+
+
+def article_id(data):
+    article = data["article"]
+    require(isinstance(article, dict) and article)
+    identities = set()
+    if "id" in article:
+        identities.add(post_id(article["id"]))
+    # A carrier without an explicit Article ID can identify its Article by
+    # its own canonical wrapper link. Ignore incidental links in prose.
+    wrapper = data.get("text", "").strip()
+    for entity in url_entities(data):
+        match = ARTICLE_URL.fullmatch(entity["expanded_url"])
+        if match and entity["url"] == wrapper:
+            identities.add(match[1])
+    require(len(identities) == 1)
+    return identities.pop()
+
+
+def media_key(value):
+    if isinstance(value, dict):
+        value = value.get("media_key")
+    require(isinstance(value, str) and re.fullmatch(r"[0-9]+_[0-9]+", value))
+    return value
+
+
+def attach_media(result, includes, keys):
+    # Keep the required keys even when their expansions are missing.
+    rows = {}
+    for entry in objects(includes, "media"):
+        key = media_key(entry)
+        require(key not in rows)
+        row = {"media_key": key, "type": text_field(entry, "type")}
+        if row["type"] == "photo":
+            row["url"] = text_field(entry, "url")
+        rows[key] = row
+    result["media"] = [rows[k] for k in dict.fromkeys(keys) if k in rows]
+    result["missing_media"] = sorted(set(keys) - rows.keys())
+
+
+def author(result, data, includes, expanded):
+    author_id = post_id(data["author_id"])
+    result["author_id"] = author_id
+    if "created_at" in data:
+        result["created_at"] = text_field(data, "created_at")
+    if expanded:
+        users = objects(includes, "users")
+        require(len(users) == 1 and users[0].get("id") == author_id)
+        handle = text_field(users[0], "username")
+        require(re.fullmatch(r"[A-Za-z0-9_]+", handle))
+        result["username"] = handle
+
+
+def parent(mode, data, includes):
+    result = {}
+    author(result, data, includes, mode == "parent-media")
+    base = text_field(data, "text")
+    long_forms = [data[key] for key in ("note_tweet", "note_post") if key in data]
+    form = long_forms[0] if long_forms else data
+    body = text_field(form, "text")
+    require(all(text_field(other, "text") == body and url_entities(other) == url_entities(form)
+                for other in long_forms[1:]))
+    result.update(text=body, field=next((k for k in ("note_tweet", "note_post") if k in data), "text"))
+    if mode != "parent":
+        result.update(base_text=base, base_urls=url_entities(data), urls=url_entities(form))
+        quotes = set()
+        references = objects(data, "referenced_tweets")
+        if "referenced_posts" in data:
+            alternate = objects(data, "referenced_posts")
+            require("referenced_tweets" not in data or references == alternate)
+            references = alternate
+        for reference in references:
+            require(reference["type"] in ("quoted", "retweeted", "replied_to"))
+            target = post_id(reference["id"])
+            if reference["type"] == "quoted":
+                quotes.add(target)
+        result["quoted"] = sorted(quotes)
+        attachments = data.get("attachments", {})
+        raw_keys = attachments.get("media_keys", [])
+        require(isinstance(raw_keys, list))
+        keys = [media_key(v) for v in raw_keys]
+        result["attachments"] = keys
+        result["other_attachment"] = bool(attachments.keys() - {"media_keys"})
+        if mode == "parent-media":
+            attach_media(result, includes, keys)
+    return result
+
+
+def project(args, payload):
+    if payload.get("errors"):
+        # Even a 200 can include a withheld, deleted or protected resource.
+        raise Refused("restricted-or-unresolved")
+    data = payload["data"]
+    mode = args[0]
+    if mode == "credits":
+        balance = Decimal(str(data["total_balance"]))
+        require(balance.is_finite() and balance >= 0)
+        return {"total_balance_usd": str(balance)}
+    require(post_id(data["id"]) == args[1])
+    if "withheld" in data:
+        raise Refused("restricted-or-unresolved")
+    includes = payload.get("includes", {})
+    counts = {"posts": 1, "users": len(objects(includes, "users")),
+              "media": len(objects(includes, "media"))}
+    result = {"id": args[1], "resources": counts}
+    if mode.startswith("parent"):
+        result.update(parent(mode, data, includes))
+        if args[2:] == ["articles"] and "article" in data:
+            result["carrier_article_id"] = article_id(data)
+    elif mode == "classify":
+        if "article" in data:
+            result.update(disposition="article", article_id=article_id(data))
+        else:
+            result.update(disposition="ordinary")
+    else:
+        identity = article_id(data)
+        require(identity == args[2])
+        article = data["article"]
+        cover = media_key(article["cover_media"]) if "cover_media" in article else None
+        entities = article.get("media_entities", [])
+        require(isinstance(entities, list))
+        inline = [media_key(entry) for entry in entities]
+        result.update(article_id=identity, cover=cover, inline=inline)
+        if mode == "article":
+            author(result, data, includes, True)
+            result.update(title=text_field(article, "title"),
+                          plain_text=text_field(article, "plain_text"))
+            if "preview_text" in article:
+                result["preview_text"] = text_field(article, "preview_text")
+            attach_media(result, includes, ([cover] if cover else []) + inline)
+    return result
+
+
+def run(args, keyring=bearer, transport=get):
+    """Call once. A failed call can have been billed; never retry internally."""
+    try:
+        path = make_request(args)
+        directory = os.stat(".")
+        require(directory.st_uid == os.getuid() and stat.S_IMODE(directory.st_mode) == 0o700)
+        fd = os.open("result.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except (OSError, Refused):
+        return "invalid-invocation-or-scratch"
+    try:
+        with os.fdopen(fd, "wb") as output:
+            token = keyring()
+            status, raw = transport(path, token)
+            if status in (403, 404, 410, 451):
+                raise Refused("restricted-or-unresolved")
+            if status != 200:
+                raise Refused("unavailable" if status in (401, 402, 429) or status >= 500
+                              else "incomplete")
+            payload = json.loads(raw, object_pairs_hook=distinct_object, parse_float=Decimal)
+            result = json.dumps(project(args, payload), ensure_ascii=True, allow_nan=False)
+            require(token not in result)
+            output.write(result.encode("ascii"))
+        return "ok"
+    except Refused as error:
+        outcome = str(error)
+    except (KeyError, IndexError, ValueError, ArithmeticError, AttributeError, TypeError,
+            OSError, subprocess.SubprocessError, http.client.HTTPException, RecursionError):
+        outcome = "unavailable-or-incomplete"
+    os.unlink("result.json")
+    return outcome
+
+
+if __name__ == "__main__":
+    status = run(sys.argv[1:])
+    print(status)
+    sys.exit(0 if status == "ok" else 1)
