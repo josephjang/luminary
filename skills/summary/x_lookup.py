@@ -297,7 +297,7 @@ def article_references(article):
     return {"internal_urls": result, "withheld_internal_urls": withheld}
 
 
-def canonical_article_id(url):
+def public_x_path(url):
     # Normalize only scheme/host identity; the path remains literal and exact.
     if (not url.isprintable() or any(c.isspace() for c in url)
             or any(c in url for c in "\\?#")):
@@ -311,7 +311,11 @@ def canonical_article_id(url):
             return None
     except ValueError:
         return None
-    match = re.fullmatch(r"/i/article/([0-9]{1,20})/?", parts.path)
+    return parts.path
+
+
+def canonical_article_id(url):
+    match = re.fullmatch(r"/i/article/([0-9]{1,20})/?", public_x_path(url) or "")
     return match[1] if match else None
 
 
@@ -410,6 +414,42 @@ def reconcile_bodies(base, body, base_urls, urls):
                 and long_evidence[:len(base_evidence)] == base_evidence)
 
 
+def teaser_locator(data, base, base_urls, body, long_mapping, keys):
+    # The default representation may append its own short pointer after a
+    # teaser. Strip only a terminal, provider-associated locator in the
+    # comparison copy. A media locator must also name an actual attachment.
+    suffix = re.search(r"\s+(https://t\.co/[A-Za-z0-9]+)\s*\Z", base)
+    if not suffix:
+        return None
+    alias = suffix[1]
+    targets = {e["expanded_url"] for e in base_urls if e["url"] == alias}
+    if len(targets) != 1 or alias in long_mapping or alias in body:
+        return None
+    path = public_x_path(targets.pop())
+    if path is None:
+        return None
+    match = re.fullmatch(r"/(?:[A-Za-z0-9_]+|i/web)/status/([0-9]{1,20})"
+                         r"(?:/(photo|video)/([1-9][0-9]{0,3}))?/?", path)
+    if not match:
+        return None
+    owner, kind, position = match.groups()
+    if kind is None:
+        if owner != data["id"]:
+            return None
+    else:
+        slot = int(position) - 1
+        if slot >= len(keys):
+            return None
+        if owner != data["id"]:
+            owners = data["attachments"].get("media_source_tweet_id")
+            if not isinstance(owners, list) or len(owners) != len(keys) or owners[slot] != owner:
+                return None
+        for entity in objects(data.get("entities", {}), "urls"):
+            if entity["url"] == alias and entity.get("media_key", keys[slot]) != keys[slot]:
+                return None
+    return base[:suffix.start()], alias
+
+
 def typed_references(data, key):
     relations = set()
     for reference in objects(data, key):
@@ -435,16 +475,23 @@ def parent(mode, data, includes):
             raise LongBodyConflict(data["id"], result["author_id"], body, other_body)
         require(other_mapping == mapping)
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
-    consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
-    result.update(text=body, field=field, base_text=base, base_urls=base_urls, urls=urls,
-                  body_consistency=("consistent" if consistent else "conflicting")
-                  if long_forms else "uncompared",
-                  partial_reasons=[] if consistent else ["base-long-text-conflict"])
     attachments = data.get("attachments", {})
     require(isinstance(attachments, dict))
     raw_keys = attachments.get("media_keys", [])
     require(isinstance(raw_keys, list))
     keys = [media_key(v) for v in raw_keys]
+    consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
+    locator = None
+    if not consistent:
+        suffix = teaser_locator(data, base, base_urls, body, mapping, keys)
+        if suffix and reconcile_bodies(suffix[0], body, base_urls, urls):
+            consistent = True
+            locator = suffix[1]
+    result.update(text=body, field=field, base_text=base, base_urls=base_urls, urls=urls,
+                  base_teaser_locator=locator,
+                  body_consistency=("consistent" if consistent else "conflicting")
+                  if long_forms else "uncompared",
+                  partial_reasons=[] if consistent else ["base-long-text-conflict"])
     result["attachments"] = keys
     result["other_attachment"] = bool(attachments.keys() - {"media_keys", "media_source_tweet_id"})
     result["dependency_coverage"] = {
