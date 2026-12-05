@@ -14,6 +14,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import time
 from decimal import Decimal
 from urllib.parse import urlencode, urlsplit
 
@@ -108,21 +109,38 @@ def pinned_socket():
     answers = socket.getaddrinfo(HOST, 443, type=socket.SOCK_STREAM,
                                  proto=socket.IPPROTO_TCP)
     require(answers)
-    for family, _, _, _, address in answers:
+    destinations = {}
+    for family, kind, proto, _, address in answers:
         ip = ipaddress.ip_address(address[0])
         require(family in (socket.AF_INET, socket.AF_INET6) and address[1] == 443)
         require(ip.is_global and not ip.is_multicast and not ip.is_reserved)
         if isinstance(ip, ipaddress.IPv6Address):
             require(not ip.is_site_local and not ip.ipv4_mapped and not address[3])
-    family, kind, proto, _, address = answers[0]
-    sock = socket.socket(family, kind, proto)
-    try:
-        sock.settimeout(15)
-        sock.connect(address)
-        return sock
-    except BaseException:
-        sock.close()
-        raise
+        destinations.setdefault((family, address), (kind, proto))
+    # Validate the entire answer set before any connection. Share one deadline
+    # across distinct destinations, leaving time for each reachable alternative.
+    # This is TCP establishment only: get() dispatches the authenticated GET once.
+    deadline = time.monotonic() + 15
+    for index, ((family, address), (kind, proto)) in enumerate(destinations.items()):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("connection deadline expired")
+        sock = None
+        try:
+            sock = socket.socket(family, kind, proto)
+            sock.settimeout(remaining / (len(destinations) - index))
+            sock.connect(address)
+            sock.settimeout(15)
+            return sock
+        except OSError as error:
+            if sock is not None:
+                sock.close()
+            last_error = error
+        except BaseException:
+            if sock is not None:
+                sock.close()
+            raise
+    raise last_error
 
 
 def get(path, token):
