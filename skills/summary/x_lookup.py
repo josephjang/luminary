@@ -20,7 +20,6 @@ from urllib.parse import urlencode, urlsplit
 
 HOST = "api.x.com"
 ID = re.compile(r"[0-9]{1,20}")
-ARTICLE_URL = re.compile(r"https://(?:www\.)?(?:x|twitter)\.com/i/article/([0-9]{1,20})/?")
 BODY = "id,text,author_id,created_at,note_tweet,withheld"
 EXPANDED = BODY + ",entities,attachments,referenced_tweets"
 ARTICLE = "id,article,entities,withheld"
@@ -237,6 +236,24 @@ def article_references(article):
     return {"internal_urls": result, "withheld_internal_urls": withheld}
 
 
+def canonical_article_id(url):
+    # Normalize only scheme/host identity; the path remains literal and exact.
+    if (not url.isprintable() or any(c.isspace() for c in url)
+            or any(c in url for c in "\\?#")):
+        return None
+    try:
+        parts = urlsplit(url)
+        if (parts.scheme != "https"
+                or parts.hostname not in ("x.com", "www.x.com", "twitter.com", "www.twitter.com")
+                or parts.username is not None or parts.password is not None
+                or parts.port not in (None, 443) or parts.netloc.endswith(":")):
+            return None
+    except ValueError:
+        return None
+    match = re.fullmatch(r"/i/article/([0-9]{1,20})/?", parts.path)
+    return match[1] if match else None
+
+
 def article_id(data):
     article = data["article"]
     require(isinstance(article, dict) and article)
@@ -247,9 +264,9 @@ def article_id(data):
     # its own canonical wrapper link. Ignore incidental links in prose.
     wrapper = data.get("text", "").strip()
     for entity in url_entities(data):
-        match = ARTICLE_URL.fullmatch(entity["expanded_url"])
-        if match and entity["url"] == wrapper:
-            identities.add(match[1])
+        identity = canonical_article_id(entity["expanded_url"])
+        if identity and entity["url"] == wrapper:
+            identities.add(identity)
     require(len(identities) == 1)
     return identities.pop()
 
@@ -403,7 +420,7 @@ def project(args, payload):
             ordinary_text = text_field(data, "text")
             require("article_title" not in data)
             require(not any(entity["url"] == ordinary_text.strip()
-                            and ARTICLE_URL.fullmatch(entity["expanded_url"])
+                            and canonical_article_id(entity["expanded_url"])
                             for entity in url_entities(data)))
             result.update(disposition="ordinary")
     else:

@@ -242,6 +242,37 @@ class Validation(unittest.TestCase):
             connection.request.assert_called_once()
             connection.close.assert_called_once()
 
+    def test_article_wrapper_accepts_equivalent_hosts_and_ports(self):
+        for host in ("X.com", "WWW.X.COM", "Twitter.com", "www.TWITTER.com"):
+            for scheme, suffix in (("https", ""), ("HTTPS", ":443")):
+                url = scheme + "://" + host + suffix + "/i/article/93/"
+                data = {"id": "41", "text": "https://t.co/a", "article": {"title": "Title"},
+                        "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": url}]}}
+                with self.subTest(url=url):
+                    result = self.project("classify", data)
+                    self.assertIsInstance(result, dict, "equivalent Article wrapper was rejected")
+                    self.assertEqual(result["article_id"], "93")
+                    del data["article"]
+                    self.assertEqual(self.project("classify", data), "incomplete",
+                                     "Article omission incorrectly settled ordinary scope")
+
+    def test_article_wrapper_preserves_exact_destination_restrictions(self):
+        for url in ("http://x.com/i/article/93", "https://x.com:80/i/article/93",
+                    "https://x.com:8443/i/article/93", "https://x.com:/i/article/93",
+                    "https://x.com:bad/i/article/93", "https://user@x.com/i/article/93",
+                    "https://x.com.evil.test/i/article/93", "https://x.com./i/article/93",
+                    "https://x.com/i/article/%39%33", "https://x.com/I/article/93",
+                    "https://x.com/i/article/９３", "https://x.com/i/article/93/extra",
+                    "https://x.com/i/article/93?", "https://x.com/i/article/93#",
+                    "https://x.com/i/article/93?share=1", "https://x.com/i/article/93#title",
+                    " https://x.com/i/article/93", "https://x.com/i/article/93\n",
+                    "https://x.com\\@evil.test/i/article/93", "https://[x.com/i/article/93"):
+            with self.subTest(url=url):
+                result = self.project("classify", {
+                    "id": "41", "text": "https://t.co/a", "article": {"title": "Title"},
+                    "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": url}]}})
+                self.assertEqual(result, "incomplete")
+
     def test_references_accept_reordered_and_duplicate_relations(self):
         refs = [{"type": "quoted", "id": "51"}, {"type": "replied_to", "id": "52"},
                 {"type": "retweeted", "id": "53"}]
