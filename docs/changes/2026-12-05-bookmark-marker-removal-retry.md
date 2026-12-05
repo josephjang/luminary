@@ -32,6 +32,10 @@ The existing scan holds items with a missing verified status marker. The manual 
 
 Check the decision for removed verified done, reviewed and not-done markers, old removal holds, absent policy, explicit leave, other remaining markers, changed address, interrupted update and later verified outcomes. Observe the next three eligible removal-triggered runs or 2026-12-19, whichever comes first: no user-tag overwrites or duplicate notes; removed tags cause fresh processing, not a hold. Existing conflict checks remain unchanged.
 
+### Pre-merge verification
+
+Two independent design reviews and a targeted review of the fixes were completed. A local synthetic fixture traced the selection-to-Verify flow, including reuse of unchanged checked notes, a simulated tag-only update and a detected marker conflict. The broader decision table covers removal, selection, recovery and authorization cases; it is a manual procedure walkthrough, not a runnable bookmark test suite. No real bookmark write was performed. Provider and unattended trials remain required before any new unattended authorization.
+
 ## References
 
 - `docs/changes/2026-12-05-bookmark-actions.md`, R6 and D7.
