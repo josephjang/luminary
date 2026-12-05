@@ -200,6 +200,46 @@ class Reader(unittest.TestCase):
         payload["includes"]["users"][0]["id"] = "13"
         self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete")
 
+    def test_text_only_parent_retains_unread_dependencies_without_expansions(self):
+        data = {"id": "41", "author_id": "12", "text": "See the diagram.",
+                "note_tweet": {"text": "See the diagram. It defines the routing method.",
+                               "entities": {"urls": []}},
+                "entities": {"urls": [{"url": "https://t.co/diagram",
+                                         "expanded_url": "https://x.com/writer/status/41/photo/1"}]},
+                "attachments": {"media_keys": ["3_1"]}}
+        result = self.run_case(["parent", "41"], {"data": data})
+        self.assertEqual(result.get("attachments"), ["3_1"])
+        self.assertEqual(result["base_text"], data["text"])
+        self.assertEqual(result["base_urls"], data["entities"]["urls"])
+        self.assertEqual(result["dependency_coverage"], {
+            "base_urls": "known", "urls": "known", "attachments": "known"})
+        query = parse_qs(urlsplit(self.calls[0]).query)
+        self.assertEqual(set(query), {"tweet.fields"})
+        self.assertTrue({"entities", "attachments"} <= set(query["tweet.fields"][0].split(",")))
+        self.assertNotIn("referenced_tweets", query["tweet.fields"][0])
+        self.assertNotIn("media", result)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_text_only_parent_distinguishes_empty_unknown_and_other_attachments(self):
+        data = {"id": "41", "author_id": "12", "text": "Body"}
+        unknown = self.run_case(["parent", "41"], {"data": data})
+        self.assertEqual(unknown.get("dependency_coverage"), {
+            "base_urls": "unknown", "urls": "unknown", "attachments": "unknown"})
+        data.update(entities={"urls": []}, attachments={"media_keys": []})
+        empty = self.run_case(["parent", "41"], {"data": data})
+        self.assertEqual(empty["attachments"], [])
+        self.assertFalse(empty["other_attachment"])
+        self.assertEqual(set(empty["dependency_coverage"].values()), {"known"})
+        data["attachments"] = {"poll_ids": ["71"]}
+        self.assertTrue(self.run_case(["parent", "41"], {"data": data})["other_attachment"])
+
+    def test_text_only_parent_rejects_malformed_attachment_evidence(self):
+        for attachments in (None, [], {"media_keys": None}, {"media_keys": ["invalid"]}):
+            with self.subTest(attachments=attachments):
+                result = self.run_case(["parent", "41"], {"data": {
+                    "id": "41", "author_id": "12", "text": "Body", "attachments": attachments}})
+                self.assertIsInstance(result, str, "malformed attachment evidence was discarded")
+
     def test_malformed_references_and_aliases(self):
         data = carrier()
         for value in (None, [{}], [{"type": "unknown", "id": "1"}], [{"type": "quoted", "id": 3}]):

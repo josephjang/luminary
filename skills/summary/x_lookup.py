@@ -20,8 +20,8 @@ from urllib.parse import urlencode, urlsplit
 
 HOST = "api.x.com"
 ID = re.compile(r"[0-9]{1,20}")
-BODY = "id,text,author_id,created_at,note_tweet,withheld"
-EXPANDED = BODY + ",entities,attachments,referenced_tweets"
+BODY = "id,text,author_id,created_at,note_tweet,withheld,entities,attachments"
+EXPANDED = BODY + ",referenced_tweets"
 ARTICLE = "id,article,entities,withheld"
 MODES = {
     "parent": (BODY, ""),
@@ -375,6 +375,18 @@ def parent(mode, data, includes):
                   body_consistency=("consistent" if consistent else "conflicting")
                   if long_forms else "uncompared",
                   partial_reasons=[] if consistent else ["base-long-text-conflict"])
+    attachments = data.get("attachments", {})
+    require(isinstance(attachments, dict))
+    raw_keys = attachments.get("media_keys", [])
+    require(isinstance(raw_keys, list))
+    keys = [media_key(v) for v in raw_keys]
+    result["attachments"] = keys
+    result["other_attachment"] = bool(attachments.keys() - {"media_keys", "media_source_tweet_id"})
+    result["dependency_coverage"] = {
+        "base_urls": "known" if "entities" in data else "unknown",
+        "urls": "known" if "entities" in form else "unknown",
+        "attachments": "known" if "attachments" in data else "unknown",
+    }
     if mode != "parent":
         references = typed_references(data, "referenced_tweets")
         if "referenced_posts" in data:
@@ -382,12 +394,6 @@ def parent(mode, data, includes):
             require("referenced_tweets" not in data or references == alternate)
             references = alternate
         result["quoted"] = sorted(target for kind, target in references if kind == "quoted")
-        attachments = data.get("attachments", {})
-        raw_keys = attachments.get("media_keys", [])
-        require(isinstance(raw_keys, list))
-        keys = [media_key(v) for v in raw_keys]
-        result["attachments"] = keys
-        result["other_attachment"] = bool(attachments.keys() - {"media_keys", "media_source_tweet_id"})
         if mode == "parent-media":
             attach_media(result, includes, keys)
     return result
