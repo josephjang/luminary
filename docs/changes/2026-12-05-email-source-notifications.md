@@ -22,15 +22,16 @@ The email run on 2026-12-05 asked whether to keep, archive, trash or defer redun
 ## Requirements
 
 - R1: The policy may identify source notification types whose authoritative state is independently retrievable. The exception does not apply when the email has independent record value, when the source is uncertain, or when the message is suspicious.
-- R2: For eligible notifications, determine whether anything remains to do using the policy's permitted read-only lookups when necessary. No outstanding work means drop and trash if authorized by policy; unresolved work means ask about the source action, not the mailbox.
-- R3: A source action is a separate, explicitly authorized task, subject to its own tools and constraints. Only after it succeeds or the user decides no action is needed may the notification be moved to trash. If the decision, access, or execution is pending, retain the notification for the next run.
-- R4: Keep the existing ledger. Record the actual source question and outcome in the reason, using the normal mailbox action and answer fields; do not compare a source decision with a mailbox proposal. Continue to detect reversals.
+- R2: For eligible notifications, determine whether anything remains to do using the policy's permitted read-only lookups when necessary. No outstanding work means drop and trash if authorized by policy; an outstanding decision means ask about the source action, not the mailbox. Preserve an answered decision awaiting execution or disposal; check the authorized task's outcome without repeating the question or source action.
+- R3: A source action is a separate, explicitly authorized task, subject to its own tools and constraints. Only after it succeeds or the user decides no action is needed may the notification be moved to trash. If the decision, access, or execution is pending, retain the notification for the next run. Carry unresolved source rows omitted by the processing cap into each new ledger without reprocessing or advancing the cursor; report them as outstanding work, separately from current-run counts.
+- R4: Keep the existing ledger columns. Record the actual source question, answer and execution outcome in the reason, distinguishing decision-pending, execution-pending and disposed rows. These variants use `action: ask`, `proposed: source action` and `asked: pending` until successful disposal, then `asked: trash`; the separate failed-mailbox-action rule takes precedence. Exclude source-action rows, including existing records, from mailbox proposal comparisons and repeated mailbox-answer learning. Continue to detect reversals, attributing source-policy disposals to policy rather than a user's mailbox answer.
 - R5: Do not duplicate transient source state as durable context facts merely because the notification arrived.
 
 ## Decisions
 
 - Use an optional policy section rather than a new universal sender class or setting. Only the user decides which sources qualify. Explicit policy applies before the sender row's floor for eligible notifications.
 - External changes remain separate from inbox processing. Authorization for an action is not inferred from a notification or from the policy permitting trash.
+- Source decisions express no mailbox preference. For source-policy disposals, this revises the reversal groups in `2026-11-19-email-content-judgment.md` R7: group them with policy-driven mailbox actions, even after an answered source question, so reversals can inform disposal-policy corrections.
 
 ## Risks
 
