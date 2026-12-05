@@ -52,6 +52,9 @@ updated: YYYY-MM-DD
 
 <!-- The tags and the line the agent owns on a bookmark. Every other tag and the rest of the note stay yours.
      Each tag must be one you do not use for anything else, and so must the line prefix.
+     Earlier names: when you rename one of the three tags, keep its old name here, beside the marker it
+       names, for example "old-done-tag (Summary done)". The agent still takes the old name as its own tag,
+       and writes the new name in its place the next time it writes that bookmark. none when no tag was renamed.
      Line prefix: the start of the agent's one line per action in the bookmark's note. Choose a start you
        never give a line of your own, not a plain word and a colon you might write, such as a name or "Note:".
      Locator: how that line refers to a summary note, for example a path relative to your notes root or an
@@ -64,6 +67,7 @@ updated: YYYY-MM-DD
 - Summary done: <tag>
 - Reviewed: <tag>
 - Not done: <tag>
+- Earlier names: none
 - Line prefix: <for example: [luminary-action]>
 - Locator: <for example: a path relative to the notes root>
 - Note heading: <for example: Bookmarks>
