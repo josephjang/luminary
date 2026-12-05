@@ -63,6 +63,27 @@ class Validation(unittest.TestCase):
         self.assertEqual(result["internal_urls"], urls)
         self.assertEqual(result["withheld_internal_urls"], 2)
 
+    def test_classifier_requires_nonempty_default_text(self):
+        for fields in ({}, {"text": ""}, {"text": " \n"}, {"text": None},
+                       {"text": 42}, {"text": []}, {"text": {}}):
+            with self.subTest(fields=fields):
+                self.assertIsInstance(self.project("classify", {"id": "41", **fields}), str,
+                                      "insufficient response settled ordinary scope")
+
+    def test_classifier_valid_ordinary_text_stays_private(self):
+        result = self.project("classify", {"id": "41", "text": "PRIVATE_ORDINARY_TEXT"})
+        self.assertEqual(result, {"id": "41", "disposition": "ordinary",
+                                  "resources": {"posts": 1, "users": 1, "media": 0}})
+        self.assertNotIn("PRIVATE", json.dumps(result))
+
+    def test_classifier_keeps_uncertain_article_evidence_pending(self):
+        for fields in ({"article_title": "Title"}, {"article": None}, {"article": {}},
+                       {"entities": {"urls": [{"url": "https://t.co/a",
+                                               "expanded_url": "https://x.com/i/article/93"}]}}):
+            with self.subTest(fields=fields):
+                self.assertIsInstance(self.project("classify", {
+                    "id": "41", "text": "https://t.co/a", **fields}), str)
+
 
 if __name__ == "__main__":
     unittest.main()

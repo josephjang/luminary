@@ -325,8 +325,11 @@ def project(args, payload):
         if "article" in data:
             result.update(disposition="article", article_id=article_id(data))
         else:
+            # Default text establishes a usable post under this response
+            # contract. Inspect it locally; classification never exposes it.
+            ordinary_text = text_field(data, "text")
             require("article_title" not in data)
-            require(not any(entity["url"] == data.get("text", "").strip()
+            require(not any(entity["url"] == ordinary_text.strip()
                             and ARTICLE_URL.fullmatch(entity["expanded_url"])
                             for entity in url_entities(data)))
             result.update(disposition="ordinary")
