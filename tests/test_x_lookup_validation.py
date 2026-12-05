@@ -300,6 +300,13 @@ class Validation(unittest.TestCase):
                     self.assertEqual(self.project("classify", data), "incomplete",
                                      "Article omission incorrectly settled ordinary scope")
 
+    def test_incidental_article_entity_is_not_a_wrapper_for_either_consumer(self):
+        data = {"id": "41", "text": "A reference: https://t.co/a", "article": {"title": "Title"},
+                "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": "https://x.com/i/article/93"}]}}
+        self.assertEqual(self.project("classify", data), "incomplete")
+        del data["article"]
+        self.assertEqual(self.project("classify", data)["disposition"], "ordinary")
+
     def test_article_wrapper_preserves_exact_destination_restrictions(self):
         for url in ("http://x.com/i/article/93", "https://x.com:80/i/article/93",
                     "https://x.com:8443/i/article/93", "https://x.com:/i/article/93",
