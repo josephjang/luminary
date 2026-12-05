@@ -81,7 +81,7 @@ updated: YYYY-MM-DD
 | sender class | how to recognize | default class | auto or ask | trash | into notes | special handling |
 |---|---|---|---|---|---|---|
 | <name> | <sender, domain, subject pattern, header> | act, know, file or drop | auto or ask | allowed or forbidden | none, subject or line | |
-| other | no row above fits | (judged) | ask | forbidden | subject | a repeated answer becomes a row above |
+| other | no row above fits | (judged) | ask | forbidden | subject | repeated explicit mailbox answers suggest a row above; exclude source-action rows |
 
 ## Mailbox filters the user maintains
 
