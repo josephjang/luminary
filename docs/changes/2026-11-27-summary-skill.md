@@ -4,6 +4,10 @@
 
 Luminary gets a fourth skill, `summary`: a run that reads one source the user gives (a document, a page, the transcript of a talk), lists its points with the passages they come from, and writes the summary in a format the user keeps in a policy note. The summary says only what the source says. A separate, labeled part says what in it touches the user, and each of its lines names the note it rests on. When the policy names a folder, the summary is saved there as a note that carries the source's address, so a later task finds it by that address or by the subject's names. The procedure lives in this repository and names no format, section, language or folder.
 
+## Amendment: Expanded X visual evidence (2026-12-06)
+
+The accepted exception in `docs/changes/2026-12-05-x-linked-content-summary.md` qualifies the passage-only requirements of R6, R8 and D4 below. Only nontextual points from authorized expanded X attachments may use identified visual evidence: the actually inspected image, its relevant region or relationship, and the observed support. Points, composition, checking and correction reporting retain that evidence without presenting observations as quotations. Textual claims still require verbatim passages, including text visible in images; retellings remain unchecked. See `skills/summary/SKILL.md`, Vocabulary, Points, Compose, Check and Record.
+
 ## Problem
 
 The author has done this task for more than a year with a custom assistant on another product: one prompt that fixes a five-part format (the core, the technical points and their causes, the benefits, the cautions, the actions to take), scales the detail to the number of points, and forbids anything the document does not say. The author's notes hold four summaries made with it. Three were compared with their sources as those read today.
