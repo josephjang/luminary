@@ -51,8 +51,9 @@ updated: YYYY-MM-DD
 ## Markers
 
 <!-- The tags and the line the agent owns on a bookmark. Every other tag and the rest of the note stay yours.
-     Each tag must be one you do not use for anything else.
-     Line prefix: the start of the agent's one line per action in the bookmark's note.
+     Each tag must be one you do not use for anything else, and so must the line prefix.
+     Line prefix: the start of the agent's one line per action in the bookmark's note. Choose a start you
+       never give a line of your own, not a plain word and a colon you might write, such as a name or "Note:".
      Locator: how that line refers to a summary note, for example a path relative to your notes root or an
        Obsidian link to it. Never an absolute file path. Check that it opens on the clients you use.
      Note heading: the heading of the section the agent appends at the end of a summary note.
@@ -63,7 +64,7 @@ updated: YYYY-MM-DD
 - Summary done: <tag>
 - Reviewed: <tag>
 - Not done: <tag>
-- Line prefix: <for example: Luminary:>
+- Line prefix: <for example: [luminary-action]>
 - Locator: <for example: a path relative to the notes root>
 - Note heading: <for example: Bookmarks>
 - Return reference: <for example: - {provider} {item id}, saved {date}>
