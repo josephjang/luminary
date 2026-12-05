@@ -4,9 +4,11 @@ import importlib.util
 import io
 import json
 import os
+import runpy
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -41,6 +43,7 @@ class Reader(unittest.TestCase):
         self.calls = []
         self.no_network = self.enterContext(patch.object(socket, "socket",
                                            side_effect=AssertionError("live socket")))
+        self.enterContext(patch.object(socket, "getaddrinfo", side_effect=AssertionError("live DNS")))
         self.enterContext(patch.object(subprocess, "run", side_effect=AssertionError("real keyring")))
 
     def run_case(self, args, payload, status=200):
@@ -95,6 +98,7 @@ class Reader(unittest.TestCase):
         self.assertNotIn("note_tweet", fields["tweet.fields"][0])
         self.assertNotIn("PRIVATE", json.dumps(result))
         del data["article"]
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
         data["text"] = "PRIVATE_ORDINARY_POST"
         self.assertEqual(self.run_case(["classify", "41"], {"data": data})["disposition"], "ordinary")
 
@@ -206,6 +210,36 @@ class Reader(unittest.TestCase):
             with self.assertRaisesRegex(x.Refused, "^unavailable$"):
                 x.bearer()
 
+    def test_shared_cli_and_symlink_entry_with_injected_io(self):
+        checkout = SCRIPT.parents[2]
+        entries = [SCRIPT, checkout / ".agents/skills/summary/x_lookup.py"]
+        self.assertTrue(entries[0].samefile(entries[1]))
+        for entry in entries:
+            argv = [str(entry), "classify", "41"]
+            with patch.object(sys, "argv", argv), \
+                 patch.object(subprocess, "run") as keyring, \
+                 patch.object(socket, "getaddrinfo", return_value=[(
+                     socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
+                 patch.object(socket, "socket"), patch.object(x.ssl, "SSLContext"), \
+                 patch.object(x.http.client, "HTTPSConnection") as connections, \
+                 contextlib.redirect_stdout(io.StringIO()) as out, \
+                 contextlib.redirect_stderr(io.StringIO()) as err:
+                keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
+                response = connections.return_value.getresponse.return_value.__enter__.return_value
+                response.status = 200
+                response.getheader.side_effect = lambda key, default=None: (
+                    "application/json" if key == "Content-Type" else default)
+                response.read.return_value = json.dumps({"data": carrier()}).encode()
+                with self.assertRaises(SystemExit) as exit_status:
+                    runpy.run_path(str(entry), run_name="__main__")
+                self.assertEqual(exit_status.exception.code, 0)
+                self.assertEqual((out.getvalue(), err.getvalue()), ("ok\n", ""))
+                self.assertNotIn(SECRET, str(argv) + str(keyring.call_args))
+                result = json.loads(self.result.read_text())
+                self.assertEqual(result["article_id"], "93")
+                self.assertNotIn("PRIVATE", json.dumps(result))
+                self.result.unlink()
+
     def test_public_dns_checked_and_pinned_once(self):
         def answer(ip):
             return (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (ip, 443))
@@ -219,6 +253,16 @@ class Reader(unittest.TestCase):
             self.assertIs(x.pinned_socket(), fake_socket)
             dns.assert_called_once()
             fake_socket.connect.assert_called_once_with(("1.1.1.1", 443))
+
+    def test_transport_rejects_truncated_response(self):
+        with patch.object(x, "pinned_socket"), patch.object(x.ssl, "SSLContext"), \
+             patch.object(x.http.client, "HTTPSConnection") as connections:
+            response = connections.return_value.getresponse.return_value.__enter__.return_value
+            response.status = 200
+            response.getheader.side_effect = ["application/json", "100"]
+            response.read.return_value = b"{}"
+            with self.assertRaisesRegex(x.Refused, "^incomplete$"):
+                x.get("/2/usage/credits", SECRET)
 
     def test_tls_and_no_redirect_follow(self):
         with patch.object(x, "pinned_socket") as raw, patch.object(x.ssl, "SSLContext") as contexts, \
