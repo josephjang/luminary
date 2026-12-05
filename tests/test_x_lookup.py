@@ -74,6 +74,7 @@ class Reader(unittest.TestCase):
         raw = self.result.read_text()
         self.assertNotIn(SECRET, raw)
         self.result.unlink()
+        Path("reading.jsonl").unlink()
         return json.loads(raw)
 
     def test_credits(self):
@@ -352,6 +353,80 @@ class Reader(unittest.TestCase):
         self.assertNotEqual(judge["quoted"], independently_read["quoted"])
         self.assertEqual(len(self.calls), 3)
 
+    def test_actual_reading_view_round_trips_all_fields_and_article_tail(self):
+        body = ("첫 줄\r\nQuote \"\\\t🙂 e\u0301\x00\x85\u2028\u2029" * 1200
+                + "x" * 6000 + "\n마지막 문단🪶\n")
+        data = carrier()
+        data["article"]["plain_text"] = body
+        payload = {"data": data, "extra": "PRIVATE_RAW_PAYLOAD", "includes": {
+            "users": [{"id": "12", "username": "writer"}]}}
+        requests = []
+        def transport(path, token):
+            requests.append(path)
+            return 200, json.dumps(payload).encode()
+        self.assertEqual(x.run(["article", "41", "93"], lambda: SECRET, transport), "ok")
+        self.assertEqual(len(requests), 1)
+        machine = json.loads(self.result.read_bytes())
+        path = Path("reading.jsonl")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        raw = path.read_bytes()
+        for hidden in (SECRET, "PRIVATE_RAW_PAYLOAD"):
+            self.assertNotIn(hidden.encode(), raw)
+        lines = raw.decode("utf-8").splitlines(keepends=True)
+        fields = {}
+        pending = ""
+        for line in lines[:-1]:
+            self.assertLessEqual(len(line.encode()), 2048)
+            chunk = json.loads(line)
+            self.assertEqual(chunk["start"], len(pending))
+            self.assertLessEqual(len(chunk["chunk"]), x.READING_CHARS)
+            pending += chunk["chunk"]
+            self.assertEqual(chunk["end"], len(pending))
+            self.assertEqual(chunk["field_end"], chunk["end"] == chunk["total"])
+            if chunk["field_end"]:
+                self.assertNotIn(chunk["field"], fields)
+                fields[chunk["field"]] = pending if chunk["format"] == "text" else json.loads(pending)
+                pending = ""
+        self.assertEqual(pending, "")
+        self.assertEqual(fields, machine)
+        self.assertEqual(fields["plain_text"], body)
+        self.assertEqual(json.loads(lines[-1]), {"projection_end": True, "fields": len(fields)})
+
+    def test_reading_view_uses_validated_mode_projection_only(self):
+        data = carrier()
+        self.assertEqual(x.run(["classify", "41"], lambda: SECRET,
+                               lambda *_: (200, json.dumps({"data": data}).encode())), "ok")
+        view = Path("reading.jsonl").read_text()
+        self.assertIn('"field":"article_id"', view)
+        for hidden in ("PRIVATE", SECRET, "https://t.co/test"):
+            self.assertNotIn(hidden, view)
+
+    def test_refused_reads_and_standalone_render_never_render(self):
+        with patch.object(x, "write_reading_view", side_effect=AssertionError("rendered failed input")):
+            for status, data in ((403, {}), (200, {"data": {"id": "42"}}),
+                                 (200, {"data": {"id": "41", "author_id": "12", "text": SECRET}})):
+                self.assertNotEqual(self.run_case(["parent", "41"], data, status), "ok")
+                self.assertFalse(Path("reading.jsonl").exists())
+            self.assertEqual(x.run(["render", "/tmp/untrusted"], self.fail, self.fail),
+                             "invalid-invocation-or-scratch")
+
+    def test_failed_render_cleans_partial_files_and_preserves_other_files(self):
+        data = carrier()
+        view = Path("reading.jsonl")
+        view.symlink_to("untouched")
+        transport = lambda *_: (200, json.dumps({"data": data}).encode())
+        self.assertNotEqual(x.run(["classify", "41"], lambda: SECRET, transport), "ok")
+        self.assertFalse(self.result.exists())
+        self.assertTrue(view.is_symlink())
+        self.assertFalse(Path("untouched").exists())
+        view.unlink()
+        # The projected body cannot be rendered as valid UTF-8. This occurs
+        # after earlier fields have already been written to the reading view.
+        data["text"] = "invalid scalar \ud800"
+        self.assertNotEqual(x.run(["parent", "41"], lambda: SECRET, transport), "ok")
+        self.assertFalse(view.exists())
+        self.assertFalse(self.result.exists())
+
     def test_errors_and_identity(self):
         for status in (301, 400, 401, 402, 403, 404, 410, 429, 500):
             result = self.run_case(["parent", "41"], SECRET.encode(), status)
@@ -489,6 +564,7 @@ class Reader(unittest.TestCase):
                 self.assertEqual(result["article_id"], "93")
                 self.assertNotIn("PRIVATE", json.dumps(result))
                 self.result.unlink()
+                Path("reading.jsonl").unlink()
 
     def test_public_dns_checked_and_pinned_once(self):
         def answer(ip):

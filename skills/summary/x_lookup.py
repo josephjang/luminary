@@ -1,8 +1,8 @@
 """Private X Post Lookup transport. Run only after the gates in SKILL.md.
 
 Run from a new, owner-only scratch directory. Each invocation creates result.json
-exclusively. Only a fixed status goes to the terminal. No network operation or
-credential lookup occurs on import.
+and its bounded reading view exclusively. Only a fixed status goes to the
+terminal. No network operation or credential lookup occurs on import.
 """
 import hashlib
 import http.client
@@ -34,6 +34,7 @@ MODES = {
 }
 MAX_RESPONSE = 8 * 1024 * 1024
 MAX_PROBLEM = 8192
+READING_CHARS = 192
 
 
 class Refused(Exception):
@@ -564,6 +565,35 @@ def project(args, payload):
     return result
 
 
+def write_reading_view(projection):
+    """Render only the locally validated projection. No input path or transport."""
+    fd = os.open("reading.jsonl", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as output:
+            for field, value in projection.items():
+                is_text = isinstance(value, str)
+                text = value if is_text else json.dumps(value, ensure_ascii=False,
+                                                         separators=(",", ":"), allow_nan=False)
+                total = len(text)
+                for start in range(0, max(1, total), READING_CHARS):
+                    end = min(start + READING_CHARS, total)
+                    record = {"field": field, "format": "text" if is_text else "json",
+                              "start": start, "end": end, "total": total,
+                              "chunk": text[start:end], "field_end": end == total}
+                    line = json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+                    # JSON escapes CR/LF and controls. Escape the other Unicode
+                    # line separators as well, keeping offsets usable in line readers.
+                    line = line.replace("\x85", "\\u0085").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+                    encoded = line.encode("utf-8") + b"\n"
+                    require(len(encoded) <= 2048)
+                    output.write(encoded)
+            trailer = {"projection_end": True, "fields": len(projection)}
+            output.write(json.dumps(trailer).encode("ascii") + b"\n")
+    except BaseException:
+        os.unlink("reading.jsonl")
+        raise
+
+
 def write_conflict(diagnostic, token):
     created = False
     try:
@@ -604,9 +634,11 @@ def run(args, keyring=bearer, transport=get):
                 raise Refused("unavailable" if status in (401, 402, 429) or status >= 500
                               else "incomplete")
             payload = json.loads(raw, object_pairs_hook=distinct_object, parse_float=Decimal)
-            result = json.dumps(project(args, payload), ensure_ascii=True, allow_nan=False)
+            projection = project(args, payload)
+            result = json.dumps(projection, ensure_ascii=True, allow_nan=False)
             require(token not in result)
             output.write(result.encode("ascii"))
+        write_reading_view(projection)
         return "ok"
     except LongBodyConflict as error:
         os.unlink("result.json")

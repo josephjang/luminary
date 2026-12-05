@@ -37,6 +37,7 @@ class Validation(unittest.TestCase):
             return outcome
         projected = json.loads(result.read_text())
         result.unlink()
+        Path("reading.jsonl").unlink()
         return projected
 
     def article(self, urls):
