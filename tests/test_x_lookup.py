@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import socket
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
@@ -157,6 +156,33 @@ class Reader(unittest.TestCase):
         self.assertEqual(self.run_case(["parent-refs", "41"], {"data": data})["quoted"], [])
         data["note_tweet"], data["note_post"] = {"text": "one"}, {"text": "two"}
         self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
+
+    def test_orphan_media_and_unsupported_reference(self):
+        payload = {"data": carrier(), "includes": {
+            "users": [{"id": "12", "username": "writer"}],
+            "media": [{"media_key": "3_99", "type": "photo", "url": "unused"}]}}
+        self.assertEqual(self.run_case(["article", "41", "93"], payload), "incomplete")
+        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete")
+        payload["data"]["article"]["media_entities"] = [{}]
+        self.assertIsInstance(self.run_case(["article-refs", "41", "93"], payload), str)
+        payload["errors"] = None
+        self.assertEqual(self.run_case(["classify", "41"], payload), "restricted-or-unresolved")
+
+    def test_complete_article_body_and_changes_between_parent_reads(self):
+        data = carrier()
+        data["article"]["plain_text"] = "one long section\n" * 4096 + "last paragraph"
+        includes = {"users": [{"id": "12", "username": "writer"}], "media": [
+            {"media_key": k, "type": "photo", "url": "https://pbs.twimg.com/media/" + k}
+            for k in ("3_1", "3_2")]}
+        result = self.run_case(["article", "41", "93"], {"data": data, "includes": includes})
+        self.assertEqual(result["plain_text"], data["article"]["plain_text"])
+        self.assertFalse(result["missing_media"])
+        judge = self.run_case(["parent-refs", "41", "articles"], {"data": data})
+        data["referenced_tweets"] = [{"type": "quoted", "id": "99"}]
+        independently_read = self.run_case(["parent-refs", "41", "articles"], {"data": data})
+        self.assertEqual(judge["text"], independently_read["text"])
+        self.assertNotEqual(judge["quoted"], independently_read["quoted"])
+        self.assertEqual(len(self.calls), 3)
 
     def test_errors_and_identity(self):
         for status in (301, 400, 401, 402, 403, 404, 410, 429, 500):
