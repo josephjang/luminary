@@ -20,8 +20,9 @@ updated: YYYY-MM-DD
        but the trash.
      Exclude: collections, sites or tags never processed, or none.
      Oldest save: a date; items saved before it are never considered. none considers the whole collection.
-     Shared collections: whether the agent's line may carry the locator of a summary note on a bookmark in a
-       collection others can read. no leaves those items deferred and reports that the reference is pending. -->
+     Shared collections: yes lets the agent write its status tag on a bookmark in a collection others can read.
+       no writes nothing to those bookmarks: their results stay in your notes, and the report says that their
+       status is not marked. A collection the provider does not show as private counts as shared. -->
 
 - Provider: <provider>
 - Account: <account id>
@@ -50,28 +51,18 @@ updated: YYYY-MM-DD
 
 ## Markers
 
-<!-- The tags and the line the agent owns on a bookmark. Every other tag and the rest of the note stay yours.
-     Each tag must be one you do not use for anything else, and so must the line prefix.
+<!-- The three status tags the agent owns on a bookmark. Every other tag, the note and every other field stay
+     yours: the agent writes nothing else there. Results, reasons and the ledger stay in your notes.
+     Each tag must be one you do not use for anything else.
      Earlier names: when you rename one of the three tags, keep its old name here, beside the marker it
        names, for example "old-done-tag (Summary done)". The agent still takes the old name as its own tag,
        and writes the new name in its place the next time it writes that bookmark. none when no tag was renamed.
-     Line prefix: the start of the agent's one line per action in the bookmark's note. Choose a start you
-       never give a line of your own, not a plain word and a colon you might write, such as a name or "Note:".
-     Locator: how that line refers to a summary note, for example a path relative to your notes root or an
-       Obsidian link to it. Never an absolute file path. Check that it opens on the clients you use.
-     Note heading: the heading of the section the agent appends at the end of a summary note.
-     Return reference: the line under it that points back at the bookmark, with the item's id.
-     In a form, write what the agent fills in for each item in braces, such as {provider}, {item id} or
-       {date}. Angle brackets mark a value you have not filled in yet, and a run stops on them. -->
+     Angle brackets mark a value you have not filled in yet, and a run stops on them. -->
 
 - Summary done: <tag>
 - Reviewed: <tag>
 - Not done: <tag>
 - Earlier names: none
-- Line prefix: <for example: [luminary-action]>
-- Locator: <for example: a path relative to the notes root>
-- Note heading: <for example: Bookmarks>
-- Return reference: <for example: - {provider} {item id}, saved {date}>
 
 ## Rules
 
