@@ -158,6 +158,36 @@ class Validation(unittest.TestCase):
                 self.assertEqual((result["quoted"], result["attachments"]), (["53"], attachments["media_keys"]))
                 self.assertEqual(result["base_teaser_locator"], alias)
 
+    def test_recorded_teaser_lengths_with_independent_document_aliases(self):
+        alias = "https://t.co/0123456789"
+        for base_length, long_length, suffix in ((277, 2117, ""), (304, 1306, "/photo/1")):
+            target = "https://x.com/writer/status/41" + suffix
+            short_doc = {"url": "https://t.co/base", "expanded_url": "https://example.test/doc"}
+            long_doc = {"url": "https://t.co/long", "expanded_url": short_doc["expanded_url"]}
+            prefix = ("Read " + short_doc["url"] + " for details. ").ljust(base_length - len(alias) - 1, "x")
+            base = prefix + " " + alias
+            body = (prefix.replace(short_doc["url"], long_doc["url"]) + " continued.").ljust(long_length, "y")
+            data = {"id": "41", "author_id": "12", "text": base,
+                    "entities": {"urls": [short_doc, {"url": alias, "expanded_url": target}]},
+                    "note_tweet": {"text": body, "entities": {"urls": [long_doc]}},
+                    "attachments": {"media_keys": ["3_1"] if suffix else []}}
+            result = self.project("parent-refs", data)
+            self.assertEqual((len(result["base_text"]), len(result["text"])), (base_length, long_length))
+            self.assertEqual(result["body_consistency"], "consistent")
+            self.assertEqual(result["urls"], [long_doc])
+
+    def test_known_attachment_type_must_match_teaser_locator(self):
+        alias = "https://t.co/media"
+        data = {"id": "41", "author_id": "12", "text": "Opening " + alias,
+                "note_tweet": {"text": "Opening and more words."},
+                "entities": {"urls": [{"url": alias, "expanded_url": "https://x.com/w/status/41/photo/1"}]},
+                "attachments": {"media_keys": ["13_1"]}}
+        result = x.project(["parent-media", "41"], {"data": data, "includes": {
+            "users": [{"id": "12", "username": "writer"}],
+            "media": [{"media_key": "13_1", "type": "video"}]}})
+        self.assertEqual(result["partial_reasons"], ["base-long-text-conflict"])
+        self.assertIsNone(result["base_teaser_locator"])
+
     def test_unverified_teaser_suffix_cannot_clear_conflict(self):
         alias = "https://t.co/teaser"
         for target, keys, extra, base in (

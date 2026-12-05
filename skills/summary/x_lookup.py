@@ -415,7 +415,7 @@ def reconcile_bodies(base, body, base_urls, urls):
                 and long_evidence[:len(base_evidence)] == base_evidence)
 
 
-def teaser_locator(data, base, base_urls, body, long_mapping, keys):
+def teaser_locator(data, base, base_urls, body, long_mapping, keys, includes):
     # The default representation may append its own short pointer after a
     # teaser. Strip only a terminal, provider-associated locator in the
     # comparison copy. A media locator must also name an actual attachment.
@@ -447,6 +447,10 @@ def teaser_locator(data, base, base_urls, body, long_mapping, keys):
                 return None
         for entity in objects(data.get("entities", {}), "urls"):
             if entity["url"] == alias and entity.get("media_key", keys[slot]) != keys[slot]:
+                return None
+        allowed_types = ("photo",) if kind == "photo" else ("video", "animated_gif")
+        for media in objects(includes, "media"):
+            if media.get("media_key") == keys[slot] and media.get("type") not in allowed_types:
                 return None
     return base[:suffix.start()], alias
 
@@ -484,7 +488,7 @@ def parent(mode, data, includes):
     consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
     locator = None
     if not consistent:
-        suffix = teaser_locator(data, base, base_urls, body, mapping, keys)
+        suffix = teaser_locator(data, base, base_urls, body, mapping, keys, includes)
         if suffix and reconcile_bodies(suffix[0], body, base_urls, urls):
             consistent = True
             locator = suffix[1]
