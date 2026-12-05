@@ -1,8 +1,10 @@
 # Change proposal: Read public X posts through Post Lookup and follow direct X Articles
 
-## Decision and evidence
+## Summary
 
 Use X's official app-only Post Lookup as the first reader for a recognized public post when permission, credit and runtime checks pass. Keep the validated public oEmbed reader available. A separate policy choice authorizes reading an Article that the parent author directly links or quotes, as a document with its own identity, evidence, summary note and ledger row.
+
+## Problem
 
 The recorded need is the read-only trial `2026-12-06-x-api-bookmark-validation`. Post Lookup returned all four parent bodies. The public embed gave one whole body and three prefixes. One base API text also ended early without an ellipsis. For the same post, the two documented long-text field spellings returned identical author text. A directly quoted status carried a separate Article with 43,292 characters of plain text and 14 identifiable images. These are acquisition results. Bookmark completion additionally requires independent reading, checking and saving.
 
@@ -70,6 +72,8 @@ Use invented IDs, synthetic JSON/HTML, local images, temporary notes and a simul
 | Disable both new options and repeat existing oEmbed, link continuation, replacement and marker recovery trials | Both adapters and direct shared-procedure entry preserve previous outcomes. An implementation-only test performs zero live X, bookmark-provider or billing operations. |
 
 ## Implementation verification
+
+The new transport has a real offline test command. Following [the repository review policy](2026-12-06-deep-review-config.md), replace `checks.test = false` with `python3 -B -m unittest discover -s tests -v` for future deep-review runs. This PR's review still reads the base's configuration; run the tests independently on the candidate.
 
 **Executed offline.** `python3 -B -m unittest discover -s tests -v` passed 19 tests. The tests run the actual Python reader with injected I/O, including its CLI through the repository and shared-skills symlink. They cover both long-text spellings, alias/ID conflicts, errors in successful responses, missing/extra media, read-through to the final paragraph of a long Article, changed quote membership, restricted/error responses, fixed routes, redirect refusal, a single pinned public DNS result, private scratch permissions and canaries in the credential and Article fields. The classifier's result contained only disposition, IDs and resource counts. Offline fixtures checked that only the verified UID-owned UNIX bus locator reached the keyring process, including with a conflicting inherited D-Bus address. Missing, unsafe and wrong-owner paths refused lookup. Two Article references present only in URL entity text appeared in the content projection; classifier, parent and reference-only projections discarded them. Malformed URL evidence failed closed, opaque access-grant material stayed out of the added fields and all recorded requests stayed on the carrier lookup. TLS and Secret Service calls used test doubles. Neither a real credential nor a live transport participated.
 
