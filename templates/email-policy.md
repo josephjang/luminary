@@ -68,10 +68,13 @@ updated: YYYY-MM-DD
 ## Sender classes
 
 <!-- The first matching row wins. The last row, other, must stay.
-     default class: a floor. The agent judges every thread's class from its content and may raise it, never lower it.
-     auto or ask: with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
+     default class: the ordinary floor, resolved by Sort item 5 of skills/email/SKILL.md, including its eligible source-notification exception.
+     auto or ask: outside the eligible source-notification exception, with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
        act and know threads never leave the inbox without your answer, and unsure threads are always asked; act and know rows write ask.
-     trash: allowed or forbidden. Only drop threads of an allowed row are trashed; everything else is archived.
+     trash: allowed or forbidden. Without an explicit mailbox answer or authorized disposal under the eligible source-notification exception,
+       only drop threads of an allowed row are trashed; other threads selected to leave the inbox are archived.
+     Source notifications may override these sender defaults only under Sort item 5 and that section's eligibility and resolution rules.
+       Suspicious content is excluded; source eligibility does not grant lookup access or authority to change the source.
      other: has no default class; the agent's content judgment is the class. Each unmatched thread handled without a question is listed in the report.
        Its default class column must read (judged) for its auto and trash to take effect; (unsure), from earlier templates, asks about every unmatched thread.
        Trash allowed here means the agent's judgment, not a sender you listed, chooses trash for mail from senders no row above names.
