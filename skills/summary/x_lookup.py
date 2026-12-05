@@ -15,7 +15,7 @@ import stat
 import subprocess
 import sys
 from decimal import Decimal
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 HOST = "api.x.com"
 ID = re.compile(r"[0-9]{1,20}")
@@ -181,6 +181,27 @@ def url_entities(part):
             for entity in objects(part.get("entities", {}), "urls")]
 
 
+def article_references(article):
+    # Article URL entities store the literal reference in "text". They can
+    # exist outside plain_text. They are evidence only, never request targets.
+    result = []
+    withheld = 0
+    for entity in objects(article.get("entities", {}), "urls"):
+        url = text_field(entity, "text")
+        require(url.isprintable() and not any(c.isspace() for c in url) and "\\" not in url)
+        parts = urlsplit(url)
+        require(parts.scheme in ("http", "https") and parts.hostname)
+        require(parts.username is None and parts.password is None)
+        require(parts.port in (None, 443 if parts.scheme == "https" else 80))
+        # These opaque components may carry access grants. Keep the omission
+        # explicit instead of reporting a different URL as the literal target.
+        if parts.query or parts.fragment:
+            withheld += 1
+        else:
+            result.append(url)
+    return {"internal_urls": result, "withheld_internal_urls": withheld}
+
+
 def article_id(data):
     article = data["article"]
     require(isinstance(article, dict) and article)
@@ -314,6 +335,7 @@ def project(args, payload):
             author(result, data, includes, True)
             result.update(title=text_field(article, "title"),
                           plain_text=text_field(article, "plain_text"))
+            result.update(article_references(article))
             if "preview_text" in article:
                 result["preview_text"] = text_field(article, "preview_text")
             attach_media(result, includes, ([cover] if cover else []) + inline)

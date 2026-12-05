@@ -133,6 +133,44 @@ class Reader(unittest.TestCase):
         del payload["data"]["article"]["plain_text"]
         self.assertIsInstance(self.run_case(["article", "41", "93"], payload), str)
 
+    def test_article_internal_urls_stay_in_content_mode(self):
+        data = carrier()
+        urls = ["https://docs.example.test/first", "https://example.test/second"]
+        data["article"]["entities"] = {
+            "urls": [{"text": url, "other": "PRIVATE_METADATA"} for url in urls],
+            "code": ["PRIVATE_CODE_ENTITY"]}
+        data["article"]["entities"]["urls"].append(
+            {"text": "https://example.test/download?grant=PRIVATE_ACCESS_GRANT"})
+        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
+        for args in (["classify", "41"], ["article-refs", "41", "93"],
+                     ["parent-refs", "41", "articles"]):
+            projection = self.run_case(args, payload)
+            self.assertNotIn("internal_urls", projection)
+            for url in urls:
+                self.assertNotIn(url, json.dumps(projection))
+            self.assertNotIn("PRIVATE", json.dumps(projection))
+        content = self.run_case(["article", "41", "93"], payload)
+        self.assertEqual(content["internal_urls"], urls)
+        self.assertEqual(content["withheld_internal_urls"], 1)
+        for canary in ("PRIVATE_METADATA", "PRIVATE_CODE_ENTITY", "PRIVATE_ACCESS_GRANT"):
+            self.assertNotIn(canary, json.dumps(content))
+        self.assertEqual(len(self.calls), 4)
+        self.assertTrue(all(path.startswith("/2/tweets/41?") for path in self.calls))
+
+    def test_malformed_article_internal_urls_do_not_reach_output(self):
+        data = carrier()
+        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
+        for entities in (None, {"urls": {}}, {"urls": [None]}, {"urls": [{}]},
+                         {"urls": [{"text": "relative/path"}]},
+                         {"urls": [{"text": "file:///tmp/private"}]},
+                         {"urls": [{"text": "https://user:PRIVATE@example.test/"}]},
+                         {"urls": [{"text": "https://example.test/\nPRIVATE"}]}):
+            with self.subTest(entities=entities):
+                data["article"]["entities"] = entities
+                self.assertIsInstance(self.run_case(["article", "41", "93"], payload), str)
+        del data["article"]["entities"]
+        self.assertEqual(self.run_case(["article", "41", "93"], payload)["internal_urls"], [])
+
     def test_parent_projection_and_partial_enrichment(self):
         data = carrier()
         data.update(attachments={"media_keys": ["3_1", "13_2"]}, referenced_tweets=[
