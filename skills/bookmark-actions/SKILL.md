@@ -144,9 +144,9 @@ A trial run (see Trials) may be told to stop after a named step. It stops there,
 In a manual run, report in the chat in the configured language. In an unattended run, the run record is the report; the trigger shows it to the user the way the policy's Unattended section names. Report:
 
 - the counts: items scanned, eligible per group, selected per group, the age of the oldest item selected in each group, outcomes, eligible left per group, unresolved items, whether the scan was complete, and whether Act stopped because the provider stopped answering, with the items left `in progress`;
-- one line per completed summary: the source's title, the note as a link, and the summary skill's check line, with what was partial, a transcript or a retelling;
-- one line per review: the address and the reason;
-- one line per deferred or failed item: the address, the reason, for a `held: not in scope` item the summary note that still carries its return reference when there is one, and for a deferred item the answers it can take (`retry`, `leave`, or an instruction that names one of the two actions, and `replace` where Result offers it), and for a `held: partial` or `held: unchecked` item whose earlier summary was found, whether this run's reading was whole and checked;
+- one line per completed summary: the source's title, the note as a link, and the summary skill's line for the source as its "Called by another skill" defines it, with the check line, what was partial, a transcript or a retelling, and its notices: text aimed at an assistant, an earlier summary found and kept, and a file name that was taken;
+- one line per review: the address, the reason, and that the source holds text aimed at an assistant, when Judge found such text;
+- one line per deferred or failed item: the address, the reason, for a `held: not in scope` item the summary note that still carries its return reference when there is one, and for a deferred item the answers it can take (`retry`, `leave`, or an instruction that names one of the two actions, and `replace` where Result offers it), and for a `held: partial` or `held: unchecked` item whose earlier summary was found, whether this run's reading was whole and checked, and for an item the summary skill ran on, its notices as for a completed summary;
 - every conflict, with what disagreed;
 - every bookmark whose note held a line that begins with the line prefix but is not the agent's, which Mark left as it is;
 - once, how the provider stored the tags or the note otherwise than Mark sent them, when it did (Verify).
