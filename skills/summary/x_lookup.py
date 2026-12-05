@@ -189,10 +189,18 @@ def article_references(article):
     for entity in objects(article.get("entities", {}), "urls"):
         url = text_field(entity, "text")
         require(url.isprintable() and not any(c.isspace() for c in url) and "\\" not in url)
+        require(not re.search(r"%(?![0-9A-Fa-f]{2})", url))
         parts = urlsplit(url)
         require(parts.scheme in ("http", "https") and parts.hostname)
         require(parts.username is None and parts.password is None)
         require(parts.port in (None, 443 if parts.scheme == "https" else 80))
+        host = parts.hostname.encode("idna").decode("ascii").removesuffix(".")
+        if ":" in host or re.fullmatch(r"[0-9.]+", host):
+            ipaddress.ip_address(host)
+        else:
+            require(len(host) <= 253 and all(
+                re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+                for label in host.split(".")))
         # These opaque components may carry access grants. Keep the omission
         # explicit instead of reporting a different URL as the literal target.
         if parts.query or parts.fragment:
