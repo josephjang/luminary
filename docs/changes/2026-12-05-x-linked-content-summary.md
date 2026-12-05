@@ -34,6 +34,10 @@ The text-only embed in `2026-12-05-bookmark-marker-removal-retry` left a post he
 
 Check text-only and expanded modes in both entry points; exact X post identity, direct article links, missing/ambiguous attachments, truncation, unsafe redirect, duplicate sources, preexisting notes with and without image coverage, independent reread, and interrupted marking. Manually check ten parents sharing ten articles in both entry modes: ten full child passes, separate parent reads and coverage, and no reuse of incomplete, active, changed or exists-only evidence. An explicit replacement must still reach Save. These trials have not been executed by a static contract review. Observe the next five eligible X links or 2026-12-19, whichever comes first: completeness of direct source reading, no duplicate notes, no premature success, no unauthorized requests. The previous real post is evidence of feasibility, not proof of all cases.
 
+### Pre-merge verification
+
+Read-only retrieval was independently repeated for a previously authorized public post: the embed and public page identified the same post, their author-body digest and anchor set matched between reads, and the direct article and attached image were read separately. A final fetch with the revised reader flags returned the same article and image bytes. The actual inspected image and article supported distinct claims. A local synthetic fixture traced separate summaries, retained note identity, complete coverage before a simulated done marker and a missing-image control. This is not a live provider run or automated end-to-end skill test; the operational observation and pre-unattended trials remain outstanding.
+
 ## References
 
 - `docs/changes/2026-12-05-summary-x-oembed.md`
