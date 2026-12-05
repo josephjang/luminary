@@ -254,12 +254,8 @@ def canonical_article_id(url):
     return match[1] if match else None
 
 
-def article_id(data):
-    article = data["article"]
-    require(isinstance(article, dict) and article)
+def wrapper_article_ids(data):
     identities = set()
-    if "id" in article:
-        identities.add(post_id(article["id"]))
     # A carrier without an explicit Article ID can identify its Article by
     # its own canonical wrapper link. Ignore incidental links in prose.
     wrapper = data.get("text", "").strip()
@@ -267,6 +263,15 @@ def article_id(data):
         identity = canonical_article_id(entity["expanded_url"])
         if identity and entity["url"] == wrapper:
             identities.add(identity)
+    return identities
+
+
+def article_id(data):
+    article = data["article"]
+    require(isinstance(article, dict) and article)
+    identities = wrapper_article_ids(data)
+    if "id" in article:
+        identities.add(post_id(article["id"]))
     require(len(identities) == 1)
     return identities.pop()
 
@@ -417,11 +422,9 @@ def project(args, payload):
         else:
             # Default text establishes a usable post under this response
             # contract. Inspect it locally; classification never exposes it.
-            ordinary_text = text_field(data, "text")
+            text_field(data, "text")
             require("article_title" not in data)
-            require(not any(entity["url"] == ordinary_text.strip()
-                            and canonical_article_id(entity["expanded_url"])
-                            for entity in url_entities(data)))
+            require(not wrapper_article_ids(data))
             result.update(disposition="ordinary")
     else:
         identity = article_id(data)
