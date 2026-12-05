@@ -39,7 +39,7 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `skills/summary/SKILL.md` | The summary skill: summarizes one source in the user's own format, checks it against the source, and says separately what it means for the user; its policy template is `templates/summary-policy.md` |
 | `skills/weather/SKILL.md` | The weather skill: gets a place's forecast from its national weather service, for a question or for another skill; its policy template is `templates/weather-policy.md` |
 | `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
-| `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, and marks the outcome on the bookmark and the note; its policy template is `templates/bookmark-actions-policy.md` |
+| `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, keeps the result and the ledger in the notes, and marks only a status tag on the bookmark; its policy template is `templates/bookmark-actions-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `.agents/skills` | A link to `skills/`, for runtimes that look for skills there, such as Codex and the Antigravity CLI |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
