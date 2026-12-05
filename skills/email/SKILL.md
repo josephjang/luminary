@@ -104,10 +104,10 @@ When the session has no way to ask (a scheduled session, a runtime without a que
 
 ## 4. Act
 
-For each thread whose action is `archive` or `trash`, or whose answer was `archive` or `trash`:
+Select each thread whose action is `archive` or `trash`, or whose answer was `archive` or `trash`. Also select an eligible source notification whose source decision is resolved, whose required execution has succeeded or was deemed unnecessary, and whose disposal is authorized by the policy, even when its action remains `ask` and its actual source answer is not a mailbox action. For each selected thread:
 
 1. Apply the marker label. Always first, so that everything the agent touched can be found with one search and undone.
-2. Archive, or trash. Trash only when the row allows it and the class is `drop`, when the user answered `trash`, or under the authorized source-notification exception above. Everything else that leaves the inbox is archived.
+2. Archive, or trash. Trash only when the row allows it and the class is `drop`, when the user answered `trash`, or under the authorized source-notification exception above. Trash a source notification selected by that exception. Write the `disposed:` source-row variant only after trash succeeds; a failure follows the error rule below. Everything else that leaves the inbox is archived.
 
 A thread that stays in the inbox (`none`, `keep`, `later`, `pending`) gets the marker label too once it has been reported or asked about, so that it is not reported again without a newer message, and nothing else is done to it.
 
