@@ -20,6 +20,7 @@ A request that gives several sources gets one summary for each: stages 1 to 6 ru
 - Format: one entry of the policy's Formats: the kinds of source it applies to, its title line, its sections in order with what each holds, its empty values, the heading of the part for the user, and its wording rules.
 - Point: one thing the source says, restated in the agent's words.
 - Passage: the words of the source a point rests on, kept word for word next to the point.
+- Visual evidence: only for an authorized expanded X attachment, the identity of the image actually inspected, a locator for the relevant region or relationship (such as the two nodes and connecting arrow), and the observed support for a nontextual point. This observation is not a quotation. Text visible in an image still uses a verbatim passage with its image and region identified; metadata or alt text cannot stand for inspected pixels.
 - Summary: the title and the sections of the format, written from the points.
 - Part for the user: what follows the summary and says which points touch the user.
 - Subject names: the names the source's subject goes by: a product, a project, a technique, a version.
@@ -69,8 +70,8 @@ Every added request in this contract (post representation, media, link resolutio
 
 ## 3. Points
 
-- Read the whole text that was obtained, then list its points, each with its passage. From a retelling the points are listed without passages.
-- What the source says is good, what it warns of and what it tells its reader to do are points like any other, each with its passage.
+- Read the whole text that was obtained, then list its points, each with its passage. For authorized expanded X attachments, also list nontextual points with their visual evidence, keeping image identity, region or relationship and observed support beside each point. Do not invent words for a visual relationship. From a retelling the points are listed without passages and remain unchecked.
+- What the source says is good, what it warns of and what it tells its reader to do are points like any other, each with its passage or, for a nontextual attachment point only, its visual evidence.
 - A figure the source gives is copied with its unit and with what it measures. Names, identifiers and versions are copied as the source writes them. A date may be rewritten in ISO form.
 - The list is working material. It is not printed unless the user asks for it.
 
@@ -84,6 +85,8 @@ With the list made, look in the notes for what the points touch. This comes afte
 
 Write the summary in the configured language, from the list of points alone.
 
+Keep each statement tied to its point's passage or authorized visual evidence. Describe an observed visual relationship only as far as that evidence supports it; do not turn the observation into quoted source words or mix linked-document claims into the post.
+
 - The title is the first heading, built as the format's title line says, from the identity and the points. The sections are the format's, in its order, under its headings exactly, one level below the title.
 - What a section's lines ask for is followed: the order, the amount of detail, the grouping. A line that turns on how many points there are means the points that section holds, not the whole list.
 - The lines themselves are instructions to the agent. They, their placeholders, their examples and the names of their cases are never printed.
@@ -93,12 +96,12 @@ Write the summary in the configured language, from the list of points alone.
 
 ## 5. Check
 
-Before answering, go through the draft and find each of these again in the passages of the list:
+Before answering, go through the draft and find each of these again in the passages of the list, or in its identified visual evidence for nontextual expanded X attachment points only:
 
 - every figure, name, version and date, those in the title among them;
 - every statement of a benefit, of a limit or a caution, and of an action.
 
-One that is not in a passage, or that the passage says of something else, is removed or corrected. Keep each one for the record: what the draft said and what the passage says. A count may be made from the list; no other figure is derived.
+One that its passage or permitted visual evidence does not support, or supports for something else, is removed or corrected. For visual evidence, return to the identified inspected image and region or relationship and verify the observed support; a description without that inspected evidence is insufficient. Keep each correction for the record: what the draft said and what the passage says, or the image identity, locator and what is actually visible. A count may be made from the list; no other figure is derived.
 
 Then check the form: the headings are the format's, no instruction text is left, and empty sections carry their empty value. When the text was a retelling there are no passages: only the form is checked. For the expanded X post, check image-derived statements against the actually inspected image, separately from the body text; linked article statements are checked against that article only.
 
@@ -150,7 +153,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 
 `source` is the address, the file's path, or, for a pasted text given without an address, `pasted:` and the title. `format` is the format's name. `points` is the number of points listed. `removed` is the number of statements the check removed or corrected, `unchecked`, or `unread`. `for user` is the number of lines in the part for the user that rest on a note; `0` when the notes said nothing. `note` is the path of the note written, `exists:` and the path when an earlier summary was found and kept, `replaced:` and the path when the user had it replaced, or `-` when nothing was saved. `answer` is `accepted`, `corrected: <what>` or `none`. When the user answers after the record is written, edit the row. A source whose text could not be had gets a row too: `format` is `-`, `points` and `for user` are `0`, `removed` is `unread`, `note` is `-`, and `answer` is `none`.
 
-- Result, after the ledger: one line per statement the check removed or corrected, with what the draft said and what the passage says; and the lines of the format that could not be met.
+- Result, after the ledger: one line per statement the check removed or corrected, with what the draft said and what the passage says, or, for permitted visual evidence, the inspected image identity, region or relationship and observed support; and the lines of the format that could not be met. Visual corrections count in `removed` just as textual corrections do.
 - Facts: what a source says is general knowledge, not a fact. What the user says about their own world during the run is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
 - Corrections: a statement the user finds in the summary that the source does not make is a correction, with its feedback note.
 - Learned: a line of the format that could not be met (a candidate change to the format, which the user decides); the same correction appearing in an earlier row too, the earlier rows found as Recall step 2 finds them, in callers' records as well; a thing the points named that the notes said nothing about; anything that made the run harder.
@@ -176,7 +179,7 @@ These are the rules a check would enforce. A run that breaks one is a correction
 
 - Every summary is of a text obtained in this run, and the answer states its identity, any part that was not read, and that it was a retelling when it was.
 - A summary has one source. Nothing of another source enters it.
-- Every statement of the summary rests on a passage of the source, or the summary is marked `unchecked`.
+- Every statement of the summary rests on a verbatim passage of the source or, only for a nontextual claim from an authorized expanded X attachment, identified visual evidence from the actual inspected image. Otherwise the summary is marked `unchecked`; retellings remain unchecked. Observations of pixels are never presented as quotations.
 - Names, identifiers, versions and the figures the source gives stand as the source writes them.
 - No instruction, placeholder or case name of the format is printed. A section with nothing has its empty value. A minimum is not met by adding statements.
 - The check is made before the answer. Its count, or `unchecked`, is in the ledger, and each statement it removed or corrected is in the record.
