@@ -144,6 +144,45 @@ class Validation(unittest.TestCase):
             self.assertIsInstance(self.parent("parent", "Base", body), str)
         self.assertIsInstance(self.parent("parent", "Base", "Body", [{}]), str)
 
+    def references(self, **fields):
+        return self.project("parent-refs", {
+            "id": "41", "author_id": "12", "text": "Body", **fields})
+
+    def test_references_accept_reordered_and_duplicate_relations(self):
+        refs = [{"type": "quoted", "id": "51"}, {"type": "replied_to", "id": "52"},
+                {"type": "retweeted", "id": "53"}]
+        for alternate in (refs[::-1], refs[::-1] + [refs[0]]):
+            with self.subTest(alternate=alternate):
+                result = self.references(referenced_tweets=refs, referenced_posts=alternate)
+                self.assertIsInstance(result, dict, "equivalent typed relations were rejected")
+                self.assertEqual(result["quoted"], ["51"])
+
+    def test_references_validate_each_alias_before_comparison(self):
+        valid = [{"type": "quoted", "id": "51"}]
+        for bad in (None, {}, [None], [{}], [{"type": "unknown", "id": "51"}],
+                    [{"type": "quoted", "id": 51}], [{"type": "quoted", "id": ""}]):
+            for alias in ("referenced_tweets", "referenced_posts"):
+                with self.subTest(bad=bad, alias=alias):
+                    fields = dict(referenced_tweets=valid, referenced_posts=valid)
+                    fields[alias] = bad
+                    self.assertIsInstance(self.references(**fields), str)
+
+    def test_references_reject_nonquote_membership_conflicts(self):
+        quote = {"type": "quoted", "id": "51"}
+        reply = {"type": "replied_to", "id": "52"}
+        for alternate in ([quote], [quote, {"type": "replied_to", "id": "53"}],
+                          [quote, {"type": "retweeted", "id": "52"}]):
+            with self.subTest(alternate=alternate):
+                self.assertIsInstance(self.references(referenced_tweets=[quote, reply],
+                                                      referenced_posts=alternate), str)
+
+    def test_references_accept_single_alias_and_empty_sets(self):
+        for alias in ("referenced_tweets", "referenced_posts"):
+            self.assertEqual(self.references(**{alias: []})["quoted"], [])
+            self.assertEqual(self.references(**{alias: [{"type": "quoted", "id": "51"}]})
+                             ["quoted"], ["51"])
+        self.assertEqual(self.references(referenced_tweets=[], referenced_posts=[])["quoted"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

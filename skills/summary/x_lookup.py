@@ -300,6 +300,15 @@ def reconcile_bodies(base, body, base_urls, urls):
                 and long_evidence[:len(base_evidence)] == base_evidence)
 
 
+def typed_references(data, key):
+    relations = set()
+    for reference in objects(data, key):
+        kind = text_field(reference, "type")
+        require(kind in ("quoted", "retweeted", "replied_to"))
+        relations.add((kind, post_id(reference["id"])))
+    return relations
+
+
 def parent(mode, data, includes):
     result = {}
     author(result, data, includes, mode == "parent-media")
@@ -317,18 +326,12 @@ def parent(mode, data, includes):
                   if long_forms else "uncompared",
                   partial_reasons=[] if consistent else ["base-long-text-conflict"])
     if mode != "parent":
-        quotes = set()
-        references = objects(data, "referenced_tweets")
+        references = typed_references(data, "referenced_tweets")
         if "referenced_posts" in data:
-            alternate = objects(data, "referenced_posts")
+            alternate = typed_references(data, "referenced_posts")
             require("referenced_tweets" not in data or references == alternate)
             references = alternate
-        for reference in references:
-            require(reference["type"] in ("quoted", "retweeted", "replied_to"))
-            target = post_id(reference["id"])
-            if reference["type"] == "quoted":
-                quotes.add(target)
-        result["quoted"] = sorted(quotes)
+        result["quoted"] = sorted(target for kind, target in references if kind == "quoted")
         attachments = data.get("attachments", {})
         raw_keys = attachments.get("media_keys", [])
         require(isinstance(raw_keys, list))
