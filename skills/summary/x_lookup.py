@@ -190,6 +190,7 @@ def attach_media(result, includes, keys):
         if row["type"] == "photo":
             row["url"] = text_field(entry, "url")
         rows[key] = row
+    require(rows.keys() <= set(keys))
     result["media"] = [rows[k] for k in dict.fromkeys(keys) if k in rows]
     result["missing_media"] = sorted(set(keys) - rows.keys())
 
@@ -243,10 +244,12 @@ def parent(mode, data, includes):
 
 
 def project(args, payload):
-    if payload.get("errors"):
+    require(isinstance(payload, dict))
+    if payload.get("errors", []) != []:
         # Even a 200 can include a withheld, deleted or protected resource.
         raise Refused("restricted-or-unresolved")
     data = payload["data"]
+    require(isinstance(data, dict))
     mode = args[0]
     if mode == "credits":
         balance = Decimal(str(data["total_balance"]))
