@@ -27,7 +27,7 @@ class Validation(unittest.TestCase):
             self.enterContext(patch.object(owner, name, side_effect=AssertionError("live I/O")))
 
     def project(self, mode, data):
-        args = [mode, "41"] + (["93"] if mode == "article" else [])
+        args = [mode, "41"] + (["93"] if mode in ("article", "article-refs") else [])
         payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
         outcome = x.run(args, lambda: "SyntheticBearerOnly",
                         lambda path, token: (200, json.dumps(payload).encode()))
@@ -336,6 +336,25 @@ class Validation(unittest.TestCase):
         self.assertEqual(self.project("classify", data), "incomplete")
         del data["article"]
         self.assertEqual(self.project("classify", data)["disposition"], "ordinary")
+
+    def test_wrapper_target_ambiguity_and_expanded_literal(self):
+        canonical = "https://x.com/i/article/93"
+        alias = "https://t.co/a"
+        for body in (alias, canonical):
+            for other in ("https://example.test/ref", "https://x.com/i/article/94"):
+                with self.subTest(body=body, other=other):
+                    data = {"id": "41", "author_id": "12", "text": body,
+                            "article": {"title": "Title", "plain_text": "Body"},
+                            "entities": {"urls": [{"url": alias, "expanded_url": canonical},
+                                                  {"url": alias, "expanded_url": other}]}}
+                    for mode in ("classify", "article-refs", "article"):
+                        self.assertEqual(self.project(mode, data), "incomplete")
+                    del data["entities"]["urls"][1]
+                    self.assertEqual(self.project("classify", data)["article_id"], "93")
+                    self.assertEqual(self.project("article-refs", data)["article_id"], "93")
+                    self.assertEqual(self.project("article", data)["article_id"], "93")
+                    del data["article"]
+                    self.assertEqual(self.project("classify", data), "incomplete")
 
     def test_article_wrapper_preserves_exact_destination_restrictions(self):
         for url in ("http://x.com/i/article/93", "https://x.com:80/i/article/93",

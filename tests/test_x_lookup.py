@@ -279,8 +279,7 @@ class Reader(unittest.TestCase):
 
     def test_long_body_conflict_requires_validated_identity_and_bodies(self):
         for change in ({"id": "42"}, {"author_id": "invalid"}, {"withheld": {}},
-                       {"note_post": {"text": ""}}, {"note_post": {"text": 42}},
-                       {"note_post": {"text": "other", "entities": {"urls": [{}]}}}):
+                       {"note_post": {"text": ""}}, {"note_post": {"text": 42}}):
             with self.subTest(change=change):
                 data = {"id": "41", "author_id": "12", "text": "Base",
                         "note_tweet": {"text": "one"}, "note_post": {"text": "two"}, **change}
@@ -288,6 +287,24 @@ class Reader(unittest.TestCase):
                 self.assertIsInstance(outcome, str)
                 self.assertNotEqual(outcome, "long-body-conflict")
                 self.assertFalse(Path("diagnostic.json").exists())
+
+    def test_long_body_conflict_precedes_malformed_url_metadata(self):
+        for field in ("entities", "note_tweet", "note_post"):
+            with self.subTest(field=field):
+                data = {"id": "41", "author_id": "12", "text": "Base",
+                        "note_tweet": {"text": "one"}, "note_post": {"text": "one and extra"}}
+                if field == "entities":
+                    data[field] = {"urls": [{}]}
+                else:
+                    data[field]["entities"] = {"urls": [
+                        {"url": "https://t.co/a", "expanded_url": "https://example.test/a"},
+                        {"url": "https://t.co/a", "expanded_url": "https://example.test/b"}]}
+                self.assertEqual(self.run_case(["parent", "41"], {"data": data}),
+                                 "long-body-conflict")
+                diagnostic = Path("diagnostic.json")
+                d = json.loads(diagnostic.read_text())
+                self.assertEqual(d["prefix_relationship"], "note_tweet-prefix-of-note_post")
+                diagnostic.unlink()
 
     def test_long_body_conflict_diagnostic_cannot_overwrite_existing_file(self):
         diagnostic = Path("diagnostic.json")
@@ -449,11 +466,16 @@ class Reader(unittest.TestCase):
         entitlement = {"type": base + "client-forbidden", "client_id": "12",
                        "reason": "client-not-enrolled", "required_enrollment": "endpoint access"}
         self.assertEqual(self.run_case(["parent", "41"], entitlement, 403), "unavailable")
+        unsupported = {"type": base + "unsupported-authentication",
+                       "provided_auth_type": "OAuth 2.0 App-Only",
+                       "supported_auth_types": ["OAuth 2.0 User Context", "OAuth 1.0a User Context"]}
+        self.assertEqual(self.run_case(["parent", "41"], unsupported, 403), "unavailable")
 
     def test_ambiguous_403_problems_stay_restricted(self):
         base = "https://api.x.com/2/problems/"
         app = {"type": base + "client-forbidden"}
         resource = {"type": base + "not-authorized-for-resource"}
+        unsupported = {"type": base + "unsupported-authentication"}
         for problem in (resource, {"type": base + "missing-scopes"}, {"type": "client-forbidden"},
                         {"detail": "not enrolled"}, {**app, "reason": "unknown"},
                         {**app, "resource_id": "41"}, {**app, "status": 403.0},
@@ -461,7 +483,13 @@ class Reader(unittest.TestCase):
                         {"errors": [app], "data": {}}, {**app, "detail": {}},
                         {"type": base + "client-forbidden?other"}, b"invalid", b"{}", b'[]',
                         b'{"type":"resource","type":"https://api.x.com/2/problems/client-forbidden"}',
-                        {**app, "detail": "x" * x.MAX_PROBLEM}):
+                        {**app, "detail": "x" * x.MAX_PROBLEM},
+                        {**app, "supported_auth_types": ["app"]},
+                        {**unsupported, "provided_auth_type": {}},
+                        {**unsupported, "supported_auth_types": "user"},
+                        {**unsupported, "supported_auth_types": []},
+                        {**unsupported, "supported_auth_types": [13]},
+                        {**unsupported, "provided_auth_type": "app", "supported_auth_types": ["app"]}):
             with self.subTest(payload_kind=type(problem)):
                 self.assertEqual(self.run_case(["parent", "41"], problem, 403), "restricted-or-unresolved")
         self.assertFalse(Path("diagnostic.json").exists())

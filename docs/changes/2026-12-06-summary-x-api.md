@@ -94,7 +94,7 @@ Checked both adapters' use-when sentences, helper invocation, shared symlink and
 
 ### Review follow-up verification
 
-All 63 offline tests passed after the follow-up to review `ecf06b01`, including the 51 tests present after its fix pass. Python compilation and the branch whitespace check passed. The following checks used local fixtures and the actual projection, transport classification and rendering code with injected I/O.
+All 63 offline tests passed after the follow-up to review `ecf06b01`, including the 51 tests present after its fix pass. Two independent targeted re-reviews identified remaining wrapper-target ambiguity, composite long-body and malformed-entity conflict handling, and documented authentication-type response fields. The driver added regressions and corrected each: all 65 offline tests passed. Python compilation and the branch whitespace check passed. The following checks used local fixtures and the actual projection, transport classification and rendering code with injected I/O.
 
 | Review finding | Evidence |
 | --- | --- |
