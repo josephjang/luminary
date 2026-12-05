@@ -33,6 +33,7 @@ MODES = {
     "article": (ARTICLE + ",author_id,created_at", "author_id,article.cover_media,article.media_entities"),
 }
 MAX_RESPONSE = 8 * 1024 * 1024
+MAX_PROBLEM = 8192
 
 
 class Refused(Exception):
@@ -175,18 +176,61 @@ def get(path, token):
             conn.request("GET", path, headers={"Authorization": "Bearer " + token,
                                                "Accept": "application/json"})
             with conn.getresponse() as response:
+                if response.status == 403:
+                    try:
+                        return 403, read_json_body(response, MAX_PROBLEM,
+                                                   ("application/problem+json", "application/json"))
+                    except (Refused, OSError, ValueError, http.client.HTTPException):
+                        return 403, b""
                 if response.status != 200:
                     return response.status, b""
-                require(response.getheader("Content-Type", "").split(";")[0].strip().lower()
-                        == "application/json")
-                length = response.getheader("Content-Length")
-                if length is not None:
-                    require(re.fullmatch(r"[0-9]+", length) and int(length) <= MAX_RESPONSE)
-                body = response.read(MAX_RESPONSE + 1)
-                require(len(body) <= MAX_RESPONSE and (length is None or len(body) == int(length)))
-                return response.status, body
+                return 200, read_json_body(response, MAX_RESPONSE, ("application/json",))
         finally:
             conn.close()
+
+
+def read_json_body(response, limit, content_types):
+    require(response.getheader("Content-Type", "").split(";")[0].strip().lower() in content_types)
+    length = response.getheader("Content-Length")
+    if length is not None:
+        require(re.fullmatch(r"[0-9]+", length) and int(length) <= limit)
+    body = response.read(limit + 1)
+    require(len(body) <= limit and (length is None or len(body) == int(length)))
+    return body
+
+
+def forbidden_outcome(raw):
+    restricted = "restricted-or-unresolved"
+    if len(raw) > MAX_PROBLEM:
+        return restricted
+    try:
+        problem = json.loads(raw, object_pairs_hook=distinct_object)
+    except (ValueError, Refused, RecursionError):
+        return restricted
+    if isinstance(problem, dict) and set(problem) == {"errors"}:
+        errors = problem["errors"]
+        if not isinstance(errors, list) or len(errors) != 1:
+            return restricted
+        problem = errors[0]
+    if not isinstance(problem, dict):
+        return restricted
+
+    # Only singular documented app-level problems qualify. Unknown extensions
+    # (including resource IDs and nested errors) invalidate the discriminator.
+    kind = problem.get("type")
+    allowed = {"type", "status", "title", "detail"}
+    if kind == "https://api.x.com/2/problems/client-forbidden":
+        allowed.update(("client_id", "required_enrollment", "registration_url", "reason"))
+        if "reason" in problem and problem["reason"] != "client-not-enrolled":
+            return restricted
+    elif kind != "https://api.x.com/2/problems/unsupported-authentication":
+        return restricted
+    status = problem.get("status", 403)
+    if problem.keys() - allowed or type(status) is not int or status != 403:
+        return restricted
+    if any(not isinstance(value, str) for key, value in problem.items() if key != "status"):
+        return restricted
+    return "unavailable"
 
 
 def distinct_object(pairs):
@@ -505,7 +549,9 @@ def run(args, keyring=bearer, transport=get):
         with os.fdopen(fd, "wb") as output:
             token = keyring()
             status, raw = transport(path, token)
-            if status in (403, 404, 410, 451):
+            if status == 403:
+                raise Refused(forbidden_outcome(raw))
+            if status in (404, 410, 451):
                 raise Refused("restricted-or-unresolved")
             if status != 200:
                 raise Refused("unavailable" if status in (401, 402, 429) or status >= 500
