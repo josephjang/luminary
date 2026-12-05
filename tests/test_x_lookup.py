@@ -7,10 +7,12 @@ import os
 import runpy
 from pathlib import Path
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -201,10 +203,53 @@ class Reader(unittest.TestCase):
         data["text"] = SECRET
         self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
 
+    def mock_bus(self, uid=1001):
+        runtime = f"/run/user/{uid}"
+        self.enterContext(patch.object(os, "getuid", return_value=uid))
+        self.enterContext(patch.object(os, "geteuid", return_value=uid))
+        entries = {
+            "/run": SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755),
+            "/run/user": SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755),
+            runtime: SimpleNamespace(st_uid=uid, st_mode=stat.S_IFDIR | 0o700),
+            runtime + "/bus": SimpleNamespace(st_uid=uid, st_mode=stat.S_IFSOCK | 0o666),
+        }
+        real_lstat = os.lstat
+
+        def lookup(path):
+            return entries[path] if path in entries else real_lstat(path)
+
+        self.enterContext(patch.object(os, "lstat", side_effect=lookup))
+        return entries
+
+    def test_missing_or_unsafe_session_bus_refuses_keyring(self):
+        entries = self.mock_bus()
+        for path, mode, owner in (
+                ("/run/user/1001/bus", stat.S_IFREG, 1001),
+                ("/run/user/1001/bus", stat.S_IFLNK, 1001),
+                ("/run/user/1001/bus", stat.S_IFSOCK, 1002),
+                ("/run/user/1001", stat.S_IFDIR | 0o777, 1001),
+                ("/run/user/1001", stat.S_IFLNK, 1001),
+                ("/run/user/1001", stat.S_IFDIR | 0o700, 1002),
+                ("/run/user", stat.S_IFDIR | 0o777, 0)):
+            with self.subTest(path=path, mode=mode, owner=owner), patch.dict(entries, {
+                    path: SimpleNamespace(st_uid=owner, st_mode=mode)}):
+                with self.assertRaisesRegex(x.Refused, "^unavailable$"):
+                    x.bearer()
+        with patch.object(os, "lstat", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(x.Refused, "^unavailable$"):
+                x.bearer()
+        with patch.object(os, "geteuid", return_value=0):
+            with self.assertRaisesRegex(x.Refused, "^unavailable$"):
+                x.bearer()
+
     def test_no_secret_in_lookup_arguments_or_error(self):
-        with patch.object(subprocess, "run") as lookup:
+        self.mock_bus()
+        with patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": "tcp:host=wrong.test",
+                                     "TEST_TOKEN": SECRET}), patch.object(subprocess, "run") as lookup:
             lookup.return_value = subprocess.CompletedProcess([], 0, SECRET.encode() + b"\n")
             self.assertEqual(x.bearer(), SECRET)
+            self.assertEqual(lookup.call_args.kwargs["env"],
+                             {"DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1001/bus"})
             self.assertNotIn(SECRET, str(lookup.call_args))
             lookup.return_value = subprocess.CompletedProcess([], 1, SECRET.encode())
             with self.assertRaisesRegex(x.Refused, "^unavailable$"):
@@ -214,6 +259,7 @@ class Reader(unittest.TestCase):
         checkout = SCRIPT.parents[2]
         entries = [SCRIPT, checkout / ".agents/skills/summary/x_lookup.py"]
         self.assertTrue(entries[0].samefile(entries[1]))
+        self.mock_bus(os.getuid())
         for entry in entries:
             argv = [str(entry), "classify", "41"]
             with patch.object(sys, "argv", argv), \

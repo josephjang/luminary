@@ -68,6 +68,28 @@ def make_request(args):
     return "/2/tweets/" + carrier + "?" + urlencode(query)
 
 
+def session_bus():
+    uid = os.getuid()
+    if os.geteuid() != uid:
+        raise Refused("unavailable")
+    runtime = f"/run/user/{uid}"
+    bus = runtime + "/bus"
+    try:
+        # A pathname stays within the user's control only if other users
+        # cannot replace any directory entry along the way.
+        for path, owner in (("/run", 0), ("/run/user", 0), (runtime, uid)):
+            entry = os.lstat(path)
+            if (not stat.S_ISDIR(entry.st_mode) or entry.st_uid != owner
+                    or entry.st_mode & 0o022):
+                raise Refused("unavailable")
+        endpoint = os.lstat(bus)
+    except OSError:
+        raise Refused("unavailable") from None
+    if not stat.S_ISSOCK(endpoint.st_mode) or endpoint.st_uid != uid:
+        raise Refused("unavailable")
+    return "unix:path=" + bus
+
+
 def bearer():
     if sys.platform != "linux":
         raise Refused("unavailable")
@@ -75,7 +97,7 @@ def bearer():
         ["/usr/bin/secret-tool", "lookup", "service", "luminary-x-api",
          "credential", "bearer-token"],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        timeout=10, check=False)
+        env={"DBUS_SESSION_BUS_ADDRESS": session_bus()}, timeout=10, check=False)
     value = result.stdout.removesuffix(b"\n")
     if result.returncode or not re.fullmatch(rb"[A-Za-z0-9._~+/%=-]{1,4096}", value):
         raise Refused("unavailable")
