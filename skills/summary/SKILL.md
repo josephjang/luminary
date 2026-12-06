@@ -177,7 +177,9 @@ When the policy's Save names a folder:
 
 When Save says `none`, nothing is written outside the run record.
 
-When a bookmark caller reserved an opt-in move and requests a digest, for each new whole checked save or authorized checked replacement (including a required child) verify the persisted bytes match the checked note as written. Immediately record their SHA-256 alongside this completed summary saving row, bound to its record, row, source and note path, before returning or advancing to another source. Preserve the ledger columns. An existing-note result may reference a prior digest tied to the actual checked save; never attach a new saving digest to an exists-only row. Missing digest proof holds only the caller's disposition.
+#### Checked-save receipt
+
+A caller may optionally request a durable checked-save receipt. For each new whole checked save or authorized checked replacement covered by the request, verify the persisted bytes match the checked note as written. Save owns persisting the completed summary saving row and its receipt in the caller's run record before returning or advancing to another source. The receipt binds the SHA-256 of those persisted bytes to the record, row, source and note path; return that durable reference to the caller. Preserve the ledger columns. An existing-note result may return a reference to a prior receipt or equivalent digest tied to the actual checked save; never attach a new saving digest to an exists-only row. If matching proof is unavailable, return that fact without changing ordinary checked-note reuse or authorizing replacement. The caller decides whether its subsequent action requires that proof. Calls without a receipt request keep their existing ledger contract.
 
 #### Checked-note evidence
 
