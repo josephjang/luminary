@@ -260,3 +260,14 @@ The review found that a historical saving receipt could suppress the current inv
 | Partial parent stop or unread source | Exactly one current row with the existing partial or unread fields, even when Save never runs; no saving proof is invented. |
 | No matching format; qualifying same-run child reused without a call | No new summary row under the existing exceptions; return the exception reason, not a historical row as current. |
 | Call without a receipt request | Caller persists the required row before its next step, whether historical proof exists or not. |
+
+### Verify eligibility review
+
+Reservation alone previously matched the combined completion instruction even after a failed or partial Result. The completion-and-intent contract now requires verified intended `completed` with action `summary` and original move authority. These source-level traces apply independently to archive and Trash, not executed provider tests.
+
+| Result and marker verification | Outcome and companion |
+| --- | --- |
+| Unread source, not-done agrees | `failed / verified`; no companion and no disposition request. Ordinary retry rules remain available. |
+| Partial summary, not-done agrees | `deferred / verified`; no companion and no disposition request. Existing answer rules remain available. |
+| Whole checked summary, done agrees, original move authority | `completed / verified` and companion commit together; valid proof prepares, missing digest holds only disposition. |
+| Review, conflicting marker, or absent original move authority | No completion-and-intent commit; follow ordinary Verify outcome or conflict handling. |
