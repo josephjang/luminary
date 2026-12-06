@@ -177,6 +177,8 @@ When the policy's Save names a folder:
 
 When Save says `none`, nothing is written outside the run record.
 
+When a bookmark caller reserved an opt-in move and requests a digest, for each new whole checked save or authorized checked replacement (including a required child) verify the persisted bytes match the checked note as written. Immediately record their SHA-256 alongside this completed summary saving row, bound to its record, row, source and note path, before returning or advancing to another source. Preserve the ledger columns. An existing-note result may reference a prior digest tied to the actual checked save; never attach a new saving digest to an exists-only row. Missing digest proof holds only the caller's disposition.
+
 #### Checked-note evidence
 
 A retained note counts as whole and checked only when its first body line and a saving row in this skill's ledger prove it. The row must match the source under Recall's same-address rule, name the note's path directly or as `replaced:` plus its path, and have a numeric `removed` count. The first line says whole unless it describes a part or a retelling; a transcript alone is whole. Expanded post reuse also requires the image evidence specified above. A note without this proof is unchecked, even if this call checked new source text.
