@@ -27,6 +27,8 @@ Only the transition through Verify to `summary / completed / verified` in a newl
 
 ## One item, one intent
 
+Review amendment: one run-record initialization contract allocates the record with the existing create-only operation before the first durable observation, including pre-selection reconciliation, Scan holds and blocked runs. Select initializes only when necessary; otherwise it re-reads and edits that record to add reservations, preserving earlier observations and coalescing same-item holds. Record finalizes the same path. This removes competing creation points without changing one-record-per-run, collision handling or record-before-write guarantees.
+
 Keep the summary outcome and the disposition state in the same private run record. A move failure leaves the checked note and the verified summary outcome available. At successful Verify, determine prepared or held proof status and write the completion row, companion intent, Verify baseline and run timestamp in one durable record update before any disposition request. Until it succeeds, retain the preceding recoverable row and original Select evidence; never persist completion first. Identify the intent by original Select record path and item identity, not attempt number alone (fresh marker-removal attempts reset that number). Record the item identity, attempt and source, summary path and proof references, originating policy choice, original and intended collection, verified marker, observed item version or time when available, and intent time. Persist a baseline from Verify and, after comparing it, the final pre-dispatch item: exact marker and full tag set and deterministic digests of the preserved user fields (link, created, title, note, excerpt, highlights, important, media, cover, reminder and any other provider-exposed user fields). Canonicalize structured values consistently, distinguish missing from present, exclude only documented location-dependent/provider-generated fields (collection, order and lastUpdate), and never send those digests to the provider. Require both durable baselines for any possibly-sent history or arrival verification. Positively unsent prepared recovery requires the Verify baseline and retained-note proof, but a final baseline not yet created is not lost evidence. After reserving the recovered slot, repeat final comparisons and persist that baseline before possibly-sent evidence. A missing baseline that an earlier observation says was already persisted, a changed baseline, changed note bytes or unknown user-field semantics holds; never reconstruct pre-dispatch evidence after possible dispatch. For keep, record the choice and finish. For archive or Trash, distinguish prepared, possibly sent, verified at destination, and held. Record the possibly-sent state durably **before** sending. Update the record after reading the response and after verification, including times, observed collection, evidence of conflicts, and any decision needed. Keep private note paths and reasons in the ledger.
 
 | Choice | Raindrop request after the final read | Evidence of arrival |
@@ -162,6 +164,14 @@ The executed move fixture covered three eligible synthetic completions (one arch
 ### Recovery transition review
 
 These are source-level procedure traces, not executed client or live-provider tests.
+
+| First durable work and later stage | Record lifecycle under the revised contract |
+| --- | --- |
+| Reconciliation observation, then Select | Create once before the observation; Select re-reads and edits that path, preserving the observation and adding reservations. |
+| Scan hold, then selection of that same item | Create before the hold; coalesce it into one selected row, retaining evidence and the original answer before consumption. Unselected holds remain. |
+| Blocked preflight with permitted reconciliation, or no read authority | One record holds the block and any permitted observations; finalize it after reconciliation, or immediately without reads. No selected rows are invented. |
+| Ordinary Select is the first write; empty run reaches Record | Initialize at that first durable step only; final Record edits the same path. |
+| Record path collision or initialization failure | Create-only allocation tries the next suffix without overwriting another record; failure stops dependent work and external writes. |
 
 | Interruption | Result under the revised procedure |
 | --- | --- |
