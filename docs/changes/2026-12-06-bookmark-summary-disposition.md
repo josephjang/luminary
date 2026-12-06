@@ -271,3 +271,14 @@ Reservation alone previously matched the combined completion instruction even af
 | Partial summary, not-done agrees | `deferred / verified`; no companion and no disposition request. Existing answer rules remain available. |
 | Whole checked summary, done agrees, original move authority | `completed / verified` and companion commit together; valid proof prepares, missing digest holds only disposition. |
 | Review, conflicting marker, or absent original move authority | No completion-and-intent commit; follow ordinary Verify outcome or conflict handling. |
+
+### Redirect retry guidance review
+
+The address boundary rejects answers attached to an old source, so redirect guidance must include the intervening Scan hold. Tell the user to change the address, let the next run record `held: address changed` for the new address, then answer `retry` on that new row. These are source-level procedure traces, not executed client tests.
+
+| Step | Recorded result |
+| --- | --- |
+| Redirect failure at A; user edits to B and answers retry on the still-newest A row | Scan detects A/B mismatch; records the B address-change hold without transferring the selecting answer, proof or authority. No selection or provider write. Report explains why the answer was not acted on. |
+| User answers retry after the B hold exists | The answer belongs to B. With B unchanged and a batch slot available, Select reserves its original timestamp and evidence, consumes it once and begins fresh Judge. |
+| Batch full, or interruption after reservation | Overflow retains the B answer; interruption resumes the reserved attempt without consuming or executing the old A answer. |
+| Address changes again, or standing leave | Another mismatch holds without transferring the B retry; leave still prevents selection. |
