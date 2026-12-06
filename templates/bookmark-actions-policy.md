@@ -67,8 +67,9 @@ updated: YYYY-MM-DD
 
 ## Markers
 
-<!-- The three status tags the agent owns on a bookmark. Every other tag, the note and every other field stay
-     yours: the agent writes nothing else there. Results, reasons and the ledger stay in your notes.
+<!-- The three status tags the agent owns on a bookmark. Marker operations change only these tags.
+     Separately authorized Disposition may change the bookmark's collection location; every other tag,
+     the note and all other user data stay unchanged. Results, reasons, paths and the ledger stay in your notes.
      Each tag must be one you do not use for anything else.
      Earlier names: when you rename one of the three tags, keep its old name here, beside the marker it
        names, for example "old-done-tag (Summary done)". The agent still takes the old name as its own tag,
