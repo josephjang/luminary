@@ -35,11 +35,10 @@ updated: YYYY-MM-DD
 
 <!-- Optional. Missing Mode means keep. Choose exactly one: keep, archive or trash.
      Archive requires one existing stable collection ID, private, unshared, writable and outside intake.
-     For trash the destination is the provider's Trash. Supply accepted separate test-item trial
-     records for the exact operation, field preservation and location read-back, and evidence of
-     exclusive execution for every run on the account across machines and runtimes.
-     Record subsequent explicit approval naming provider, account, mode, destination and allowed
-     execution (manual or unattended). Unattended also needs its own authorization below. -->
+     For trash the destination is the provider's Trash. Follow the Disposition activation checklist
+     in skills/bookmark-actions/SKILL.md for production approval and pre-activation manual trials.
+     Keep its accepted trial records, exclusive execution and writer-handoff evidence, and
+     subsequent activation approval in the fields below. -->
 
 - Mode: keep
 - Destination: none
