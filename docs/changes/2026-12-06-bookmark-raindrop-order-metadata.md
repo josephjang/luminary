@@ -38,3 +38,19 @@ Exercise the following synthetic cases during implementation. Each is a specifie
 After approval and merge of the procedure, validate one newly and individually authorized eligible item under the approved same-machine exclusive execution and freshness checks. Use a source requiring no paid X read. Verify retained-note retrieval, one collection-only request and a fresh destination GET against the precommitted evidence. Activate Archive only after the trial passes and the existing scoped activation approval requirements are met. A hold leaves activation pending.
 
 By **2026-12-20**, report synthetic controls, read-only observations and authorized live trial outcomes separately. Expect one verified arrival for the fresh successful trial, zero false confirmations or repeat moves, and continued hold of the original intent. Record any failed guard or outstanding live trial explicitly.
+
+## Implementation verification
+
+Offline on 2026-12-06, a temporary fixture exercise checked typed JSON, SHA-256 digests and modeled dispatch counts against the following expected results. Each of the 48 assertions matched. Request counts below are simulated.
+
+| Cases | Expected | Observed |
+| --- | --- | --- |
+| 1 authorized boundary | Both source digests match arrival after one request | Verify and final had collection IDs 7 (all three paths), order 2, sort 4 and update time 00:01Z. Arrival had IDs 9, order 1, sort 9 and time 01:01Z on the same date. All three digests were `3454af8411b3d5ebdb2a216af8eb8558705ba0ca2ec2831ae50354c2dfffb9ca`. |
+| 20 shape failures | Source holds before dispatch, arrival holds after one request | Each stage held on boolean, null, string, object or absent sort, missing alias, alias disagreement or type change, missing canonical ID and object-valued order. |
+| 7 content edits | Hold at arrival | Title, tags, note, nested array order, added null, new collection member and nested number-to-boolean edit all held. |
+| 4 source edits | Zero requests | Changed sort with unchanged version or absent version held. Order and update-time changes with absent version also held. |
+| 4 absence controls | Stable absence passes, appearance holds | Independently observed both outcomes for sort and an alias. |
+| 5 representation controls | Four insufficient rankings hold before dispatch. Outside the exception a changed sort fails preservation. | Mixed samples, ties alone, ascending values and creation-equivalent ranking held with zero requests. Changed preserved sort held at arrival. |
+| 7 recovery controls | Unsent work proceeds through final guards. Possibly sent work only observes. Legacy comparisons use the original digest. | One simulated dispatch for positively unsent work. Matched arrival verified with zero further requests. Lost final, lost Verify and changed manifest held. Intact legacy projection passed and its recorded sort difference held. |
+
+The existing offline suite passed all 65 tests (`python -m unittest discover -s tests -q`). The earlier read-only observations remain the sole provider observations in this proposal. The separately authorized fresh-item trial and production activation remain pending.
