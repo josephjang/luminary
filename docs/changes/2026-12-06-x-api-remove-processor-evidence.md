@@ -23,6 +23,10 @@ Verify the active shared procedure, runtime adapters and policy template no long
 
 Expected effect: ordinary authorized X reading can proceed without a needless approval loop, while no out-of-scope, unbudgeted or incomplete-result success occurs. Observe the next ten eligible X attempts or 2026-12-19, whichever comes first, alongside the existing X reading observations. Record any actual restriction or unwanted disclosure separately.
 
+### Implementation verification
+
+The existing 65 offline tests passed. Twelve static assertions checked removal of the old field and prerequisite, continued approved-purpose and no-training restrictions, opt-in and budget controls, unchanged spending/recovery and Article contracts, unchanged helper and bookmark procedures, and template compatibility. The branch whitespace check passed. These are procedure and reader regression checks, not a live paid or model-service run.
+
 ## References
 
 - [Original X API and Article proposal](2026-12-06-summary-x-api.md)

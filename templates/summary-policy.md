@@ -22,15 +22,12 @@ updated: YYYY-MM-DD
 - X Articles: no
 - X API: no
 - X API expected allowance per run (USD):
-- X API processing permission evidence:
 
 <!-- X Articles requires X linked content. It allows one-hop classification of a direct
      author status link or typed quote and separate reading of a confirmed Article.
      X API requires explicit authority for estimated spend, a finite positive decimal
-     allowance and current private evidence of permitted use. Identify the approved app
-     purpose, processing destination and text/vision use, retention conditions and the
-     provenance of that permission here or by reference to a private operator record.
-     Keep credentials in the OS keyring. An omitted allowance or permission leaves paid
+     allowance, and use within the app’s approved purpose and provider terms.
+     Keep credentials in the OS keyring. An omitted opt-in or allowance leaves paid
      reads disabled. The allowance is an expected-cost threshold; actual charges can lag. -->
 
 ## Formats
