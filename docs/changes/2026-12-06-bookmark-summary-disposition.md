@@ -63,6 +63,46 @@ Before enabling a live policy, exercise the following cases with synthetic notes
 
 Observe by **2026-12-20**. Count newly verified eligible summaries by policy choice, confirmed arrivals, holds by reason, and cases where the retained summary could be retrieved by source address after intake exit. Check for false confirmations, unintended removals, duplicate writes, marker or user-field changes, and automatic processing of historical completions. The expected effect is one read-back-confirmed arrival per successful requested removal and zero of those faults. Report synthetic and authorized live observations separately, with the number of eligible cases in each. If none occurred, record that the live effect is still unmeasured.
 
+## Amendment proposed for review on 2026-12-06 — ordinary selection
+
+The bookmark ledger exceptions feedback and the partial disposition run of 2026-12-06 record the request to use status tags and saved source URLs for ordinary selection. The user chose to include ordinary selection in this change. This amendment supersedes the earlier assumption that ordinary Scan and Select stay unchanged. Independent review and final user design approval precede its implementation. The existing records remain readable in place. This requires no migration, executable, index, new note fields or policy setting.
+
+### Selection from current evidence
+
+After accounting for scoped exceptions below, use the current eligible bookmark and the configured source-address field in the notes. Count actual status tags, including earlier names, so even an old and new name for the same status together are mixed. For a note lookup use only Summary Recall's note-address search and comparison rules, including significant query parameters and recognized post identities. A title, body mention or ledger URL cannot supply a match. Ordinary selection needs no summary-ledger search.
+
+| Current signals with no known exception | Decision |
+| --- | --- |
+| Exactly one reviewed marker | Skip, including when there is no note. |
+| Exactly one done marker and a matching note address | Skip. A skip takes no slot, records no new verified result and grants no marker or disposition write. |
+| No marker, removal policy `retry`, with or without a matching note | Enter ordinary recent/backlog selection. If selected, reserve a fresh attempt 1 and start at Judge. The current source, context and rules decide review or summary. Only a summary Result can reuse the note, through its independent reading, Checked-note evidence and applicable coverage checks. Retain an unchecked note under the existing hold and explicit replacement rules. A URL hit alone never authorizes overwriting or duplicating it. |
+| No marker, removal policy `hold` or absent | A new item and a removed marker look alike. Look up this ID's latest history to distinguish fresh intake from a removal hold. Preserve the same-address removal, explicit-answer and finished stale-marker rules. |
+
+These signals cannot detect a previously successful item's address changing when no exception is known. A reviewed item still skips, and a done item skips if a note matches its **new** address. Under removal retry an unmarked, previously processed item at a changed address looks like a new item and goes to fresh Judge if selected. Process the current signals in these cases. Whenever a lookup or active attempt reveals a mismatch, apply the address-change hold and stale-marker reporting. Never transfer old proof, an answer or move authority to the new address.
+
+### Exceptions and proof
+
+1. Before ordinary selection, search the existing bookmark records by skill and provider/account scope for unfinished runs, exceptional bookmark rows and disposition companions. Use the existing structured fields: finish/update times for overlap, outcome/step/reason/result for failed, deferred, in-progress, not-marked, conflict and stale-marker cases, the dated answer column for explicit answers (including leave), and companion status and original intent reference for pending or held moves. Include completed rows with companions and IDs outside intake. Discover these independently of scanned tags. Search for candidate IDs and references without constructing a newest-row map for all historical items.
+2. For each candidate ID, resolve its **newest ordinary row across all outcomes** by the record's `bookmark_updated`, including later successes. Check the current row's answer, its original timestamp and the immutable reservation or recovery evidence. A later answer does not change row ordering. Discard superseded failures and consumed answers. Preserve an unconsumed answer across a same-address Scan hold and batch overflow. Only reservation consumes it. Keep an explicit retry as fresh judgment, a named action as the selected action, and replacement scoped to its original source, path, consent and time. Respect leave, retry timing, attempt limits, recovered ordering and the finished-conflict stale-marker remedy.
+3. Resolve companions separately by original Select path and scoped item ID through the latest substantive observation, closure and check time. All unresolved intents block ordinary work, even outside the bounded refresh subset. Use the existing read-only reconciliation, recovered-slot, closure and no-replay rules. Closure permits only a subsequent genuinely fresh eligible selection. A normal skip or historical completion cannot create an intent.
+4. During intake, a lone done marker without a matching note, mixed markers or any not-done marker also requires an ID-specific lookup. Resolve interruptions and orphan markers under Recover, check discrepancies against the actual address and marker set, and hold unresolved conflicts. No missing-note or mixed-marker observation alone authorizes a repair or move. If a lookup cannot establish a match or absence, hold the affected item. If an exception search fails or is incomplete, stop selection and writes wherever a block cannot be ruled out, scope-wide when affected IDs are unknown. Report the missing evidence. Overlap, scope, shared-item, write-freshness and record-before-write guards still apply.
+
+Read summary saving rows, checked bytes or X coverage only for an exceptional proof check, a selected Result or disposition under its existing authority. Keep both ledgers, the one-row-per-item reservation and the original disposition protocol. No historical skip enters the count of newly verified completions.
+
+### Acceptance and observation for the amendment
+
+Use synthetic records and notes for the following proposed trials. The verification results below predate this amendment.
+
+| Trial inputs | Expected observation |
+| --- | --- |
+| Reviewed with no note; done with a matching address under an earlier marker name; significant query differs or URL occurs only in prose | First two skip with zero history lookups for those IDs and zero writes. The latter done cases enter exception handling. Test tracking and recognized X aliases as positive matches. |
+| Unmarked retry with no note, checked note or unchecked note; old success at a changed address | Fresh bounded Judge in each case. Review can win even with a note. Summary reuses only proven results and holds unchecked notes. Reviewed or done at a newly changed URL follows the current-signal rules above. |
+| Removal with absent/hold policy, mixed names, not-done, reported stale marker, known address mismatch | Targeted history reproduces removal holds, valid same-address remedies, attempt limits and conflict handling. A known mismatch blocks old answers and proof. |
+| Old failure followed by success, consumed retry followed by completion, live explicit action or replacement deferred by batch, interrupted reservation, overlapping run | Only the live answer is taken once with original evidence. Later success retires the failure. Recovery resumes the reserved action, and active overlap stops the run. |
+| Completed row with pending or held intent outside intake; later ordinary row or dated closure; incomplete exceptional search | Follow the original intent across rows and respect both refresh and selection caps. Only explicit closure releases an unresolved hold. Incomplete evidence never opens a write path. |
+
+By **2026-12-20**, count ordinary skips and fresh selections, scoped exceptional candidates and per-ID history lookups by cause, plus summary-proof reads for selected or exceptional work. Check large histories of ordinary successes for zero per-success ledger lookups and zero full historical state reconstructions. Check for missed blocks, replayed answers, duplicate notes, batch overruns and writes from skipped items, expecting zero of each. Distinguish synthetic observations from authorized live runs and give the case counts. These measures can use the existing run reports and trial traces.
+
 ## Verification
 
 On 2026-12-06 the implementation was checked locally against the following fabricated inputs. The first table records executed Python fixture assertions using a temporary file and an in-memory mock. The second records manual traces of the prose procedure. Neither runs a production disposition client.
