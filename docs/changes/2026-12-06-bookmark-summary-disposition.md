@@ -71,6 +71,8 @@ The bookmark ledger exceptions feedback and the partial disposition run of 2026-
 
 After accounting for scoped exceptions below, use the current eligible bookmark and the configured source-address field in the notes. Count actual status tags, including earlier names, so even an old and new name for the same status together are mixed. For a note lookup use only Summary Recall's note-address search and comparison rules, including significant query parameters and recognized post identities. A title, body mention or ledger URL cannot supply a match. Ordinary selection needs no summary-ledger search.
 
+Review amendment: discover configured note-address fields once per run for all done-marker candidates, validate frontmatter once per candidate note, and retain transient identity-to-path matches for Scan. Distinct addresses must not trigger separate corpus searches. Apply Summary's complete identity rules, including stored X normalization and proven Article aliases; uncertain identity or incomplete discovery holds affected items. This changes search execution, not selection or Summary's ordinary single-source contract. No persistent index, saving-row reads or note-body reads are added for ordinary skips. Measure physical note-corpus passes, header validations and matched addresses separately from history lookups; zero history lookups alone does not establish low search cost.
+
 | Current signals with no known exception | Decision |
 | --- | --- |
 | Exactly one reviewed marker | Skip, including when there is no note. |
@@ -235,6 +237,17 @@ These are source-level interruption traces, not executed client tests.
 | Earlier failure and earlier answered retry each superseded by a success; a third item retains leave. All three have done and a matching field. | Three exceptional IDs, three newest-row lookups (one historical failure, two dated answers), two skips, one live exception and zero selections. |
 
 These five runs measured selection only. They performed zero summary-proof reads and modeled no mutation endpoints. The following are manual procedure traces on separate synthetic inputs. They exercise branches the counter fixture did not execute.
+
+The fixture supplied source-field matches and did not measure note-corpus searches. Under the run-local discovery amendment, the following source-level traces check the search contract; they are not executed client measurements.
+
+| Discovery input | Result under the revised contract |
+| --- | --- |
+| 1,000 distinct done addresses with matching note fields | One note-corpus discovery pass, each candidate header validated once, 1,000 transient matches; zero saving-row or body reads for skips. Selection limits do not affect this pass count. |
+| Scheme, `www.`, trailing slash, tracking query or encoded-path variant | Compare discovered fields by Summary Recall; equivalent sources still match without another corpus search. |
+| Significant document query differs; URL appears only in prose, even on a `source:` line after frontmatter | Neither supplies a match; a completed search permits the ordinary missing-note history path. |
+| Stored scheme-less recognized X host and changed handle, same valid status ID; malformed host, user information or invalid port | The validated stored post matches; malformed identities do not. Apply Source validation, not a numeric substring match. |
+| Canonical Article versus a carrier without proven identity | Apply Summary's separate Article rules; an unproved carrier supplies no match or write authority. Missing required identity proof holds. |
+| Truncated search, unreadable header or unavailable configured field | Hold affected candidates and report uncertainty; do not infer absence, skip or authorize recovery from incomplete discovery. |
 
 | Inputs and stage | Trace |
 | --- | --- |
