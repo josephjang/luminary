@@ -54,3 +54,7 @@ Offline on 2026-12-06, a temporary fixture exercise checked typed JSON, SHA-256 
 | 7 recovery controls | Unsent work proceeds through final guards. Possibly sent work only observes. Legacy comparisons use the original digest. | One simulated dispatch for positively unsent work. Matched arrival verified with zero further requests. Lost final, lost Verify and changed manifest held. Intact legacy projection passed and its recorded sort difference held. |
 
 The existing offline suite passed all 65 tests (`python -m unittest discover -s tests -q`). The earlier read-only observations remain the sole provider observations in this proposal. The separately authorized fresh-item trial and production activation remain pending.
+
+### Review verification
+
+Deep Review run `7358b072` found three issues: one minor duplication of the retained-proof invocation was fixed, and two unrelated existing duplications were left outside this change. The fix preserves the fresh arrival-time validation. Lint and the 65 existing offline tests passed before and after the fix and at all five change commits during rebase. The 48 synthetic assertions and read-only observations above are unchanged by this wording-only fix. No real mutation or activation has yet been attempted under the new projection. The review reports medium risk; Codex reports no dollar cost.
