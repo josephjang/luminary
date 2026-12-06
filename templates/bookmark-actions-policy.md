@@ -17,7 +17,7 @@ updated: YYYY-MM-DD
 <!-- Provider: the bookmark service, as the procedure's Providers section names it (for example raindrop).
      Account: the provider's id of the account the skill may run on. The connected account must be this one.
      Collections: the collections the skill may read and mark, by name or id, or "all" for every collection
-       but the trash.
+       but Trash and the configured archive destination.
      Exclude: collections, sites or tags never processed, or none.
      Oldest save: a date; items saved before it are never considered. none considers the whole collection.
      Shared collections: yes lets the agent write its status tag on a bookmark in a collection others can read.
@@ -30,6 +30,22 @@ updated: YYYY-MM-DD
 - Exclude: none
 - Oldest save: <date, or none>
 - Shared collections: no
+
+## Disposition
+
+<!-- Optional. Missing Mode means keep. Choose exactly one: keep, archive or trash.
+     Archive requires one existing stable collection ID, private, unshared, writable and outside intake.
+     For trash the destination is the provider's Trash. Supply accepted separate test-item trial
+     records for the exact operation, field preservation and location read-back, and evidence of
+     exclusive execution for every run on the account across machines and runtimes.
+     Record subsequent explicit approval naming provider, account, mode, destination and allowed
+     execution (manual or unattended). Unattended also needs its own authorization below. -->
+
+- Mode: keep
+- Destination: none
+- Accepted trials: none
+- Exclusive execution evidence: none
+- Activation approval: none
 
 ## Batch
 

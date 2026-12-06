@@ -62,3 +62,50 @@ Before enabling a live policy, exercise the following cases with synthetic notes
 | Policy revoked or destination changed mid-run, legacy row, explicitly requested fresh processing, two simultaneous recovery starts | Old authority cannot start a move. A broken policy still permits read-only reconciliation under current authority. Fresh selection and prepared recovery writes together follow existing bounds and conflict guards. Two simultaneous starts cannot both dispatch; absent proven exclusivity, neither dispatches. |
 
 Observe by **2026-12-20**. Count newly verified eligible summaries by policy choice, confirmed arrivals, holds by reason, and cases where the retained summary could be retrieved by source address after intake exit. Check for false confirmations, unintended removals, duplicate writes, marker or user-field changes, and automatic processing of historical completions. The expected effect is one read-back-confirmed arrival per successful requested removal and zero of those faults. Report synthetic and authorized live observations separately, with the number of eligible cases in each. If none occurred, record that the live effect is still unmeasured.
+
+## Verification
+
+On 2026-12-06 the implementation was checked locally against the following fabricated inputs. The first table records executed Python fixture assertions using a temporary file and an in-memory mock. The second records manual traces of the prose procedure. Neither runs a production disposition client.
+
+### Executed fixture
+
+The saved bytes, UTF-8 with LF and a final LF, were:
+
+```text
+---
+source: https://example.invalid/a
+---
+Whole text.
+Blue.
+```
+
+The saving row was `https://example.invalid/a | brief | 1 | 0 | 0 | n.md | none`. Its linked SHA-256 was `ac9bbbc5b6848760484768408467a41540fb0c4525e352fb24b4edf668e46d74`. For each independent request trace the starting mock item had the row's link, numeric ID as below, collection 7, tags `["blue","done"]`, note `mine` and title `A`. The mock returned full copies on GET. The fixture started after marker verification and compared the entire returned object to the starting object with only its collection changed.
+
+| Fixture and expected effect | Observed request sequence | Observed response and ledger |
+| --- | --- | --- |
+| 41, archive to 19, one arrival | GET /raindrop/41 → PUT /raindrop/41 with `{"collection":{"$id":19}}` → GET /raindrop/41 | Count 1, location 19. Completed/verified → prepared → possibly sent → verified location. |
+| 42, same address, Trash, independent arrival | GET /raindrop/42 → DELETE /raindrops/7?nested=false with `{"ids":[42]}` → GET /raindrop/42 | Count 1, location -99. Same transitions on the separate item. |
+| 43, external move into Trash between GET and DELETE, expect source-filter miss | GET /raindrop/43 → DELETE /raindrops/7?nested=false with `{"ids":[43]}` → GET /raindrop/43 | Count 0, item intact at -99. Same transitions confirm location only. |
+| Retrieve the shared note after exit, then edit below unchanged first line and address | Looked up the temporary note and checked the source field. Replaced `Blue.` with `Gold.` and compared SHA-256. No provider call. | One retained note found. Edited digest `0e26ff78ba3d61b37a7535aeb063d44c281a70e9ff79912aac019751200697fa` differed from the saving receipt. |
+
+### Manual procedure traces
+
+Each row starts from an independent copy of the fixture unless specified. In these traces a read by ID means a fresh same-account GET. “Hold” retains the summary outcome and records the failing evidence and last observed location in the companion entry. Request sequences below count disposition calls separately from the ordinary marker update.
+
+| Input and expected decision | Observed request and ledger sequence when following the procedure |
+| --- | --- |
+| Mode missing or keep; completed row predating selection evidence; verified review; partial summary | Fresh verified keep records choice, zero extra calls in both modes. Historical completion alone takes no slot and creates no intent. Review and partial retain their ordinary outcomes, no disposition. |
+| Result points at a different address; first line declares a part; only an exists row; saved row lacks digest | Each fails its corresponding retained-note check before dispatch. Verified row stays completed, companion held with address, whole-read, saving-row or digest reason respectively. Zero mutation calls. |
+| Parent or reused child edited below first line; child row has only an alias for an Article; required quote coverage unknown, required image unread or child pending | Follow named saving rows and compare bytes. Changed digest or incomplete coverage stops departure, no source reads or writes for disposition. If already incomplete at Verify, no intent originates. |
+| Source now shared despite shared marking permission, excluded by tag, or already in Trash | Final GET names shared source, excluded tag or -99. Keep verified result and hold the move. No mutation. |
+| Destination public, ambiguous, explicitly in intake or malformed mode | Preflight stops Scan, selection and writes. For an existing possibly sent ID with read authority, GET by ID only, record observation and hold. Without read authority, report last evidence and make no item call. |
+| Collections all, source collections -1 and 7, archive 19, Trash -99 | Enumerate collection metadata, page -1 and 7 only. No item pages for 0, 19 or -99, no counts or selection from either destination. |
+| Crash after prepared, before possibly sent; two prepared recent items competing for one recent slot, one eligible backlog item | Read both by ID. Oldest prepared takes recent slot, repeat final guards, persist possibly sent, send once and read back. Other stays prepared. Fresh backlog gets the remaining slot; total two. |
+| Crash just after possibly sent before any reply; timeout/429 at source; lost reply at intended destination | Read by ID only. Source → held (possible dispatch). Destination with intact baselines → verified location, attribution unknown. No marker or disposition replay. |
+| After lost reply GET returns 403, 404, collection 23, or destination with missing marker, added user tag or changed note | Read by ID only, including outside intake. Each becomes held with last known location and denied, missing, wrong collection or exact differing evidence. No compensating write. Access loss stops further provider writes. |
+| Before dispatch, wrong body `{}`, `{"ids":[]}`, `{"ids":[41,42]}`, `{"ids":["41"]}`, or wrong source 0, -99, unknown or expression | Singleton ID/body and resolved source checks refuse each request. Zero mutation calls. Valid shape with mock response count 2 stops all further disposition writes and reports anomaly. |
+| Activation revoked or destination changed to 20 with prepared or possibly sent entry | Known ID read if authorized. Cancel positively unsent intent. Possibly sent stays held with observed location and original target. Never send to 20. |
+| Latest ordinary row has retry, old pending intent refers to another Select path at attempt 1; earlier marker removed | Latest observation of the original intent blocks retry and stale-marker or removal selection. Explicitly close by dated local observation. Once back in eligible intake, fresh action answer or qualifying removal enters ordinary bounded Select under a new path. No automatic historical work. |
+| Two recovering callers, exclusivity unproved; then trial-backed serialization | Without exclusivity, neither caller dispatches. With serialized execution the first reads, reserves a slot, persists possibly sent and dispatches once. The next reads the linked terminal observation or reconciles an uncertain outcome by ID. Zero duplicate sends in the trace. |
+
+The executed move fixture covered three eligible synthetic completions (one archive, two Trash). It confirmed three locations, two matched mutations and one concurrent arrival. Manual controls are qualitative procedure checks. The existing offline reader suite passed 65 tests with `python -m unittest discover -s tests -q`. Live eligible cases: zero. No live trial, policy activation, migration or provider call was performed. The live effect remains unmeasured for the observation date above.
