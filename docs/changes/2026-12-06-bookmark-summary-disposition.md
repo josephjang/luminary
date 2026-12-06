@@ -91,7 +91,7 @@ The lookup reduction applies to ordinary Scan and Select only. All existing evid
 
 ### Acceptance and observation for the amendment
 
-Use synthetic records and notes for the following proposed trials. The verification results below predate this amendment.
+Use synthetic records and notes for the following proposed trials. The original disposition verification predates this amendment. The final verification section records the ordinary selection trials separately.
 
 | Trial inputs | Expected observation |
 | --- | --- |
@@ -223,3 +223,27 @@ These are source-level interruption traces, not executed client tests.
 | Prepared but Verify baseline missing, note digest differs, or previously recorded final baseline is lost | Hold for missing or changed evidence; do not rebuild lost history. |
 | Possibly sent, final baseline missing, current item at destination | Hold; destination alone cannot establish preservation. No reconstruction or replay. |
 | Prepared outside refresh allowance or recovered group slots | Remains blocked from fresh selection; no dispatch or premature final baseline requirement. |
+
+### Ordinary selection amendment verification (2026-12-06)
+
+**Executed synthetic selection mock.** A temporary Python fixture took three lists (timestamped ordinary rows, ordered companion observations, and current intake with marker set and source-field match). It searched for exceptional ordinary IDs, performed a newest-by-update lookup only on demand, and reduced observations separately by original record and item. Source-field matches were supplied inputs. Each independent run used a total cap of ten. Assertions on the resulting counters passed:
+
+| Inputs | Counted operations and decisions |
+| --- | --- |
+| 1,001 successful ordinary rows; 1,000 companion keys each went from pending to terminal (500 archive, 500 Trash); one additional pending key. Present all IDs as eligible done items with matching notes to exercise the block. | 1,000 skips, one blocked ID, one mock item read-back, zero fresh selections and zero ordinary candidate IDs or per-ID lookups. No full ordinary newest-row map. |
+| 100 new unmarked items, repeated independently with retry, hold and absent | Ten fresh selections and 90 waiting per run. Removal lookups were 0, 100 and 100 respectively; zero historical exception candidates. |
+| Earlier failure and earlier answered retry each superseded by a success; a third item retains leave. All three have done and a matching field. | Three exceptional IDs, three newest-row lookups (one historical failure, two dated answers), two skips, one live exception and zero selections. |
+
+These five runs measured selection only. They performed zero summary-proof reads and modeled no mutation endpoints. The following are manual procedure traces on separate synthetic inputs. They exercise branches the counter fixture did not execute.
+
+| Inputs and stage | Trace |
+| --- | --- |
+| Lone reviewed/no note; earlier done spelling plus tracking variant; validated X host/handle variant with the same status ID | Three skips. Changing a document query or putting the URL only in prose instead triggers two targeted missing-note lookups. A completed row with no matching note holds; a confirmed orphan goes to Recover. |
+| Exchange reviewed/done in either direction with the required current note for done; change either successful item’s address | Four current-signal skips. With a scoped exception exposing the previous address or conflicting verified marker, Scan holds. A fresh unmarked retry starts Judge at the current address. |
+| Three unmarked retry selections: no note and Judge chooses review; checked note and Judge chooses summary; unchecked note and Judge chooses summary | One review; two selected Result proof checks. One checked note reused, one unchecked note held. Zero duplicate notes. A matching note also permits fresh Judge to choose review. |
+| Exhausted verified failure within backoff: remove all not-done markers, retain one, or retain both current and earlier names | Fresh attempt 1 only for complete removal under retry. One remaining marker retains the existing limits. Mixed tags enter conflict/removal handling. Under hold or absent, verified removal holds unless released by an applicable answer or the finished reported-stale remedy. |
+| Named action and authorized replacement, each with a full batch, same-address removal hold and interruption after later reservation | Overflow preserves each answer. Each later reservation consumes it once; recovery uses its original action, target and timestamp. Leave blocks selection. An active overlap stops the run before recovery. |
+| Expanded X under keep, one named child disappears before Mark, or after Mark before Verify | Two exceptional timing cases at selected proof gates. First stops before done; second stops before completion, without repeating Mark. |
+| Held companion outside intake, later ordinary success/answer, bounded subset already full; then dated closure | Block persists through overflow and newer ordinary history. Closure preserves dispatch certainty; only fresh eligible intake may proceed. Incomplete exception search with unidentified affected IDs stops scope-wide selection and writes. |
+
+The manual traces produced no missed blocks, answer replays, duplicate notes, batch overruns or writes from skips. They do not measure production rates. The existing offline reader suite passed all 65 tests (`python -m unittest discover -s tests -q`). Live runs, provider requests and paid calls for this amendment: zero. The December 20 live observation remains open.
