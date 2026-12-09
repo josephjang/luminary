@@ -35,10 +35,32 @@ MODES = {
 MAX_RESPONSE = 8 * 1024 * 1024
 MAX_PROBLEM = 8192
 READING_CHARS = 192
+# The only names an "incomplete" outcome may carry. Each names a check in this
+# file, never anything taken from the request or response.
+CHECKS = frozenset((
+    "invocation", "scratch", "dns-answer", "http-status", "content-type", "content-length",
+    "body-length", "duplicate-key", "payload", "post-id", "credits-balance", "credential-echo",
+    "reading-line", "url-entities", "url-alias-conflict", "base-text", "body-text",
+    "long-body-urls", "attachments", "attachment-key", "references", "reference-type",
+    "reference-id", "references-conflict", "user-includes", "author-id", "created-at",
+    "author-user", "author-username", "media-includes", "media-key", "media-duplicate",
+    "media-type", "media-url", "media-unrequested", "article-object", "article-id-format",
+    "article-wrapper", "article-identity", "article-cover", "article-media-entities",
+    "article-title", "article-plain-text", "article-preview-text", "article-url-entities",
+    "classify-ordinary"))
+# Why an Article URL span was counted as unverified instead of exposed.
+REFERENCE_CHECKS = ("characters", "scheme", "host", "userinfo", "port")
 
 
 class Refused(Exception):
-    """A fixed local outcome, safe to report without the remote response."""
+    """A fixed local outcome, safe to report without the remote response.
+
+    An "incomplete" outcome also names the failed check from CHECKS.
+    """
+
+    def __init__(self, outcome, check=None):
+        super().__init__(outcome)
+        self.check = check
 
 
 class LongBodyConflict(Refused):
@@ -57,27 +79,27 @@ class LongBodyConflict(Refused):
         }
 
 
-def require(condition):
+def require(condition, check):
     if not condition:
-        raise Refused("incomplete")
+        raise Refused("incomplete", check)
 
 
-def post_id(value):
-    require(isinstance(value, str) and ID.fullmatch(value))
+def post_id(value, check):
+    require(isinstance(value, str) and ID.fullmatch(value), check)
     return value
 
 
 def make_request(args):
     if args == ["credits"]:
         return "/2/usage/credits"
-    require(args and args[0] in MODES)
+    require(args and args[0] in MODES, "invocation")
     mode = args[0]
     needs_article = mode in ("article-refs", "article")
     inspect_articles = mode in ("parent-refs", "parent-media") and args[2:] == ["articles"]
-    require(len(args) == (3 if needs_article or inspect_articles else 2))
-    carrier = post_id(args[1])
+    require(len(args) == (3 if needs_article or inspect_articles else 2), "invocation")
+    carrier = post_id(args[1], "invocation")
     if needs_article:
-        post_id(args[2])
+        post_id(args[2], "invocation")
     fields, expansions = MODES[mode]
     query = {"tweet.fields": fields + (",article" if inspect_articles else "")}
     if expansions:
@@ -126,14 +148,14 @@ def bearer():
 def pinned_socket():
     answers = socket.getaddrinfo(HOST, 443, type=socket.SOCK_STREAM,
                                  proto=socket.IPPROTO_TCP)
-    require(answers)
+    require(answers, "dns-answer")
     destinations = {}
     for family, kind, proto, _, address in answers:
         ip = ipaddress.ip_address(address[0])
-        require(family in (socket.AF_INET, socket.AF_INET6) and address[1] == 443)
-        require(ip.is_global and not ip.is_multicast and not ip.is_reserved)
+        require(family in (socket.AF_INET, socket.AF_INET6) and address[1] == 443, "dns-answer")
+        require(ip.is_global and not ip.is_multicast and not ip.is_reserved, "dns-answer")
         if isinstance(ip, ipaddress.IPv6Address):
-            require(not ip.is_site_local and not ip.ipv4_mapped and not address[3])
+            require(not ip.is_site_local and not ip.ipv4_mapped and not address[3], "dns-answer")
         destinations.setdefault((family, address), (kind, proto))
     # Validate the entire answer set before any connection. Share one deadline
     # across distinct destinations, leaving time for each reachable alternative.
@@ -191,12 +213,13 @@ def get(path, token):
 
 
 def read_json_body(response, limit, content_types):
-    require(response.getheader("Content-Type", "").split(";")[0].strip().lower() in content_types)
+    require(response.getheader("Content-Type", "").split(";")[0].strip().lower() in content_types,
+            "content-type")
     length = response.getheader("Content-Length")
     if length is not None:
-        require(re.fullmatch(r"[0-9]+", length) and int(length) <= limit)
+        require(re.fullmatch(r"[0-9]+", length) and int(length) <= limit, "content-length")
     body = response.read(limit + 1)
-    require(len(body) <= limit and (length is None or len(body) == int(length)))
+    require(len(body) <= limit and (length is None or len(body) == int(length)), "body-length")
     return body
 
 
@@ -252,65 +275,96 @@ def forbidden_outcome(raw):
 def distinct_object(pairs):
     result = {}
     for key, value in pairs:
-        require(key not in result)
+        require(key not in result, "duplicate-key")
         result[key] = value
     return result
 
 
-def objects(mapping, key):
+def objects(mapping, key, check):
     values = mapping.get(key, [])
-    require(isinstance(values, list) and all(isinstance(v, dict) for v in values))
+    require(isinstance(values, list) and all(isinstance(v, dict) for v in values), check)
     return values
 
 
-def text_field(mapping, key):
+def text_field(mapping, key, check):
     value = mapping[key]
-    require(isinstance(value, str) and value.strip())
+    require(isinstance(value, str) and value.strip(), check)
     return value
 
 
 def url_entities(part):
-    return [{"url": text_field(entity, "url"),
-             "expanded_url": text_field(entity, "expanded_url")}
-            for entity in objects(part.get("entities", {}), "urls")]
+    return [{"url": text_field(entity, "url", "url-entities"),
+             "expanded_url": text_field(entity, "expanded_url", "url-entities")}
+            for entity in objects(part.get("entities", {}), "urls", "url-entities")]
 
 
 def url_mapping(entities):
     mapping = {}
     for entity in entities:
         alias, target = entity["url"], entity["expanded_url"]
-        require(alias not in mapping or mapping[alias] == target)
+        require(alias not in mapping or mapping[alias] == target, "url-alias-conflict")
         mapping[alias] = target
     return mapping
 
 
-def article_references(article):
-    # Article URL entities store the literal reference in "text". They can
-    # exist outside plain_text. They are evidence only, never request targets.
-    result = []
-    withheld = 0
-    for entity in objects(article.get("entities", {}), "urls"):
-        url = text_field(entity, "text")
-        require(url.isprintable() and not any(c.isspace() for c in url) and "\\" not in url)
-        require(not re.search(r"%(?![0-9A-Fa-f]{2})", url))
+def reference_problem(url):
+    """Return why url is not a checkable absolute http(s) URL, or None."""
+    if (not url.isprintable() or any(c.isspace() for c in url) or "\\" in url
+            or re.search(r"%(?![0-9A-Fa-f]{2})", url)):
+        return "characters"
+    try:
         parts = urlsplit(url)
-        require(parts.scheme in ("http", "https") and parts.hostname)
-        require(parts.username is None and parts.password is None)
-        require(parts.port in (None, 443 if parts.scheme == "https" else 80))
+    except ValueError:
+        return "host"
+    if parts.scheme not in ("http", "https"):
+        return "scheme"
+    if not parts.hostname:
+        return "host"
+    if parts.username is not None or parts.password is not None:
+        return "userinfo"
+    try:
+        if parts.port not in (None, 443 if parts.scheme == "https" else 80):
+            return "port"
+    except ValueError:
+        return "port"
+    try:
         host = parts.hostname.encode("idna").decode("ascii").removesuffix(".")
         if ":" in host or re.fullmatch(r"[0-9.]+", host):
             ipaddress.ip_address(host)
-        else:
-            require(len(host) <= 253 and all(
+        elif not (len(host) <= 253 and all(
                 re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
-                for label in host.split(".")))
+                for label in host.split("."))):
+            return "host"
+    except ValueError:
+        return "host"
+    return None
+
+
+def article_references(article):
+    # Article URL entities store the tagged text in "text", which may be a
+    # literal URL or display text without a scheme. They can exist outside
+    # plain_text. They are evidence only, never request targets.
+    result = []
+    withheld = 0
+    unverified = dict.fromkeys(REFERENCE_CHECKS, 0)
+    for entity in objects(article.get("entities", {}), "urls", "article-url-entities"):
+        url = text_field(entity, "text", "article-url-entities")
+        problem = reference_problem(url)
+        # Count a span that is not a checkable URL by a fixed reason only. Its
+        # text never reaches the output, and the Article stays readable.
+        if problem:
+            unverified[problem] += 1
+            continue
         # These opaque components may carry access grants. Keep the omission
         # explicit instead of reporting a different URL as the literal target.
+        parts = urlsplit(url)
         if parts.query or parts.fragment:
             withheld += 1
         else:
             result.append(url)
-    return {"internal_urls": result, "withheld_internal_urls": withheld}
+    return {"internal_urls": result, "withheld_internal_urls": withheld,
+            "unverified_internal_urls": sum(unverified.values()),
+            "unverified_internal_url_checks": {k: n for k, n in unverified.items() if n}}
 
 
 def public_x_path(url):
@@ -347,54 +401,54 @@ def wrapper_article_ids(data):
     targets = {entity["expanded_url"] for entity in entities if entity["url"] in aliases}
     identities = {canonical_article_id(target) for target in targets}
     if identities - {None}:
-        require(len(identities) == 1)
+        require(len(identities) == 1, "article-wrapper")
         return identities
-    require(len(targets) <= 1)
+    require(len(targets) <= 1, "article-wrapper")
     return set()
 
 
 def article_id(data):
     article = data["article"]
-    require(isinstance(article, dict) and article)
+    require(isinstance(article, dict) and article, "article-object")
     identities = wrapper_article_ids(data)
     if "id" in article:
-        identities.add(post_id(article["id"]))
-    require(len(identities) == 1)
+        identities.add(post_id(article["id"], "article-id-format"))
+    require(len(identities) == 1, "article-identity")
     return identities.pop()
 
 
-def media_key(value):
+def media_key(value, check):
     if isinstance(value, dict):
         value = value.get("media_key")
-    require(isinstance(value, str) and re.fullmatch(r"[0-9]+_[0-9]+", value))
+    require(isinstance(value, str) and re.fullmatch(r"[0-9]+_[0-9]+", value), check)
     return value
 
 
 def attach_media(result, includes, keys):
     # Keep the required keys even when their expansions are missing.
     rows = {}
-    for entry in objects(includes, "media"):
-        key = media_key(entry)
-        require(key not in rows)
-        row = {"media_key": key, "type": text_field(entry, "type")}
+    for entry in objects(includes, "media", "media-includes"):
+        key = media_key(entry, "media-key")
+        require(key not in rows, "media-duplicate")
+        row = {"media_key": key, "type": text_field(entry, "type", "media-type")}
         if row["type"] == "photo":
-            row["url"] = text_field(entry, "url")
+            row["url"] = text_field(entry, "url", "media-url")
         rows[key] = row
-    require(rows.keys() <= set(keys))
+    require(rows.keys() <= set(keys), "media-unrequested")
     result["media"] = [rows[k] for k in dict.fromkeys(keys) if k in rows]
     result["missing_media"] = sorted(set(keys) - rows.keys())
 
 
 def author(result, data, includes, expanded):
-    author_id = post_id(data["author_id"])
+    author_id = post_id(data["author_id"], "author-id")
     result["author_id"] = author_id
     if "created_at" in data:
-        result["created_at"] = text_field(data, "created_at")
+        result["created_at"] = text_field(data, "created_at", "created-at")
     if expanded:
-        users = objects(includes, "users")
-        require(len(users) == 1 and users[0].get("id") == author_id)
-        handle = text_field(users[0], "username")
-        require(re.fullmatch(r"[A-Za-z0-9_]+", handle))
+        users = objects(includes, "users", "user-includes")
+        require(len(users) == 1 and users[0].get("id") == author_id, "author-user")
+        handle = text_field(users[0], "username", "author-username")
+        require(re.fullmatch(r"[A-Za-z0-9_]+", handle), "author-username")
         result["username"] = handle
 
 
@@ -466,11 +520,11 @@ def teaser_locator(data, base, base_urls, body, long_mapping, keys, includes):
             owners = data["attachments"].get("media_source_tweet_id")
             if not isinstance(owners, list) or len(owners) != len(keys) or owners[slot] != owner:
                 return None
-        for entity in objects(data.get("entities", {}), "urls"):
+        for entity in objects(data.get("entities", {}), "urls", "url-entities"):
             if entity["url"] == alias and entity.get("media_key", keys[slot]) != keys[slot]:
                 return None
         allowed_types = ("photo",) if kind == "photo" else ("video", "animated_gif")
-        for media in objects(includes, "media"):
+        for media in objects(includes, "media", "media-includes"):
             if media.get("media_key") == keys[slot] and media.get("type") not in allowed_types:
                 return None
     return base[:suffix.start()], alias
@@ -478,10 +532,10 @@ def teaser_locator(data, base, base_urls, body, long_mapping, keys, includes):
 
 def typed_references(data, key):
     relations = set()
-    for reference in objects(data, key):
-        kind = text_field(reference, "type")
-        require(kind in ("quoted", "retweeted", "replied_to"))
-        relations.add((kind, post_id(reference["id"])))
+    for reference in objects(data, key, "references"):
+        kind = text_field(reference, "type", "reference-type")
+        require(kind in ("quoted", "retweeted", "replied_to"), "reference-type")
+        relations.add((kind, post_id(reference["id"], "reference-id")))
     return relations
 
 
@@ -490,23 +544,23 @@ def parent(mode, data, includes):
     author(result, data, includes, mode == "parent-media")
     long_forms = [data[key] for key in ("note_tweet", "note_post") if key in data]
     form = long_forms[0] if long_forms else data
-    body = text_field(form, "text")
+    body = text_field(form, "text", "body-text")
     for other in long_forms[1:]:
-        other_body = text_field(other, "text")
+        other_body = text_field(other, "text", "body-text")
         if other_body != body:
             raise LongBodyConflict(data["id"], result["author_id"], body, other_body)
-    base = text_field(data, "text")
+    base = text_field(data, "text", "base-text")
     base_urls, urls = url_entities(data), url_entities(form)
     mapping = url_mapping(urls)
     for other in long_forms[1:]:
         other_mapping = url_mapping(url_entities(other))
-        require(other_mapping == mapping)
+        require(other_mapping == mapping, "long-body-urls")
     field = "note_tweet" if "note_tweet" in data else "note_post" if long_forms else "text"
     attachments = data.get("attachments", {})
-    require(isinstance(attachments, dict))
+    require(isinstance(attachments, dict), "attachments")
     raw_keys = attachments.get("media_keys", [])
-    require(isinstance(raw_keys, list))
-    keys = [media_key(v) for v in raw_keys]
+    require(isinstance(raw_keys, list), "attachments")
+    keys = [media_key(v, "attachment-key") for v in raw_keys]
     consistent = not long_forms or reconcile_bodies(base, body, base_urls, urls)
     locator = None
     if not consistent:
@@ -530,7 +584,8 @@ def parent(mode, data, includes):
         references = typed_references(data, "referenced_tweets")
         if "referenced_posts" in data:
             alternate = typed_references(data, "referenced_posts")
-            require("referenced_tweets" not in data or references == alternate)
+            require("referenced_tweets" not in data or references == alternate,
+                    "references-conflict")
             references = alternate
         result["quoted"] = sorted(target for kind, target in references if kind == "quoted")
         if mode == "parent-media":
@@ -539,23 +594,23 @@ def parent(mode, data, includes):
 
 
 def project(args, payload):
-    require(isinstance(payload, dict))
+    require(isinstance(payload, dict), "payload")
     if payload.get("errors", []) != []:
         # Even a 200 can include a withheld, deleted or protected resource.
         raise Refused("restricted-or-unresolved")
     data = payload["data"]
-    require(isinstance(data, dict))
+    require(isinstance(data, dict), "payload")
     mode = args[0]
     if mode == "credits":
         balance = Decimal(str(data["total_balance"]))
-        require(balance.is_finite() and balance >= 0)
+        require(balance.is_finite() and balance >= 0, "credits-balance")
         return {"total_balance_usd": str(balance)}
-    require(post_id(data["id"]) == args[1])
+    require(post_id(data["id"], "post-id") == args[1], "post-id")
     if "withheld" in data:
         raise Refused("restricted-or-unresolved")
     includes = payload.get("includes", {})
-    counts = {"posts": 1, "users": len(objects(includes, "users")),
-              "media": len(objects(includes, "media"))}
+    counts = {"posts": 1, "users": len(objects(includes, "users", "user-includes")),
+              "media": len(objects(includes, "media", "media-includes"))}
     result = {"id": args[1], "resources": counts}
     if mode.startswith("parent"):
         result.update(parent(mode, data, includes))
@@ -567,26 +622,28 @@ def project(args, payload):
         else:
             # Default text establishes a usable post under this response
             # contract. Inspect it locally; classification never exposes it.
-            text_field(data, "text")
-            require("article_title" not in data)
-            require(not wrapper_article_ids(data))
+            text_field(data, "text", "base-text")
+            require("article_title" not in data, "classify-ordinary")
+            require(not wrapper_article_ids(data), "classify-ordinary")
             result.update(disposition="ordinary")
     else:
         identity = article_id(data)
-        require(identity == args[2])
+        require(identity == args[2], "article-identity")
         article = data["article"]
-        cover = media_key(article["cover_media"]) if "cover_media" in article else None
+        cover = (media_key(article["cover_media"], "article-cover")
+                 if "cover_media" in article else None)
         entities = article.get("media_entities", [])
-        require(isinstance(entities, list))
-        inline = [media_key(entry) for entry in entities]
+        require(isinstance(entities, list), "article-media-entities")
+        inline = [media_key(entry, "article-media-entities") for entry in entities]
         result.update(article_id=identity, cover=cover, inline=inline)
         if mode == "article":
             author(result, data, includes, True)
-            result.update(title=text_field(article, "title"),
-                          plain_text=text_field(article, "plain_text"))
+            result.update(title=text_field(article, "title", "article-title"),
+                          plain_text=text_field(article, "plain_text", "article-plain-text"))
             result.update(article_references(article))
             if "preview_text" in article:
-                result["preview_text"] = text_field(article, "preview_text")
+                result["preview_text"] = text_field(article, "preview_text",
+                                                    "article-preview-text")
             attach_media(result, includes, ([cover] if cover else []) + inline)
     return result
 
@@ -611,7 +668,7 @@ def write_reading_view(projection):
                     # line separators as well, keeping offsets usable in line readers.
                     line = line.replace("\x85", "\\u0085").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
                     encoded = line.encode("utf-8") + b"\n"
-                    require(len(encoded) <= 2048)
+                    require(len(encoded) <= 2048, "reading-line")
                     output.write(encoded)
             trailer = {"projection_end": True, "fields": len(projection)}
             output.write(json.dumps(trailer).encode("ascii") + b"\n")
@@ -624,7 +681,7 @@ def write_conflict(diagnostic, token):
     created = False
     try:
         encoded = json.dumps(diagnostic, ensure_ascii=True, allow_nan=False)
-        require(token not in encoded)
+        require(token not in encoded, "credential-echo")
         fd = os.open("diagnostic.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         created = True
         with os.fdopen(fd, "wb") as output:
@@ -644,7 +701,8 @@ def run(args, keyring=bearer, transport=get):
     try:
         path = make_request(args)
         directory = os.stat(".")
-        require(directory.st_uid == os.getuid() and stat.S_IMODE(directory.st_mode) == 0o700)
+        require(directory.st_uid == os.getuid() and stat.S_IMODE(directory.st_mode) == 0o700,
+                "scratch")
         fd = os.open("result.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except (OSError, Refused):
         return "invalid-invocation-or-scratch"
@@ -657,12 +715,13 @@ def run(args, keyring=bearer, transport=get):
             if status in (404, 410, 451):
                 raise Refused("restricted-or-unresolved")
             if status != 200:
-                raise Refused("unavailable" if status in (401, 402, 429) or status >= 500
-                              else "incomplete")
+                if status in (401, 402, 429) or status >= 500:
+                    raise Refused("unavailable")
+                raise Refused("incomplete", "http-status")
             payload = json.loads(raw, object_pairs_hook=distinct_object, parse_float=Decimal)
             projection = project(args, payload)
             result = json.dumps(projection, ensure_ascii=True, allow_nan=False)
-            require(token not in result)
+            require(token not in result, "credential-echo")
             output.write(result.encode("ascii"))
         write_reading_view(projection)
         return "ok"
@@ -671,6 +730,9 @@ def run(args, keyring=bearer, transport=get):
         return write_conflict(error.diagnostic, token)
     except Refused as error:
         outcome = str(error)
+        if outcome == "incomplete":
+            # Only a name from the closed list reaches the terminal.
+            outcome += ":" + (error.check if error.check in CHECKS else "unlisted")
     except (KeyError, IndexError, ValueError, ArithmeticError, AttributeError, TypeError,
             OSError, subprocess.SubprocessError, http.client.HTTPException, RecursionError):
         outcome = "unavailable-or-incomplete"

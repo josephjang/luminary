@@ -46,14 +46,24 @@ class Validation(unittest.TestCase):
                 "id": "93", "title": "Title", "plain_text": "Body",
                 "entities": {"urls": [{"text": url} for url in urls]}}})
 
-    def test_article_rejects_malformed_hosts_and_escapes(self):
-        for url in ("https://%/ref", "https://example.test/%zz",
-                    "https://example.test/%", "https://example.test/%0",
-                    "https://bad..test/ref", "https://-bad.test/ref",
-                    "https://bad_.test/ref", "https://999.999.999.999/ref",
-                    "https://example.test/ref?grant=%zz", "https://%/ref#grant"):
+    def test_article_counts_malformed_hosts_and_escapes_without_exposing_them(self):
+        for url, reason in (("https://%/ref", "characters"), ("https://example.test/%zz", "characters"),
+                            ("https://example.test/%", "characters"),
+                            ("https://example.test/%0", "characters"),
+                            ("https://bad..test/ref", "host"), ("https://-bad.test/ref", "host"),
+                            ("https://bad_.test/ref", "host"),
+                            ("https://999.999.999.999/ref", "host"),
+                            ("https://example.test/ref?grant=%zz", "characters"),
+                            ("https://%/ref#grant", "characters")):
             with self.subTest(url=url):
-                self.assertIsInstance(self.article([url]), str, "malformed reference was accepted")
+                result = self.article([url])
+                self.assertIsInstance(result, dict, "Article body was discarded for one reference")
+                self.assertEqual((result["internal_urls"], result["withheld_internal_urls"],
+                                  result["unverified_internal_urls"],
+                                  result["unverified_internal_url_checks"]),
+                                 ([], 0, 1, {reason: 1}), "malformed reference was accepted")
+                self.assertNotIn(url, json.dumps(result))
+                self.assertNotIn("grant", json.dumps(result))
 
     def test_article_preserves_valid_literals_and_withholds_grants(self):
         urls = ["https://Example.test/ref%20name", "http://example.test:80/ref",
@@ -63,6 +73,7 @@ class Validation(unittest.TestCase):
                                       "https://example.test/ref#fragment"])
         self.assertEqual(result["internal_urls"], urls)
         self.assertEqual(result["withheld_internal_urls"], 2)
+        self.assertEqual(result["unverified_internal_urls"], 0)
 
     def test_classifier_requires_nonempty_default_text(self):
         for fields in ({}, {"text": ""}, {"text": " \n"}, {"text": None},
@@ -327,13 +338,13 @@ class Validation(unittest.TestCase):
                     self.assertIsInstance(result, dict, "equivalent Article wrapper was rejected")
                     self.assertEqual(result["article_id"], "93")
                     del data["article"]
-                    self.assertEqual(self.project("classify", data), "incomplete",
+                    self.assertEqual(self.project("classify", data), "incomplete:classify-ordinary",
                                      "Article omission incorrectly settled ordinary scope")
 
     def test_incidental_article_entity_is_not_a_wrapper_for_either_consumer(self):
         data = {"id": "41", "text": "A reference: https://t.co/a", "article": {"title": "Title"},
                 "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": "https://x.com/i/article/93"}]}}
-        self.assertEqual(self.project("classify", data), "incomplete")
+        self.assertEqual(self.project("classify", data), "incomplete:article-identity")
         del data["article"]
         self.assertEqual(self.project("classify", data)["disposition"], "ordinary")
 
@@ -348,13 +359,13 @@ class Validation(unittest.TestCase):
                             "entities": {"urls": [{"url": alias, "expanded_url": canonical},
                                                   {"url": alias, "expanded_url": other}]}}
                     for mode in ("classify", "article-refs", "article"):
-                        self.assertEqual(self.project(mode, data), "incomplete")
+                        self.assertEqual(self.project(mode, data), "incomplete:article-wrapper")
                     del data["entities"]["urls"][1]
                     self.assertEqual(self.project("classify", data)["article_id"], "93")
                     self.assertEqual(self.project("article-refs", data)["article_id"], "93")
                     self.assertEqual(self.project("article", data)["article_id"], "93")
                     del data["article"]
-                    self.assertEqual(self.project("classify", data), "incomplete")
+                    self.assertEqual(self.project("classify", data), "incomplete:classify-ordinary")
 
     def test_article_wrapper_preserves_exact_destination_restrictions(self):
         for url in ("http://x.com/i/article/93", "https://x.com:80/i/article/93",
@@ -371,7 +382,7 @@ class Validation(unittest.TestCase):
                 result = self.project("classify", {
                     "id": "41", "text": "https://t.co/a", "article": {"title": "Title"},
                     "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": url}]}})
-                self.assertEqual(result, "incomplete")
+                self.assertEqual(result, "incomplete:article-identity")
 
     def test_references_accept_reordered_and_duplicate_relations(self):
         refs = [{"type": "quoted", "id": "51"}, {"type": "replied_to", "id": "52"},

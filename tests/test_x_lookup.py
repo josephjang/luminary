@@ -1,10 +1,12 @@
 """Offline tests for the fixed transport and the per-mode output boundary."""
+import ast
 import contextlib
 import hashlib
 import importlib.util
 import io
 import json
 import os
+import re
 import runpy
 from pathlib import Path
 import socket
@@ -111,7 +113,7 @@ class Reader(unittest.TestCase):
         self.assertNotIn("note_tweet", fields["tweet.fields"][0])
         self.assertNotIn("PRIVATE", json.dumps(result))
         del data["article"]
-        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:classify-ordinary")
         data["text"] = "PRIVATE_ORDINARY_POST"
         self.assertEqual(self.run_case(["classify", "41"], {"data": data})["disposition"], "ordinary")
 
@@ -120,15 +122,15 @@ class Reader(unittest.TestCase):
                     "https://x.com:8443/i/article/93", "https://x.com/i/article/%39%33"):
             data = carrier()
             data["entities"]["urls"][0]["expanded_url"] = url
-            self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+            self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:article-identity")
         data = carrier()
         data["text"] = "An unrelated link https://t.co/test"
-        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:article-identity")
         data["article"]["id"] = "94"
         self.assertEqual(self.run_case(["classify", "41"], {"data": data})["article_id"], "94")
         data["text"] = "https://t.co/test"
-        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete")
-        self.assertEqual(self.run_case(["article", "41", "94"], {"data": carrier()}), "incomplete")
+        self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:article-identity")
+        self.assertEqual(self.run_case(["article", "41", "94"], {"data": carrier()}), "incomplete:article-identity")
 
     def test_article_content_refs_and_missing_media(self):
         includes = {"users": [{"id": "12", "username": "renamed"}],
@@ -171,16 +173,63 @@ class Reader(unittest.TestCase):
     def test_malformed_article_internal_urls_do_not_reach_output(self):
         data = carrier()
         payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
+        # A malformed entity structure still invalidates the whole projection.
         for entities in (None, {"urls": {}}, {"urls": [None]}, {"urls": [{}]},
-                         {"urls": [{"text": "relative/path"}]},
-                         {"urls": [{"text": "file:///tmp/private"}]},
-                         {"urls": [{"text": "https://user:PRIVATE@example.test/"}]},
-                         {"urls": [{"text": "https://example.test/\nPRIVATE"}]}):
+                         {"urls": [{"text": ""}]}, {"urls": [{"text": 7}]}):
             with self.subTest(entities=entities):
                 data["article"]["entities"] = entities
                 self.assertIsInstance(self.run_case(["article", "41", "93"], payload), str)
+        self.assertEqual(self.run_case(["article", "41", "93"], payload),
+                         "incomplete:article-url-entities")
         del data["article"]["entities"]
-        self.assertEqual(self.run_case(["article", "41", "93"], payload)["internal_urls"], [])
+        empty = self.run_case(["article", "41", "93"], payload)
+        self.assertEqual((empty["internal_urls"], empty["unverified_internal_urls"],
+                          empty["unverified_internal_url_checks"]), ([], 0, {}))
+
+    def test_unverified_article_references_are_counted_never_exposed(self):
+        # Well-formed entities whose text is not a checkable absolute http(s)
+        # URL, such as tagged display text without a scheme, keep the Article
+        # readable and appear only as fixed reason counts.
+        spans = {"PRIVATE-SPAN.md": "scheme", "github.com/PRIVATE/repo": "scheme",
+                 "relative/PRIVATE": "scheme", "file:///tmp/PRIVATE": "scheme",
+                 "localhost:8080/PRIVATE": "scheme",
+                 "https://user:PRIVATE@example.test/": "userinfo",
+                 "https://example.test/\nPRIVATE": "characters",
+                 "https://example.test/PRIVATE%zz": "characters",
+                 "https://PRIVATE_.test/ref": "host", "https://[PRIVATE/ref": "host",
+                 "https://example.test:8443/PRIVATE": "port",
+                 "https://example.test:PRIVATE/ref": "port"}
+        data = carrier()
+        data["article"]["entities"] = {"urls": [{"text": "https://example.test/kept"}]
+                                       + [{"text": span} for span in spans]}
+        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            outcome = x.run(["article", "41", "93"], lambda: SECRET,
+                            lambda *_: (200, json.dumps(payload).encode()))
+        self.assertEqual((outcome, output.getvalue()), ("ok", ""))
+        machine = json.loads(self.result.read_text())
+        view = Path("reading.jsonl").read_text()
+        self.assertEqual(machine["internal_urls"], ["https://example.test/kept"])
+        self.assertEqual(machine["withheld_internal_urls"], 0)
+        self.assertEqual(machine["unverified_internal_urls"], len(spans))
+        expected = {}
+        for reason in spans.values():
+            expected[reason] = expected.get(reason, 0) + 1
+        self.assertEqual(machine["unverified_internal_url_checks"], expected)
+        self.assertLessEqual(set(expected), set(x.REFERENCE_CHECKS))
+        self.assertEqual(machine["plain_text"], "PRIVATE_BODY")
+        for written in (json.dumps(machine), view):
+            for span in spans:
+                self.assertNotIn(span, written)
+            self.assertNotIn("PRIVATE/", written)
+            self.assertNotIn("PRIVATE-SPAN", written)
+            self.assertNotIn("PRIVATE_.test", written)
+        self.result.unlink()
+        Path("reading.jsonl").unlink()
+        # Other modes still expose no reference evidence at all.
+        for args in (["classify", "41"], ["article-refs", "41", "93"]):
+            self.assertNotIn("unverified_internal_urls", self.run_case(args, payload))
 
     def test_parent_projection_and_partial_enrichment(self):
         data = carrier()
@@ -200,7 +249,7 @@ class Reader(unittest.TestCase):
             self.assertNotIn("PRIVATE", json.dumps(result))
             del data[field]
         payload["includes"]["users"][0]["id"] = "13"
-        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete")
+        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete:author-user")
 
     def test_text_only_parent_retains_unread_dependencies_without_expansions(self):
         data = {"id": "41", "author_id": "12", "text": "See the diagram.",
@@ -347,8 +396,8 @@ class Reader(unittest.TestCase):
         payload = {"data": carrier(), "includes": {
             "users": [{"id": "12", "username": "writer"}],
             "media": [{"media_key": "3_99", "type": "photo", "url": "unused"}]}}
-        self.assertEqual(self.run_case(["article", "41", "93"], payload), "incomplete")
-        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete")
+        self.assertEqual(self.run_case(["article", "41", "93"], payload), "incomplete:media-unrequested")
+        self.assertEqual(self.run_case(["parent-media", "41"], payload), "incomplete:media-unrequested")
         payload["data"]["article"]["media_entities"] = [{}]
         self.assertIsInstance(self.run_case(["article-refs", "41", "93"], payload), str)
         payload["errors"] = None
@@ -447,15 +496,18 @@ class Reader(unittest.TestCase):
     def test_errors_and_identity(self):
         for status in (301, 400, 401, 402, 403, 404, 410, 429, 500):
             result = self.run_case(["parent", "41"], SECRET.encode(), status)
-            self.assertIn(result, {"unavailable", "restricted-or-unresolved", "incomplete"})
+            self.assertIn(result, {"unavailable", "restricted-or-unresolved",
+                                   "incomplete:http-status"})
             if status in (403, 404, 410):
                 self.assertEqual(result, "restricted-or-unresolved")
+            if status in (301, 400):
+                self.assertEqual(result, "incomplete:http-status")
         for payload in (b"{", b'{"data":{},"data":{}}', {"data": {"id": "42"}},
                         {"data": {"id": "41", "withheld": {}}}, {"errors": [{"detail": SECRET}]}):
             self.assertIsInstance(self.run_case(["parent", "41"], payload), str)
         data = carrier()
         data["text"] = SECRET
-        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete")
+        self.assertEqual(self.run_case(["parent", "41"], {"data": data}), "incomplete:credential-echo")
 
     def test_allowlisted_403_problems_and_no_raw_error_output(self):
         base = "https://api.x.com/2/problems/"
@@ -613,8 +665,95 @@ class Reader(unittest.TestCase):
             response.status = 200
             response.getheader.side_effect = ["application/json", "100"]
             response.read.return_value = b"{}"
-            with self.assertRaisesRegex(x.Refused, "^incomplete$"):
+            with self.assertRaisesRegex(x.Refused, "^incomplete$") as refused:
                 x.get("/2/usage/credits", SECRET)
+            self.assertEqual(refused.exception.check, "body-length")
+
+    def test_article_failures_name_only_the_failed_check(self):
+        users = [{"id": "12", "username": "writer"}]
+        photo = {"media_key": "3_1", "type": "photo", "url": "https://pbs.twimg.com/media/PRIVATE"}
+        cases = {
+            "media-duplicate": lambda d, i: i.update(media=[photo, dict(photo)]),
+            "media-unrequested": lambda d, i: i.update(media=[dict(photo, media_key="3_99")]),
+            "media-url": lambda d, i: i.update(media=[dict(photo, url=" ")]),
+            "media-type": lambda d, i: i.update(media=[dict(photo, type="")]),
+            "article-cover": lambda d, i: d["article"].update(cover_media=None),
+            "article-media-entities": lambda d, i: d["article"].update(media_entities=[{}]),
+            "article-title": lambda d, i: d["article"].update(title=""),
+            "article-plain-text": lambda d, i: d["article"].update(plain_text=" \n"),
+            "article-preview-text": lambda d, i: d["article"].update(preview_text=""),
+            "article-url-entities": lambda d, i: d["article"].update(entities={"urls": [None]}),
+            "author-user": lambda d, i: i.update(users=users * 2),
+            "author-username": lambda d, i: i.update(users=[{"id": "12", "username": "PRIVATE!"}]),
+            "created-at": lambda d, i: d.update(created_at=""),
+            "article-identity": lambda d, i: d["article"].update(id="94"),
+        }
+        for check, damage in cases.items():
+            with self.subTest(check=check):
+                data, includes = carrier(), {"users": list(users)}
+                data["article"]["plain_text"] = "PRIVATE_BODY"
+                damage(data, includes)
+                outcome = self.run_case(["article", "41", "93"], {"data": data, "includes": includes})
+                self.assertEqual(outcome, "incomplete:" + check)
+                self.assertIn(check, x.CHECKS)
+                self.assertEqual(os.listdir("."), [])
+
+    def test_failure_check_names_come_only_from_the_closed_list(self):
+        def project(*_):
+            raise x.Refused("incomplete", "PRIVATE_BODY")
+        with patch.object(x, "project", project):
+            self.assertEqual(self.run_case(["parent", "41"], {"data": carrier()}),
+                             "incomplete:unlisted")
+        def unnamed(*_):
+            raise x.Refused("incomplete")
+        with patch.object(x, "project", unnamed):
+            self.assertEqual(self.run_case(["parent", "41"], {"data": carrier()}),
+                             "incomplete:unlisted")
+        # Every check name in the helper is a literal from CHECKS, and every
+        # listed name is used, so the list stays the complete vocabulary.
+        tree = ast.parse(SCRIPT.read_text())
+        positions = {"require": 1, "post_id": 1, "media_key": 1, "objects": 2, "text_field": 2,
+                     "Refused": 1}
+        used = set()
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in positions):
+                continue
+            position = positions[node.func.id]
+            if node.func.id == "Refused" and len(node.args) <= position:
+                continue  # An outcome without a check name.
+            self.assertEqual(len(node.args), position + 1, ast.unparse(node))
+            argument = node.args[position]
+            if isinstance(argument, ast.Name) and argument.id == "check":
+                continue  # A helper passing its own caller's name through.
+            self.assertIsInstance(argument, ast.Constant, ast.unparse(node))
+            used.add(argument.value)
+        self.assertEqual(used, set(x.CHECKS))
+        self.assertTrue(all(re.fullmatch(r"[a-z]+(?:-[a-z]+)*", c) for c in x.CHECKS))
+
+    def test_cli_prints_the_failed_check_and_keeps_no_content(self):
+        self.mock_bus(os.getuid())
+        data = carrier()
+        includes = {"users": [{"id": "12", "username": "writer"}], "media": [
+            {"media_key": "3_1", "type": "photo", "url": "https://pbs.twimg.com/media/PRIVATE"}] * 2}
+        argv = [str(SCRIPT), "article", "41", "93"]
+        with patch.object(sys, "argv", argv), \
+             patch.object(subprocess, "run") as keyring, \
+             patch.object(socket, "getaddrinfo", return_value=[(
+                 socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
+             patch.object(socket, "socket"), mock_https() as (_, _, response), \
+             contextlib.redirect_stdout(io.StringIO()) as out, \
+             contextlib.redirect_stderr(io.StringIO()) as err:
+            keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
+            response.status = 200
+            response.getheader.side_effect = lambda key, default=None: (
+                "application/json" if key == "Content-Type" else default)
+            response.read.return_value = json.dumps({"data": data, "includes": includes}).encode()
+            with self.assertRaises(SystemExit) as exit_status:
+                runpy.run_path(str(SCRIPT), run_name="__main__")
+        self.assertEqual(exit_status.exception.code, 1)
+        self.assertEqual((out.getvalue(), err.getvalue()), ("incomplete:media-duplicate\n", ""))
+        self.assertEqual(os.listdir("."), [])
 
     def test_tls_and_no_redirect_follow(self):
         with patch.object(x, "pinned_socket") as raw, \
