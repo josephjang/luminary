@@ -217,6 +217,18 @@ class Reader(unittest.TestCase):
         expected = collections.Counter(spans.values())
         self.assertEqual(machine["unverified_internal_url_checks"], expected)
         self.assertLessEqual(set(expected), set(x.REFERENCE_CHECKS))
+        # Every reason reference_problem returns is a literal from
+        # REFERENCE_CHECKS, and every listed reason is returned, so a new
+        # reason cannot turn a readable Article into an uncounted failure.
+        tree = ast.parse(SCRIPT.read_text())
+        function, = (node for node in ast.walk(tree)
+                     if isinstance(node, ast.FunctionDef) and node.name == "reference_problem")
+        returned = set()
+        for node in ast.walk(function):
+            if isinstance(node, ast.Return):
+                self.assertIsInstance(node.value, ast.Constant, ast.unparse(node))
+                returned.add(node.value.value)
+        self.assertEqual(returned, set(x.REFERENCE_CHECKS) | {None})
         self.assertEqual(machine["plain_text"], "PRIVATE_BODY")
         for written in (json.dumps(machine), view):
             for span in spans:
