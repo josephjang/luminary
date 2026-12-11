@@ -388,6 +388,11 @@ class Validation(unittest.TestCase):
             # Another Article in the author's words makes the carrier's own uncertain.
             (carrier("See https://t.co/b first. " + alias, other_article), "incomplete:article-wrapper"),
             (carrier("Before " + alias, other_article), "incomplete:article-wrapper"),
+            # So does another Article in a share, fragment or plain http spelling.
+            *((carrier("See https://t.co/b first. " + alias, ("https://t.co/b", url)),
+               "incomplete:article-wrapper")
+              for url in ("https://x.com/i/article/94?s=20", "https://x.com/i/article/94#top",
+                          "http://x.com/i/article/94", "https://Twitter.com/i/article/94/?t=1")),
             # The final token must be the whole link, not a prefix or a neighbour.
             (carrier("Words " + alias + "."), "incomplete:article-identity"),
             (carrier("Words " + alias + " end"), "incomplete:article-identity"),
@@ -407,6 +412,11 @@ class Validation(unittest.TestCase):
         # A non-Article link in the author's words does not compete.
         data = carrier("See https://t.co/c. " + alias, ("https://t.co/c", "https://example.test/ref"))
         self.assertEqual(self.project("article", data)["article_id"], "93")
+        self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"], "93")
+        # A share link to the carrier's own Article leaves no doubt.
+        data = carrier("See https://t.co/b. " + alias, ("https://t.co/b", canonical + "?s=20"))
+        for mode in ("classify", "article-refs", "article"):
+            self.assertEqual(self.project(mode, data)["article_id"], "93")
         self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"], "93")
 
     def test_wrapper_target_ambiguity_and_expanded_literal(self):
