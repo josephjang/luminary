@@ -26,8 +26,7 @@ class Validation(unittest.TestCase):
         for owner, name in ((socket, "socket"), (socket, "getaddrinfo"), (subprocess, "run")):
             self.enterContext(patch.object(owner, name, side_effect=AssertionError("live I/O")))
 
-    def project(self, mode, data):
-        args = [mode, "41"] + (["93"] if mode in ("article", "article-refs") else [])
+    def run_args(self, args, data):
         payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
         outcome = x.run(args, lambda: "SyntheticBearerOnly",
                         lambda path, token: (200, json.dumps(payload).encode()))
@@ -40,18 +39,12 @@ class Validation(unittest.TestCase):
         Path("reading.jsonl").unlink()
         return projected
 
+    def project(self, mode, data):
+        args = [mode, "41"] + (["93"] if mode in ("article", "article-refs") else [])
+        return self.run_args(args, data)
+
     def parent_articles(self, mode, data):
-        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
-        outcome = x.run([mode, "41", "articles"], lambda: "SyntheticBearerOnly",
-                        lambda path, token: (200, json.dumps(payload).encode()))
-        result = Path("result.json")
-        if outcome != "ok":
-            self.assertFalse(result.exists())
-            return outcome
-        projected = json.loads(result.read_text())
-        result.unlink()
-        Path("reading.jsonl").unlink()
-        return projected
+        return self.run_args([mode, "41", "articles"], data)
 
     def article(self, urls):
         return self.project("article", {
