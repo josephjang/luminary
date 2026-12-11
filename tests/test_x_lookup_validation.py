@@ -392,10 +392,12 @@ class Validation(unittest.TestCase):
             *((carrier("See https://t.co/b first. " + alias, ("https://t.co/b", url)),
                "incomplete:article-wrapper")
               for url in ("https://x.com/i/article/94?s=20", "https://x.com/i/article/94#top",
-                          "http://x.com/i/article/94", "https://Twitter.com/i/article/94/?t=1")),
+                          "http://x.com/i/article/94", "https://Twitter.com/i/article/94/?t=1",
+                          "https://mobile.twitter.com/i/article/94", "https://mobile.x.com/I/Article/94")),
             # Or an Article address written in the text with no entity for it.
             (carrier("See https://x.com/i/article/94 and " + alias), "incomplete:article-wrapper"),
             (carrier("See www.twitter.com/i/article/94?s=20 and " + alias), "incomplete:article-wrapper"),
+            (carrier("See mobile.twitter.com/i/article/94 and " + alias), "incomplete:article-wrapper"),
             # The final token must be the whole link, not a prefix or a neighbour.
             (carrier("Words " + alias + "."), "incomplete:article-identity"),
             (carrier("Words " + alias + " end"), "incomplete:article-identity"),
