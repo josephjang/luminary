@@ -40,6 +40,19 @@ class Validation(unittest.TestCase):
         Path("reading.jsonl").unlink()
         return projected
 
+    def parent_articles(self, mode, data):
+        payload = {"data": data, "includes": {"users": [{"id": "12", "username": "writer"}]}}
+        outcome = x.run([mode, "41", "articles"], lambda: "SyntheticBearerOnly",
+                        lambda path, token: (200, json.dumps(payload).encode()))
+        result = Path("result.json")
+        if outcome != "ok":
+            self.assertFalse(result.exists())
+            return outcome
+        projected = json.loads(result.read_text())
+        result.unlink()
+        Path("reading.jsonl").unlink()
+        return projected
+
     def article(self, urls):
         return self.project("article", {
             "id": "41", "author_id": "12", "article": {
@@ -342,11 +355,66 @@ class Validation(unittest.TestCase):
                                      "Article omission incorrectly settled ordinary scope")
 
     def test_incidental_article_entity_is_not_a_wrapper_for_either_consumer(self):
-        data = {"id": "41", "text": "A reference: https://t.co/a", "article": {"title": "Title"},
+        data = {"id": "41", "text": "A reference: https://t.co/a, then more words",
+                "article": {"title": "Title"},
                 "entities": {"urls": [{"url": "https://t.co/a", "expanded_url": "https://x.com/i/article/93"}]}}
         self.assertEqual(self.project("classify", data), "incomplete:article-identity")
         del data["article"]
         self.assertEqual(self.project("classify", data)["disposition"], "ordinary")
+        # Without an Article object, a final Article link still settles nothing.
+        data["text"] = "A reference: https://t.co/a"
+        self.assertEqual(self.project("classify", data)["disposition"], "ordinary")
+
+    def test_carrier_with_commentary_identifies_its_appended_article(self):
+        # The shape of a carrier whose author wrote text before the Article
+        # link X appends. The Article object has no ID of its own.
+        alias, canonical = "https://t.co/a", "https://x.com/i/article/93"
+        for text in ("First paragraph.\n\nSecond paragraph. " + alias,
+                     "Words\n" + alias + "  \n", "Words " + canonical):
+            data = {"id": "41", "author_id": "12", "text": text,
+                    "article": {"title": "Title", "plain_text": "Body"},
+                    "entities": {"urls": [{"url": alias, "expanded_url": canonical}]}}
+            with self.subTest(text=text):
+                for mode in ("classify", "article-refs", "article"):
+                    self.assertEqual(self.project(mode, data)["article_id"], "93")
+                for mode in ("parent-refs", "parent-media"):
+                    result = self.parent_articles(mode, data)
+                    self.assertEqual(result["carrier_article_id"], "93")
+                    self.assertEqual(result["text"], text)
+
+    def test_appended_article_link_stays_strict(self):
+        alias, canonical = "https://t.co/a", "https://x.com/i/article/93"
+
+        def carrier(text, *others, **article):
+            return {"id": "41", "author_id": "12", "text": text,
+                    "article": {"title": "Title", "plain_text": "Body", **article},
+                    "entities": {"urls": [{"url": alias, "expanded_url": canonical},
+                                          *({"url": u, "expanded_url": t} for u, t in others)]}}
+        other_article = ("https://t.co/b", "https://x.com/i/article/94")
+        cases = (
+            # Another Article in the author's words makes the carrier's own uncertain.
+            (carrier("See https://t.co/b first. " + alias, other_article), "incomplete:article-wrapper"),
+            (carrier("Before " + alias, other_article), "incomplete:article-wrapper"),
+            # The final token must be the whole link, not a prefix or a neighbour.
+            (carrier("Words " + alias + "."), "incomplete:article-identity"),
+            (carrier("Words " + alias + " end"), "incomplete:article-identity"),
+            (carrier("Words https://t.co/b " + alias[:-1], other_article), "incomplete:article-identity"),
+            # One alias with two targets stays ambiguous. Parent modes refuse
+            # the conflicting alias before identity.
+            (carrier("Words " + alias, (alias, "https://example.test/ref")), "incomplete:article-wrapper",
+             "incomplete:url-alias-conflict"),
+            # An explicit Article ID that disagrees with the appended link.
+            (carrier("Words " + alias, id="94"), "incomplete:article-identity"),
+        )
+        for data, outcome, *parent in cases:
+            with self.subTest(text=data["text"], entities=data["entities"]):
+                for mode in ("classify", "article-refs", "article"):
+                    self.assertEqual(self.project(mode, data), outcome)
+                self.assertEqual(self.parent_articles("parent-media", data), (parent or [outcome])[0])
+        # A non-Article link in the author's words does not compete.
+        data = carrier("See https://t.co/c. " + alias, ("https://t.co/c", "https://example.test/ref"))
+        self.assertEqual(self.project("article", data)["article_id"], "93")
+        self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"], "93")
 
     def test_wrapper_target_ambiguity_and_expanded_literal(self):
         canonical = "https://x.com/i/article/93"

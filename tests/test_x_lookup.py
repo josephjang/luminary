@@ -124,7 +124,7 @@ class Reader(unittest.TestCase):
             data["entities"]["urls"][0]["expanded_url"] = url
             self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:article-identity")
         data = carrier()
-        data["text"] = "An unrelated link https://t.co/test"
+        data["text"] = "An unrelated link https://t.co/test inside the author's words"
         self.assertEqual(self.run_case(["classify", "41"], {"data": data}), "incomplete:article-identity")
         data["article"]["id"] = "94"
         self.assertEqual(self.run_case(["classify", "41"], {"data": data})["article_id"], "94")

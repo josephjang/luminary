@@ -389,12 +389,15 @@ def canonical_article_id(url):
     return match[1] if match else None
 
 
-def wrapper_article_ids(data):
+def wrapper_article_ids(data, appended=False):
     # A carrier without an explicit Article ID can identify its Article by
-    # its own canonical wrapper link. A full-body literal may use either
-    # provider spelling. Include every mapping of its alias before deciding
-    # identity, so a non-Article or different Article target cannot vanish.
-    wrapper = data.get("text", "").strip()
+    # its own canonical wrapper link: the whole default text or, when the
+    # response attaches an Article object, the final token after the
+    # author's own words. A literal may use either provider spelling.
+    # Include every mapping of its alias before deciding identity, so a
+    # non-Article or different Article target cannot vanish.
+    text = data.get("text", "").strip()
+    wrapper = text.split()[-1] if appended and text else text
     entities = url_entities(data)
     aliases = {entity["url"] for entity in entities
                if wrapper in (entity["url"], entity["expanded_url"])}
@@ -402,6 +405,10 @@ def wrapper_article_ids(data):
     identities = {canonical_article_id(target) for target in targets}
     if identities - {None}:
         require(len(identities) == 1, "article-wrapper")
+        # A different Article linked in the author's words leaves the
+        # carrier's own Article uncertain.
+        linked = {canonical_article_id(entity["expanded_url"]) for entity in entities}
+        require(wrapper == text or linked - {None} == identities, "article-wrapper")
         return identities
     require(len(targets) <= 1, "article-wrapper")
     return set()
@@ -410,7 +417,7 @@ def wrapper_article_ids(data):
 def article_id(data):
     article = data["article"]
     require(isinstance(article, dict) and article, "article-object")
-    identities = wrapper_article_ids(data)
+    identities = wrapper_article_ids(data, appended=True)
     if "id" in article:
         identities.add(post_id(article["id"], "article-id-format"))
     require(len(identities) == 1, "article-identity")
