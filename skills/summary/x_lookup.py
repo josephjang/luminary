@@ -36,9 +36,11 @@ MAX_RESPONSE = 8 * 1024 * 1024
 MAX_PROBLEM = 8192
 READING_CHARS = 192
 X_HOSTS = ("x.com", "www.x.com", "twitter.com", "www.twitter.com")
+# Hosts whose Article links compete with a wrapper. Identity uses X_HOSTS only.
+LINKED_HOSTS = X_HOSTS + ("mobile.x.com", "mobile.twitter.com")
 # An Article address written in post text, in any scheme or none.
-ARTICLE_LITERAL = re.compile(r"(?<![A-Za-z0-9.-])(?:www\.)?(?:x|twitter)\.com/i/article/([0-9]+)",
-                             re.IGNORECASE)
+ARTICLE_LITERAL = re.compile(
+    r"(?<![A-Za-z0-9.-])(?:(?:www|mobile)\.)?(?:x|twitter)\.com/i/article/([0-9]+)", re.IGNORECASE)
 # The only names an "incomplete" outcome may carry. Each names a check in this
 # file, never anything taken from the request or response.
 CHECKS = frozenset((
@@ -404,9 +406,9 @@ def linked_article_id(url):
         host = parts.hostname
     except ValueError:
         return None
-    if parts.scheme not in ("http", "https") or host not in X_HOSTS:
+    if parts.scheme not in ("http", "https") or host not in LINKED_HOSTS:
         return None
-    match = re.fullmatch(r"/i/article/([0-9]+)/?", parts.path)
+    match = re.fullmatch(r"/i/article/([0-9]+)/?", parts.path, re.IGNORECASE)
     return match[1] if match else None
 
 
