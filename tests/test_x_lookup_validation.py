@@ -393,6 +393,9 @@ class Validation(unittest.TestCase):
                "incomplete:article-wrapper")
               for url in ("https://x.com/i/article/94?s=20", "https://x.com/i/article/94#top",
                           "http://x.com/i/article/94", "https://Twitter.com/i/article/94/?t=1")),
+            # Or an Article address written in the text with no entity for it.
+            (carrier("See https://x.com/i/article/94 and " + alias), "incomplete:article-wrapper"),
+            (carrier("See www.twitter.com/i/article/94?s=20 and " + alias), "incomplete:article-wrapper"),
             # The final token must be the whole link, not a prefix or a neighbour.
             (carrier("Words " + alias + "."), "incomplete:article-identity"),
             (carrier("Words " + alias + " end"), "incomplete:article-identity"),
@@ -413,11 +416,16 @@ class Validation(unittest.TestCase):
         data = carrier("See https://t.co/c. " + alias, ("https://t.co/c", "https://example.test/ref"))
         self.assertEqual(self.project("article", data)["article_id"], "93")
         self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"], "93")
-        # A share link to the carrier's own Article leaves no doubt.
-        data = carrier("See https://t.co/b. " + alias, ("https://t.co/b", canonical + "?s=20"))
-        for mode in ("classify", "article-refs", "article"):
-            self.assertEqual(self.project(mode, data)["article_id"], "93")
-        self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"], "93")
+        # A share link or a written address of the carrier's own Article, or a
+        # look-alike host, leaves no doubt.
+        for data in (carrier("See https://t.co/b. " + alias, ("https://t.co/b", canonical + "?s=20")),
+                     carrier("See " + canonical + "?s=20 and " + alias),
+                     carrier("See https://notx.com/i/article/94 and " + alias)):
+            with self.subTest(text=data["text"], entities=data["entities"]):
+                for mode in ("classify", "article-refs", "article"):
+                    self.assertEqual(self.project(mode, data)["article_id"], "93")
+                self.assertEqual(self.parent_articles("parent-media", data)["carrier_article_id"],
+                                 "93")
 
     def test_wrapper_target_ambiguity_and_expanded_literal(self):
         canonical = "https://x.com/i/article/93"

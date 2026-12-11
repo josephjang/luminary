@@ -36,6 +36,9 @@ MAX_RESPONSE = 8 * 1024 * 1024
 MAX_PROBLEM = 8192
 READING_CHARS = 192
 X_HOSTS = ("x.com", "www.x.com", "twitter.com", "www.twitter.com")
+# An Article address written in post text, in any scheme or none.
+ARTICLE_LITERAL = re.compile(r"(?<![A-Za-z0-9.-])(?:www\.)?(?:x|twitter)\.com/i/article/([0-9]+)",
+                             re.IGNORECASE)
 # The only names an "incomplete" outcome may carry. Each names a check in this
 # file, never anything taken from the request or response.
 CHECKS = frozenset((
@@ -425,7 +428,9 @@ def wrapper_article_ids(data, appended=False):
         require(len(identities) == 1, "article-wrapper")
         # A different Article linked in the author's words, in any spelling,
         # leaves the carrier's own Article uncertain.
+        # An address written in the text counts even when no entity covers it.
         linked = {linked_article_id(entity["expanded_url"]) for entity in entities}
+        linked.update(ARTICLE_LITERAL.findall(text))
         require(wrapper == text or linked - {None} == identities, "article-wrapper")
         return identities
     require(len(targets) <= 1, "article-wrapper")
