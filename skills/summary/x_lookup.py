@@ -35,6 +35,7 @@ MODES = {
 MAX_RESPONSE = 8 * 1024 * 1024
 MAX_PROBLEM = 8192
 READING_CHARS = 192
+X_HOSTS = ("x.com", "www.x.com", "twitter.com", "www.twitter.com")
 # The only names an "incomplete" outcome may carry. Each names a check in this
 # file, never anything taken from the request or response.
 CHECKS = frozenset((
@@ -377,7 +378,7 @@ def public_x_path(url):
     try:
         parts = urlsplit(url)
         if (parts.scheme != "https"
-                or parts.hostname not in ("x.com", "www.x.com", "twitter.com", "www.twitter.com")
+                or parts.hostname not in X_HOSTS
                 or parts.username is not None or parts.password is not None
                 or parts.port not in (None, 443) or parts.netloc.endswith(":")):
             return None
@@ -388,6 +389,21 @@ def public_x_path(url):
 
 def canonical_article_id(url):
     match = re.fullmatch(r"/i/article/([0-9]{1,20})/?", public_x_path(url) or "")
+    return match[1] if match else None
+
+
+def linked_article_id(url):
+    # Any spelling of a link to an Article, including a share query, a
+    # fragment or plain http. It only finds competing Articles and never
+    # establishes an identity, which stays with canonical_article_id.
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or host not in X_HOSTS:
+        return None
+    match = re.fullmatch(r"/i/article/([0-9]+)/?", parts.path)
     return match[1] if match else None
 
 
@@ -407,9 +423,9 @@ def wrapper_article_ids(data, appended=False):
     identities = {canonical_article_id(target) for target in targets}
     if identities - {None}:
         require(len(identities) == 1, "article-wrapper")
-        # A different Article linked in the author's words leaves the
-        # carrier's own Article uncertain.
-        linked = {canonical_article_id(entity["expanded_url"]) for entity in entities}
+        # A different Article linked in the author's words, in any spelling,
+        # leaves the carrier's own Article uncertain.
+        linked = {linked_article_id(entity["expanded_url"]) for entity in entities}
         require(wrapper == text or linked - {None} == identities, "article-wrapper")
         return identities
     require(len(targets) <= 1, "article-wrapper")
