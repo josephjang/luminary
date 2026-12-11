@@ -19,7 +19,7 @@ Proven to be excluded: missing keys and wrong types caught as exceptions (they g
 
 ## Goals
 
-- A failed helper call names the check that failed, with an identifier from a closed list in the code, and nothing else.
+- A helper call that ends `incomplete` names the check that failed, with an identifier from a closed list in the code, and nothing else.
 - An Article whose URL entities include a span that is not a checkable absolute `http(s)` URL is still read, with that reference counted as unverified and never exposed.
 
 ## Non-Goals
@@ -51,7 +51,7 @@ Proven to be excluded: missing keys and wrong types caught as exceptions (they g
 
 ## Observation
 
-Expected effect: the next `article` call on the Article from the recorded run either succeeds with `unverified_internal_urls` above zero, confirming cause 1, or prints `incomplete:<check>` naming the remaining cause. Over later runs, no X lookup failure is recorded without a check identifier. Observe at the next approved Article read or by 2026-12-24, whichever comes first, and record the outcome in `decisions.md`.
+Expected effect: the next `article` call on the Article from the recorded run either succeeds with `unverified_internal_urls` above zero, confirming cause 1, or prints `incomplete:<check>` naming the remaining cause. Over later runs, no `incomplete` failure is recorded without a check identifier. Observe at the next approved Article read or by 2026-12-24, whichever comes first, and record the outcome in `decisions.md`.
 
 ## Implementation verification
 
