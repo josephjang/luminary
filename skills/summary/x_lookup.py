@@ -55,12 +55,14 @@ REFERENCE_CHECKS = ("characters", "scheme", "host", "userinfo", "port")
 class Refused(Exception):
     """A fixed local outcome, safe to report without the remote response.
 
-    An "incomplete" outcome also names the failed check from CHECKS.
+    An "incomplete" outcome also names the failed check from CHECKS. The name
+    is checked when raised, so a missing or unlisted name becomes "unlisted"
+    and no reader of it can carry anything else.
     """
 
     def __init__(self, outcome, check=None):
         super().__init__(outcome)
-        self.check = check
+        self.check = check if check in CHECKS else "unlisted"
 
 
 class LongBodyConflict(Refused):
@@ -738,8 +740,8 @@ def run(args, keyring=bearer, transport=get):
     except Refused as error:
         outcome = str(error)
         if outcome == "incomplete":
-            # Only a name from the closed list reaches the terminal.
-            outcome += ":" + (error.check if error.check in CHECKS else "unlisted")
+            # Refused checked the name against the closed list when raised.
+            outcome += ":" + error.check
     except (KeyError, IndexError, ValueError, ArithmeticError, AttributeError, TypeError,
             OSError, subprocess.SubprocessError, http.client.HTTPException, RecursionError):
         outcome = "unavailable-or-incomplete"
