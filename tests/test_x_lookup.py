@@ -1,5 +1,6 @@
 """Offline tests for the fixed transport and the per-mode output boundary."""
 import ast
+import collections
 import contextlib
 import hashlib
 import importlib.util
@@ -213,9 +214,7 @@ class Reader(unittest.TestCase):
         self.assertEqual(machine["internal_urls"], ["https://example.test/kept"])
         self.assertEqual(machine["withheld_internal_urls"], 0)
         self.assertEqual(machine["unverified_internal_urls"], len(spans))
-        expected = {}
-        for reason in spans.values():
-            expected[reason] = expected.get(reason, 0) + 1
+        expected = collections.Counter(spans.values())
         self.assertEqual(machine["unverified_internal_url_checks"], expected)
         self.assertLessEqual(set(expected), set(x.REFERENCE_CHECKS))
         self.assertEqual(machine["plain_text"], "PRIVATE_BODY")
