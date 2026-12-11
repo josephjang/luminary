@@ -615,35 +615,44 @@ class Reader(unittest.TestCase):
             with self.assertRaisesRegex(x.Refused, "^unavailable$"):
                 x.bearer()
 
+    def run_cli(self, entry, args, payload):
+        """Run entry as the CLI with injected keyring, DNS, socket and HTTPS.
+
+        Returns the exit code, stdout, stderr and the keyring call arguments.
+        """
+        argv = [str(entry), *args]
+        with patch.object(sys, "argv", argv), \
+             patch.object(subprocess, "run") as keyring, \
+             patch.object(socket, "getaddrinfo", return_value=[(
+                 socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
+             patch.object(socket, "socket"), mock_https() as (_, _, response), \
+             contextlib.redirect_stdout(io.StringIO()) as out, \
+             contextlib.redirect_stderr(io.StringIO()) as err:
+            keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
+            response.status = 200
+            response.getheader.side_effect = lambda key, default=None: (
+                "application/json" if key == "Content-Type" else default)
+            response.read.return_value = json.dumps(payload).encode()
+            with self.assertRaises(SystemExit) as exit_status:
+                runpy.run_path(str(entry), run_name="__main__")
+        return exit_status.exception.code, out.getvalue(), err.getvalue(), keyring.call_args
+
     def test_shared_cli_and_symlink_entry_with_injected_io(self):
         checkout = SCRIPT.parents[2]
         entries = [SCRIPT, checkout / ".agents/skills/summary/x_lookup.py"]
         self.assertTrue(entries[0].samefile(entries[1]))
         self.mock_bus(os.getuid())
         for entry in entries:
-            argv = [str(entry), "classify", "41"]
-            with patch.object(sys, "argv", argv), \
-                 patch.object(subprocess, "run") as keyring, \
-                 patch.object(socket, "getaddrinfo", return_value=[(
-                     socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
-                 patch.object(socket, "socket"), mock_https() as (_, _, response), \
-                 contextlib.redirect_stdout(io.StringIO()) as out, \
-                 contextlib.redirect_stderr(io.StringIO()) as err:
-                keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
-                response.status = 200
-                response.getheader.side_effect = lambda key, default=None: (
-                    "application/json" if key == "Content-Type" else default)
-                response.read.return_value = json.dumps({"data": carrier()}).encode()
-                with self.assertRaises(SystemExit) as exit_status:
-                    runpy.run_path(str(entry), run_name="__main__")
-                self.assertEqual(exit_status.exception.code, 0)
-                self.assertEqual((out.getvalue(), err.getvalue()), ("ok\n", ""))
-                self.assertNotIn(SECRET, str(argv) + str(keyring.call_args))
-                result = json.loads(self.result.read_text())
-                self.assertEqual(result["article_id"], "93")
-                self.assertNotIn("PRIVATE", json.dumps(result))
-                self.result.unlink()
-                Path("reading.jsonl").unlink()
+            args = ["classify", "41"]
+            code, out, err, keyring = self.run_cli(entry, args, {"data": carrier()})
+            self.assertEqual(code, 0)
+            self.assertEqual((out, err), ("ok\n", ""))
+            self.assertNotIn(SECRET, str([str(entry), *args]) + str(keyring))
+            result = json.loads(self.result.read_text())
+            self.assertEqual(result["article_id"], "93")
+            self.assertNotIn("PRIVATE", json.dumps(result))
+            self.result.unlink()
+            Path("reading.jsonl").unlink()
 
     def test_public_dns_checked_and_pinned_once(self):
         def answer(ip):
@@ -735,23 +744,10 @@ class Reader(unittest.TestCase):
         data = carrier()
         includes = {"users": [{"id": "12", "username": "writer"}], "media": [
             {"media_key": "3_1", "type": "photo", "url": "https://pbs.twimg.com/media/PRIVATE"}] * 2}
-        argv = [str(SCRIPT), "article", "41", "93"]
-        with patch.object(sys, "argv", argv), \
-             patch.object(subprocess, "run") as keyring, \
-             patch.object(socket, "getaddrinfo", return_value=[(
-                 socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("1.1.1.1", 443))]), \
-             patch.object(socket, "socket"), mock_https() as (_, _, response), \
-             contextlib.redirect_stdout(io.StringIO()) as out, \
-             contextlib.redirect_stderr(io.StringIO()) as err:
-            keyring.return_value = subprocess.CompletedProcess([], 0, SECRET.encode())
-            response.status = 200
-            response.getheader.side_effect = lambda key, default=None: (
-                "application/json" if key == "Content-Type" else default)
-            response.read.return_value = json.dumps({"data": data, "includes": includes}).encode()
-            with self.assertRaises(SystemExit) as exit_status:
-                runpy.run_path(str(SCRIPT), run_name="__main__")
-        self.assertEqual(exit_status.exception.code, 1)
-        self.assertEqual((out.getvalue(), err.getvalue()), ("incomplete:media-duplicate\n", ""))
+        code, out, err, _ = self.run_cli(SCRIPT, ["article", "41", "93"],
+                                         {"data": data, "includes": includes})
+        self.assertEqual(code, 1)
+        self.assertEqual((out, err), ("incomplete:media-duplicate\n", ""))
         self.assertEqual(os.listdir("."), [])
 
     def test_tls_and_no_redirect_follow(self):
