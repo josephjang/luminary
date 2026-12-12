@@ -94,8 +94,49 @@ class ExtractionTests(unittest.TestCase):
         text = ''.join(row.get('text', '') for row in rows)
         self.assertIn('Visible warning.', text)
         self.assertIn('Visible ending.', text)
-        for excluded in ('hidden warning', 'aria warning', 'display warning', 'invisible warning'):
+        self.assertIn('aria warning', text)
+        for excluded in ('hidden warning', 'display warning', 'invisible warning'):
             self.assertNotIn(excluded, text)
+
+    def test_hidden_negation_media_and_references_leave_visible_tails(self):
+        for attribute in ('hidden', 'hidden="false"', 'hidden="until-found"'):
+            with self.subTest(attribute=attribute):
+                rows = self.read(f'<p>This release is <span {attribute}>not '
+                                 '<span hidden>nested</span></span>available.</p>'
+                                 f'<div {attribute}>Subscribe to read this article.'
+                                 '<img alt="Hidden caveat"><a href="https://hidden.example/">'
+                                 'Hidden reference</a></div>'
+                                 '<p><a href="https://visible.example/">Visible</a></p>')
+                text = ''.join(row.get('text', '') for row in rows)
+                self.assertEqual(text, 'This release is available.\nVisible\n')
+                self.assertEqual(rows[0]['omitted_media'], 0)
+                self.assertFalse(any('media' in row for row in rows))
+                links = [row['reference'] for row in rows if 'reference' in row]
+                self.assertEqual(links, [{'offset': text.index('Visible'), 'label': 'Visible',
+                                         'url': 'https://visible.example/'}])
+
+    def test_hidden_article_or_ancestor_holds_before_emitting(self):
+        for tag in ('article', 'main', 'body', 'html'):
+            with self.subTest(tag=tag):
+                body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                raw = page(ISSUE, body + '<article><p>Visible?</p></article>')
+                raw = raw.replace(f'<{tag}>'.encode(), f'<{tag} hidden>'.encode())
+                pages = {INDEX: page(INDEX, ENTRY), ISSUE: raw}
+                stream = reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__)
+                with self.assertRaisesRegex(reader.Hold, 'hidden article'):
+                    next(stream)
+
+    def test_accessibility_hiding_does_not_remove_visible_article(self):
+        body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                '<article aria-hidden="true"><p>This release is '
+                '<span aria-hidden="true">not </span>available.</p>'
+                '<img aria-hidden="true" alt="Visible chart"></article>')
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+        rows = list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertIn('This release is not available.', text)
+        self.assertIn('[img alt: Visible chart]', text)
+        self.assertEqual(rows[0]['omitted_media'], 1)
 
     def test_image_qualification_is_labeled_and_located(self):
         rows = self.read('<h2>Promising result</h2>'
