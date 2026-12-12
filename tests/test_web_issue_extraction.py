@@ -8,6 +8,7 @@ import os
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import tracemalloc
 import unittest
 from unittest.mock import Mock, patch
 
@@ -15,6 +16,28 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_large_article_avoids_word_list_allocations(self):
+        content = 'sample ' * 200000
+        raw = page(ISSUE, f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                   f'<article>{content}</article>')
+        tree = reader.document(ISSUE, lambda url: raw)
+        tracemalloc.start()
+        try:
+            text, links, media = reader.article(tree, 'Tiny chips', DATE, ISSUE)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(text, content)
+        self.assertLess(peak, len(content) * 4, 'article emptiness check allocated a word list')
+
+    def test_empty_and_unicode_whitespace_articles_hold(self):
+        for content in ('', ' \t\n', '\u2003\u00a0\u202f'):
+            with self.subTest(content=content), self.assertRaisesRegex(
+                    reader.Hold, 'empty or damaged article'):
+                self.read(content)
+        self.assertIn('Evidence', ''.join(row.get('text', '') for row in
+                                         self.read(' \u2003Evidence\u00a0 ')))
+
     def test_batch_shares_one_index_and_matches_single_results(self):
         entries, pages, requests = [], {}, []
         for number in range(20):

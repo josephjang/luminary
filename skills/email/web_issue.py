@@ -317,7 +317,7 @@ def article(tree, title, published, canonical):
             parts.append(value)
             position += len(value)
     text = "".join(parts)
-    require(clean(text) and "\ufffd" not in text, "empty or damaged article")
+    require(text and not text.isspace() and "\ufffd" not in text, "empty or damaged article")
     return text, links, media
 
 
