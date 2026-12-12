@@ -117,8 +117,11 @@ def article(tree, title, published):
     media = body.xpath(".//iframe|.//img|.//video|.//audio|.//object")
     for node in media:
         node.drop_tree()
-    for node in body.xpath(".//br|.//p|.//li|.//div|.//tr|.//td|.//th|.//h1|.//h2|.//h3"):
-        node.tail = "\n" + (node.tail or "")
+    blocks = {"address", "article", "aside", "blockquote", "dd", "details", "div",
+              "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
+              "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "legend",
+              "li", "main", "ol", "p", "pre", "section", "summary", "table",
+              "tbody", "td", "tfoot", "th", "thead", "tr", "ul"}
     # Identical link labels can point at different evidence. Preserve their
     # exact positions without inserting destinations into quoted text.
     parts, links = [], []
@@ -126,6 +129,10 @@ def article(tree, title, published):
     for event, node in etree.iterwalk(body, events=("start", "end")):
         if not isinstance(node.tag, str):
             continue
+        if node is not body and (node.tag in blocks or node.tag == "br"):
+            if parts and not parts[-1].endswith("\n"):
+                parts.append("\n")
+                position += 1
         if event == "start":
             if node.tag == "a" and node.get("href", "").startswith("https://"):
                 links.append({"offset": position, "label": clean(node.text_content()),
