@@ -47,3 +47,30 @@ class ExtractionTests(unittest.TestCase):
                          [text.index('Paper'), text.rindex('Paper')])
         self.assertEqual([link['url'] for link in links],
                          ['https://first.example/', 'https://second.example/'])
+
+    def test_form_keeps_access_warning_without_input_values(self):
+        rows = self.read('<p>New processors improve battery life.</p>'
+                         '<form action="https://subscribe.example/">'
+                         '<p>Subscribe to read the complete article</p>'
+                         '<label>Email<input value="private@example.test"></label>'
+                         '<textarea>private draft</textarea><script>execute()</script>'
+                         '<button>Subscribe</button></form><p>After form.</p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertIn('Subscribe to read the complete article', text)
+        self.assertLess(text.index('battery life.'), text.index('Subscribe to read'))
+        self.assertLess(text.index('Subscribe to read'), text.index('After form.'))
+        for excluded in ('private@example.test', 'private draft', 'execute()'):
+            self.assertNotIn(excluded, text)
+
+    def test_hidden_form_content_stays_excluded(self):
+        rows = self.read('<form><p>Visible warning.</p>'
+                         '<p hidden>hidden warning</p>'
+                         '<div aria-hidden="true">aria warning</div>'
+                         '<span style="DISPLAY: none !important">display warning</span>'
+                         '<span style="visibility: hidden">invisible warning</span>'
+                         '</form><p>Visible ending.</p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertIn('Visible warning.', text)
+        self.assertIn('Visible ending.', text)
+        for excluded in ('hidden warning', 'aria warning', 'display warning', 'invisible warning'):
+            self.assertNotIn(excluded, text)
