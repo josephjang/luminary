@@ -37,6 +37,8 @@ Use one email-owned note with independent issue sections, each keyed by account,
 
 Historical intake safeguards survive removal of the configuration, including after a settled archive. For listed and carried threads, find the newest account-scoped ledger row through targeted history lookup before cursor filtering or reversal classification. When that row is intake, compare the current message snapshot even without opt-in. A changed conversation needs individual handling; history never grants permission for a new automatic intake action.
 
+Read the previous ledger and preserved backlogs, then batch exact thread-ID searches across all historical email records for listed and carried identities, including potential reversals. Read only matching account-scoped tables and their continuations, retaining each thread's newest row and written-back answers. Do not load unrelated historical tables or impose a recent-run cutoff. Incomplete search coverage, unreadable history or uncertain ordering blocks any decision that depends on absence or the newest row.
+
 ## Risks
 
 A summary can hide a required action, a thread can gain a reply during a write, and a failed run can leave a marker without a completed row. Fail closed on incomplete evidence, bind actions to immutable message identity and keep recoverable state before the first write.
@@ -59,6 +61,9 @@ On 2026-12-12, walk through these synthetic cases in the standalone procedure an
 | Configuration is removed and the settled archive returns with an unchanged snapshot | Count one policy-driven reversal. Its new row supersedes the intake row, so it is not counted again. |
 | A newer ordinary row supersedes intake, or the matching thread ID belongs to another account | Use only the newest row for this account and thread. Do not revive the older intake decision or borrow another account's snapshot. |
 | Historical ordering or the intake snapshot cannot be established | Report the gap; no write or inferred reversal for that thread. |
+| Three listed threads after 1,000 runs of 50 unrelated rows | Read the previous ledger and backlogs, then batch searches for those IDs; no full historical table read. |
+| A candidate has a keep in an old continuation table, with a later written-back answer | Parse matching tables and use the newest account-scoped row with its current answer; never treat it as fresh. |
+| History search is truncated, unavailable or cannot establish absence | Report the gap and hold affected threads; no cutoff or missing-result inference permits intake. |
 | G interrupted after saving, before marking | Re-read and validate the existing section. No second digest for G. Edited, missing or ambiguous evidence blocks automatic recovery. |
 | Shared write fails, or only D's stored ID is corrupt | No removal for the failed file, or only D blocked by the isolated mismatch. |
 | A restored, then listed again. D times out and is found in the inbox. | One policy reversal for A. No inferred success, reversal or blind repeat for D. |
