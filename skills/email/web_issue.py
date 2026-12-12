@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timedelta
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -68,10 +69,36 @@ def download(url):
     return page
 
 
+class ClosingTags(HTMLParser):
+    """Locate real closing tags, ignoring comments, attributes and script text."""
+
+    def __init__(self):
+        super().__init__()
+        self.html_end = None
+        self.article_end = False
+
+    def handle_endtag(self, tag):
+        if tag == "html":
+            self.html_end = self.getpos()
+        elif tag == "article":
+            self.article_end = True
+
+
+def complete_html(raw):
+    boundaries = ClosingTags()
+    # One character per byte keeps parser positions aligned with the raw suffix.
+    boundaries.feed(raw.decode("latin-1"))
+    if boundaries.html_end is None or not boundaries.article_end:
+        return False
+    line, column = boundaries.html_end
+    offset = sum(len(part) + 1 for part in raw.split(b"\n")[:line - 1]) + column
+    return re.fullmatch(br"</html\s*>\s*(?:<!--(?:(?!-->).)*-->\s*)*",
+                        raw[offset:], re.I | re.S) is not None
+
+
 def document(url, fetch):
     raw = fetch(url)
-    require(raw.rstrip().lower().endswith(b"</html>") and b"</article>" in raw.lower(),
-            "incomplete HTML")
+    require(complete_html(raw), "incomplete HTML")
     parser = html.HTMLParser(encoding="utf-8", no_network=True, recover=False)
     try:
         tree = html.fromstring(raw, parser=parser)
