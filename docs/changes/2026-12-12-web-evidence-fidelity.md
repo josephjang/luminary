@@ -10,6 +10,10 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Resolve reference hrefs against the validated canonical edition URL without
+  fetching them. Reject conflicting base declarations. Emit only syntactically
+  public HTTPS references without credentials, nonstandard ports or queries;
+  retain labels and offsets. This does not establish DNS or destination safety.
 - Accept the exact registration example with `## Reader` at the start of
   the file, as well as titled profiles; retain exact headings and validation.
 - Serialize superscript boundaries as `[superscript]` and `[/superscript]`.
