@@ -216,4 +216,4 @@ These are the rules a check would enforce. A run that breaks one is a correction
 - An `act` thread is never archived or trashed without a question.
 - Every ledger row whose action is `ask` has a `proposed` value.
 - A kept thread leaves the inbox only on the user's answer about that thread or about the batch item that listed it; elapsed time, read state or a policy threshold never archives it.
-- A batch never trashes, never holds an `act`, `unsure`, suspicious, source-notification or person-written thread, and archives only items of a list the user approved, after checking each one again.
+- A batch never trashes, never holds an `act`, `unsure`, suspicious, source-notification or person-written thread, and archives only items the user approved, each from a list the user was shown, by approving the list or by naming the item, after checking each one again.
