@@ -1,5 +1,6 @@
 """Source fidelity regressions for the offline public-edition reader."""
 
+import hashlib
 import unittest
 
 from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, reader
@@ -24,6 +25,27 @@ class ExtractionTests(unittest.TestCase):
         self.assertIn('Deep text.', text)
         self.assertIn('Final caveat.', text)
         self.assertEqual(rows[-1]['characters'], len(text))
+
+    def test_superscripts_preserve_exponents_and_footnotes(self):
+        rows = self.read('<p>Capacity: 10<sup>6</sup> tokens.</p>'
+                         '<p>Result<sup><a href="https://notes.example/">1</a></sup>'
+                         ' is provisional. x<sup><em>n</em> + 1</sup>.</p>'
+                         '<p><a href="https://paper.example/">Paper</a></p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertEqual(text, 'Capacity: 10[superscript]6[/superscript] tokens.\n'
+                         'Result[superscript]1[/superscript] is provisional. '
+                         'x[superscript]n + 1[/superscript].\nPaper\n')
+        links = [row['reference'] for row in rows if 'reference' in row]
+        self.assertEqual([link['offset'] for link in links],
+                         [text.index('1[/superscript]'), text.index('Paper')])
+        self.assertEqual(rows[-1]['characters'], len(text))
+        self.assertEqual(rows[0]['text_sha256'], hashlib.sha256(text.encode()).hexdigest())
+
+    def test_empty_and_nested_superscripts_retain_boundaries(self):
+        rows = self.read('<p>A<sup></sup>B<sup>x<sup>2</sup>y</sup>C</p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertEqual(text, 'A[superscript][/superscript]B[superscript]'
+                         'x[superscript]2[/superscript]y[/superscript]C\n')
 
     def test_all_headings_separate_numerical_claims(self):
         for level in range(1, 7):

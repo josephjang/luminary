@@ -1,0 +1,29 @@
+# Change Proposal: Preserve public edition evidence
+
+## Problem
+
+The web-newsletter workflow recorded in `2026-12-12-ainews-prompt-reference`
+requires the published edition as its sole evidence. Review probes found that
+flattened superscripts change quantities, accessibility-only hiding removes
+visible text, a symmetric delivery window admits future editions, and harmless
+footer comments prevent complete editions from being read.
+
+## Decisions
+
+- Serialize superscript boundaries as `[superscript]` and `[/superscript]`.
+  These mark original formatting, not an inferred exponent: superscripts may
+  also be footnotes. Composition must preserve that distinction. Reference
+  offsets, character counts and the text hash describe the annotated text.
+- Exclude HTML `hidden` subtrees before text, media and references, retaining
+  their outside tails. Hold an article with a hidden ancestor. Keep visually
+  visible `aria-hidden` text; accessibility hiding alone is not visual hiding.
+- Require publication at or before receipt, with at most 48 elapsed hours.
+- Accept complete trailing comments and whitespace after the closing HTML
+  tag; retain truncation and parser-damage checks.
+
+## Verification and observation
+
+Use offline regressions for exponents, footnotes, visibility, delivery-window
+boundaries and footer comments. Confirm each changed behavior against the
+unfixed code. By 2026-12-26, review unresolved reads and checked notes for
+altered figures, missing qualifications and wrong-edition matches.
