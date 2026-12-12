@@ -10,5 +10,6 @@ Follow `skills/email/SKILL.md` at the repository root. That file is the procedur
 - Question tool: `AskUserQuestion`. When this session does not have it, follow "Without a question tool".
 - Context list, search and facts: as the record skill's adapter (`.claude/skills/record/SKILL.md`) names them.
 - Notes: the file tools, on the paths the configuration gives (`notes`, `area`). Write the run record and any other long file with the file-writing tool, not a shell heredoc: a long heredoc fails on the shell's command-length limit.
+- Newsletter intake: construct `https://mail.google.com/mail/?authuser=<account>#all/<thread id>` from the verified account and connector thread ID, encoding each component. Say when untested. Use only message-ID-scoped marker and INBOX label operations on the reviewed message, with a fresh thread read for verification. If only whole-thread archive is available, leave removal pending.
 - Tool scope: during a run use nothing but the above, the lookups the policy names, and what the record skill's adapter names for writing the record. No WebFetch, no WebSearch, no other MCP server.
 - The run record goes to `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` as `skills/record/SKILL.md` and `templates/run.md` say, with the fields the procedure adds.
