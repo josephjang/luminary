@@ -99,7 +99,8 @@ def resolve(settings, subject, received, fetch):
                 matches.append((entry, anchor.get("href", "")))
     entry, path = one(matches, "missing or ambiguous edition")
     published = one(entry.xpath(".//time/@datetime"), "missing or ambiguous publication time")
-    require(abs(delivery - instant(published)) <= timedelta(days=2), "delivery mismatch")
+    require(timedelta(0) <= delivery - instant(published) <= timedelta(days=2),
+            "delivery mismatch")
     # Only a single literal slug on the configured origin. No URL joining or redirects.
     require(re.fullmatch(re.escape(settings["prefix"]) + r"[a-zA-Z0-9][a-zA-Z0-9_-]*/?", path),
             "unapproved issue path")

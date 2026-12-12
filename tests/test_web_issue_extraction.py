@@ -7,10 +7,43 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
-    def read(self, content):
+    def read(self, content, received=DATE):
         body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>{content}</article>'
         pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
-        return list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+        return list(reader.read_issue(PROFILE, SUBJECT, received, pages.__getitem__))
+
+    def test_delivery_window_includes_publication_and_48_hours(self):
+        for received in (DATE, '2026-02-10T23:00:00+09:00',
+                         '2026-02-12T14:00:00Z', '2026-02-12T06:00:00-08:00'):
+            with self.subTest(received=received):
+                rows = self.read('<p>Correct edition.</p>', received=received)
+                self.assertEqual(rows[0]['published'], DATE)
+                self.assertEqual(rows[-1]['end'], ISSUE)
+
+    def test_future_publication_holds_before_fetching_issue(self):
+        for received in ('2026-02-09T14:00:00Z', '2026-02-10T13:59:59.999999Z',
+                         '2026-02-10T22:59:59+09:00'):
+            with self.subTest(received=received):
+                calls = []
+
+                def fetch(url):
+                    calls.append(url)
+                    if url == INDEX:
+                        return page(INDEX, ENTRY)
+                    body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                            '<article><p>Future edition.</p></article>')
+                    return page(ISSUE, body)
+
+                stream = reader.read_issue(PROFILE, SUBJECT, received, fetch)
+                with self.assertRaisesRegex(reader.Hold, 'delivery mismatch'):
+                    next(stream)
+                self.assertEqual(calls, [INDEX])
+
+    def test_delivery_older_than_48_hours_holds(self):
+        for received in ('2026-02-12T14:00:00.000001Z', '2026-02-13T14:00:00Z'):
+            with self.subTest(received=received), self.assertRaisesRegex(
+                    reader.Hold, 'delivery mismatch'):
+                self.read('<p>Old edition.</p>', received=received)
 
     def test_excessive_depth_holds_before_emitting_records(self):
         content = ('<p>Lead paragraph.</p>' + '<span>' * 300 + 'Deep text.'
