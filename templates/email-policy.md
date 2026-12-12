@@ -79,6 +79,25 @@ updated: YYYY-MM-DD
 
 - none
 
+## Kept review
+
+<!-- Optional. Without this section, kept threads stay in the inbox until a newer message arrives.
+     With it, each run presents again the kept threads that have a reason to be reviewed (skills/email/SKILL.md, "Kept review"):
+     a date within the deadline window, later evidence about the same matter, or age past a review class's threshold.
+     Age only proposes; nothing leaves the inbox without your answer. -->
+
+- Kept threads reviewed per run: 20
+- Deadline window: 7 days
+- Review classes: none <!-- sender classes and their age thresholds, for example "<class>: 14 days". none: no age trigger. -->
+
+## Batch review
+
+<!-- Optional. Sender classes whose asked threads, new or under review, are shown as one numbered list with a link back to each thread,
+     answered at once: approve as proposed, approve with exceptions, or later. A batch only archives, and only approved items.
+     Threads that need action, are unsure, suspicious, written by a person, or carry a date or a security matter are never in a batch. -->
+
+- Batch classes: none
+
 ## Questions and reports
 
 <!-- The proposal in a question follows the agent's content judgment: act and know propose keep,
