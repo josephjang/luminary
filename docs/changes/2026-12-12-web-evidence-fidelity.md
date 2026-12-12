@@ -10,6 +10,10 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Decode HTML strictly with BOM, HTTP charset, then the first in-document
+  charset in the first 1024 bytes, in that order; use UTF-8 when none exists.
+  Support common HTML text encodings, reject unsupported declarations or
+  invalid byte sequences, and preserve the original download byte limit.
 - Accept root-relative and absolute HTTPS edition links with exactly the
   configured origin and the existing literal prefix plus single slug.
   Credentials, ports, queries, fragments, redirects and other origins remain

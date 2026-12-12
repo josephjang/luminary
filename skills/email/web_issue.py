@@ -1,5 +1,6 @@
 """Resolve a registered public newsletter edition. See web-issue.md before use."""
 
+import codecs
 import hashlib
 import json
 import re
@@ -7,6 +8,8 @@ import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timedelta
+from dataclasses import dataclass
+from email.message import Message
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -59,6 +62,12 @@ def profile(note):
     return settings, prompt.strip()
 
 
+@dataclass(frozen=True)
+class Download:
+    content: bytes
+    charset: str | None = None
+
+
 def download(url):
     # Neither the subject nor any address from mail is a request argument.
     result = subprocess.run(
@@ -68,7 +77,60 @@ def download(url):
         capture_output=True, timeout=35, check=True)
     page, _, status = result.stdout.rpartition(b"\n")
     require(status.lower().split(b";")[0].strip() == b"200 text/html", "unexpected HTTP response")
-    return page
+    header = Message()
+    header['content-type'] = status.decode('ascii')[4:]
+    return Download(page, header.get_content_charset())
+
+
+class MetaCharset(HTMLParser):
+    """Read actual meta declarations, excluding comments and script contents."""
+
+    def __init__(self):
+        super().__init__()
+        self.charset = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'meta' or self.charset is not None:
+            return
+        attrs = dict(attrs)
+        if attrs.get('charset'):
+            self.charset = attrs['charset']
+        elif attrs.get('http-equiv', '').lower() == 'content-type':
+            header = Message()
+            header['content-type'] = attrs.get('content', '')
+            self.charset = header.get_content_charset()
+
+
+def decode_html(source):
+    """Strict decoding: BOM > HTTP > early meta > UTF-8; never guess on errors."""
+    raw, charset = ((source.content, source.charset) if isinstance(source, Download)
+                    else (source, None))
+    require(len(raw) <= 8388608, "HTML exceeds byte limit")
+    if raw.startswith(codecs.BOM_UTF8):
+        encoding = 'utf-8-sig'
+    elif raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        encoding = 'utf-16'
+    else:
+        if charset is None:
+            meta = MetaCharset()
+            meta.feed(raw[:1024].decode('latin-1'))
+            charset = meta.charset
+        try:
+            encoding = codecs.lookup(charset or 'utf-8').name
+        except LookupError as exc:
+            raise Hold('unsupported HTML charset') from exc
+        # Python also exposes transforms and escape codecs, which are not HTML encodings.
+        require(encoding in {'utf-8', 'ascii', 'shift_jis', 'euc_jp', 'euc_kr',
+                             'gb2312', 'gbk', 'gb18030', 'big5', 'big5hkscs',
+                             'koi8-r', 'koi8-u', 'mac-roman'}
+                or re.fullmatch(r'(?:iso8859-\d+|cp125[0-8])', encoding),
+                'unsupported HTML charset')
+    try:
+        text = raw.decode(encoding, errors='strict')
+    except UnicodeError as exc:
+        raise Hold('damaged HTML encoding') from exc
+    require('\ufffd' not in text and '\x00' not in text, 'damaged HTML encoding')
+    return text.encode('utf-8')
 
 
 class ClosingTags(HTMLParser):
@@ -99,7 +161,7 @@ def complete_html(raw):
 
 
 def document(url, fetch):
-    raw = fetch(url)
+    raw = decode_html(fetch(url))
     require(complete_html(raw), "incomplete HTML")
     parser = html.HTMLParser(encoding="utf-8", no_network=True, recover=False)
     try:

@@ -1,13 +1,57 @@
 """Source fidelity regressions for the offline public-edition reader."""
 
+import codecs
 import hashlib
 from pathlib import Path
 import unittest
+from unittest.mock import Mock, patch
 
 from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, reader
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_encoding_precedence_and_fallback(self):
+        body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                '<article>Price: £5</article>')
+        raw = page(ISSUE, body)
+        for source in (
+                raw,
+                raw.decode().replace('<head>', '<head><meta charset="windows-1252">')
+                .encode('windows-1252'),
+                raw.decode().replace('<head>', '<head><meta http-equiv="Content-Type" '
+                                    'content="text/html; charset=windows-1252">')
+                .encode('windows-1252'),
+                reader.Download(codecs.BOM_UTF8 + raw, 'windows-1252'),
+                reader.Download(raw.decode().encode('utf-16'), 'windows-1252')):
+            with self.subTest(source=source):
+                tree = reader.document(ISSUE, lambda url: source)
+                self.assertIn('Price: £5', tree.text_content())
+
+    def test_unsupported_and_damaged_decoding_hold(self):
+        raw = page(ISSUE, '<article>Price: £5</article>')
+        for source in (reader.Download(raw, 'not-an-encoding'),
+                       reader.Download(raw, 'unicode-escape'),
+                       raw.decode().encode('windows-1252'),
+                       reader.Download(raw.replace(b'Price', b'\x81Price'), 'windows-1252'),
+                       raw.replace(b'Price', '\ufffdPrice'.encode()),
+                       raw.replace(b'<head>', b'<head><meta charset="unknown">')):
+            with self.subTest(source=source), self.assertRaises(reader.Hold):
+                reader.document(ISSUE, lambda url: source)
+
+    def test_http_charset_preserves_currency(self):
+        body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                '<article>Price: £5</article>')
+        for meta in ('', '<meta charset="windows-1252">', '<meta charset="utf-8">'):
+            pages = {INDEX: page(INDEX, ENTRY),
+                     ISSUE: page(ISSUE, body).decode().replace('<head>', '<head>' + meta)
+                     .encode('windows-1252')}
+            with self.subTest(meta=meta), patch.object(reader.subprocess, 'run',
+                    side_effect=lambda args, **kw: Mock(stdout=pages[args[-1]]
+                                                       + b'\n200 text/html; charset="windows-1252"')):
+                rows = list(reader.read_issue(PROFILE, SUBJECT, DATE, reader.download))
+                self.assertIn('Price: £5', ''.join(row.get('text', '') for row in rows))
+                self.assertEqual(rows[-1]['end'], ISSUE)
+
     def test_absolute_same_origin_edition_matches_relative_link(self):
         body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>Complete.</article>'
         pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
