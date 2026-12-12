@@ -113,6 +113,24 @@ def hidden(node):
                          r"\s*(?:!important\s*)?(?:;|$)", style) is not None)
 
 
+def media_descriptions(node):
+    descriptions = []
+    for kind in ("alt", "aria-label", "title"):
+        value = clean(node.get(kind, ""))
+        if value:
+            descriptions.append({"kind": kind, "text": value})
+    if node.tag == "svg":
+        for child in node.xpath(".//title|.//desc|.//text"):
+            value = clean(child.text_content())
+            if value:
+                descriptions.append({"kind": child.tag, "text": value})
+    else:
+        value = clean(node.text_content())
+        if value:
+            descriptions.append({"kind": "fallback", "text": value})
+    return descriptions
+
+
 def article(tree, title, published):
     heading = one(tree.xpath('//main//h1[not(ancestor::article)]'), "ambiguous title")
     require(clean(heading.text_content()) == title, "wrong edition title")
@@ -125,9 +143,7 @@ def article(tree, title, published):
             node.drop_tree()
     for node in body.xpath(".//script|.//style|.//noscript|.//template|.//input|.//textarea|.//nav|.//comment()"):
         node.drop_tree()
-    media = body.xpath(".//iframe|.//img|.//video|.//audio|.//object")
-    for node in media:
-        node.drop_tree()
+    media_tags = {"iframe", "img", "video", "audio", "object", "svg", "embed"}
     blocks = {"address", "article", "aside", "blockquote", "dd", "details", "div",
               "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form",
               "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "legend",
@@ -135,20 +151,30 @@ def article(tree, title, published):
               "tbody", "td", "tfoot", "th", "thead", "tr", "ul"}
     # Identical link labels can point at different evidence. Preserve their
     # exact positions without inserting destinations into quoted text.
-    parts, links = [], []
+    parts, links, media = [], [], []
     position = 0
-    for event, node in etree.iterwalk(body, events=("start", "end")):
+    walk = etree.iterwalk(body, events=("start", "end"))
+    for event, node in walk:
         if not isinstance(node.tag, str):
             continue
-        if node is not body and (node.tag in blocks or node.tag == "br"):
+        if node is not body and (node.tag in blocks | media_tags or node.tag == "br"):
             if parts and not parts[-1].endswith("\n"):
                 parts.append("\n")
                 position += 1
         if event == "start":
+            if node.tag in media_tags:
+                descriptions = media_descriptions(node)
+                media.append({"offset": position, "element": node.tag,
+                              "descriptions": descriptions, "coverage": "unknown"})
+                # Descriptions are publisher text, never inspected visual evidence.
+                value = "".join(f'[{node.tag} {item["kind"]}: {item["text"]}]\n'
+                                for item in descriptions)
+                walk.skip_subtree()
+            else:
+                value = node.text
             if node.tag == "a" and node.get("href", "").startswith("https://"):
                 links.append({"offset": position, "label": clean(node.text_content()),
                               "url": node.get("href")})
-            value = node.text
         else:
             value = node.tail if node is not body else ""
         if value:
@@ -156,14 +182,14 @@ def article(tree, title, published):
             position += len(value)
     text = "".join(parts)
     require(clean(text) and "\ufffd" not in text, "empty or damaged article")
-    return text, links, len(media)
+    return text, links, media
 
 
 def read_issue(note, subject, received, fetch=download):
     settings, prompt = profile(note)
     url, title, published = resolve(settings, subject, received, fetch)
     text, links, media = article(document(url, fetch), title, published)
-    identity = dict(url=url, title=title, published=published, omitted_media=media,
+    identity = dict(url=url, title=title, published=published, omitted_media=len(media),
                     profile_sha256=hashlib.sha256(note.encode()).hexdigest(),
                     text_sha256=hashlib.sha256(text.encode()).hexdigest())
     yield identity
@@ -171,6 +197,8 @@ def read_issue(note, subject, received, fetch=download):
     # Bounded JSON lines can be read in ranges without losing the end of a long issue.
     for start in range(0, len(text), 1500):
         yield {"text": text[start:start + 1500]}
+    for item in media:
+        yield {"media": item}
     for link in links:
         yield {"reference": link}
     yield {"end": url, "characters": len(text), "references": len(links)}

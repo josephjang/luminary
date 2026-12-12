@@ -74,3 +74,40 @@ class ExtractionTests(unittest.TestCase):
         self.assertIn('Visible ending.', text)
         for excluded in ('hidden warning', 'aria warning', 'display warning', 'invisible warning'):
             self.assertNotIn(excluded, text)
+
+    def test_image_qualification_is_labeled_and_located(self):
+        rows = self.read('<h2>Promising result</h2>'
+                         '<img alt="Only one participant; no control group.">'
+                         '<p>Final caveat.</p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertIn('[img alt: Only one participant; no control group.]', text)
+        media = [row['media'] for row in rows if 'media' in row]
+        self.assertEqual(media, [{'offset': text.index('[img alt:'), 'element': 'img',
+                                 'descriptions': [{'kind': 'alt', 'text':
+                                                  'Only one participant; no control group.'}],
+                                 'coverage': 'unknown'}])
+        self.assertEqual(rows[0]['omitted_media'], len(media))
+        self.assertLess(media[0]['offset'], text.index('Final caveat.'))
+
+    def test_media_inventory_includes_svg_embed_and_unknown_descriptions(self):
+        rows = self.read('<p>Lead.</p><svg><title>Trial chart</title>'
+                         '<desc>One participant</desc></svg><embed src="/chart">'
+                         '<img alt=""><video title="Trial footage">Fallback warning</video>'
+                         '<audio></audio><iframe></iframe><object></object>'
+                         '<p><a href="https://paper.example/">Paper</a> Final caveat.</p>')
+        text = ''.join(row.get('text', '') for row in rows)
+        media = [row['media'] for row in rows if 'media' in row]
+        self.assertEqual([item['element'] for item in media],
+                         ['svg', 'embed', 'img', 'video', 'audio', 'iframe', 'object'])
+        self.assertEqual(rows[0]['omitted_media'], 7)
+        self.assertTrue(all(item['coverage'] == 'unknown' for item in media))
+        self.assertEqual(media[1]['descriptions'], [])
+        self.assertEqual(media[2]['descriptions'], [])
+        self.assertIn('[svg title: Trial chart]', text)
+        self.assertIn('[svg desc: One participant]', text)
+        self.assertIn('[video fallback: Fallback warning]', text)
+        self.assertEqual([item['offset'] for item in media],
+                         sorted(item['offset'] for item in media))
+        reference = next(row['reference'] for row in rows if 'reference' in row)
+        self.assertEqual(reference['offset'], text.index('Paper'))
+        self.assertEqual(rows[-1]['characters'], len(text))
