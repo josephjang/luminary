@@ -24,3 +24,26 @@ class ExtractionTests(unittest.TestCase):
         self.assertIn('Deep text.', text)
         self.assertIn('Final caveat.', text)
         self.assertEqual(rows[-1]['characters'], len(text))
+
+    def test_all_headings_separate_numerical_claims(self):
+        for level in range(1, 7):
+            with self.subTest(level=level):
+                rows = self.read(f'<h{level}>Revenue: $1</h{level}>'
+                                 '<p>2 customers participated.</p>')
+                text = ''.join(row.get('text', '') for row in rows)
+                self.assertEqual(text, 'Revenue: $1\n2 customers participated.\n')
+
+    def test_nested_blocks_preserve_inline_text_and_reference_offsets(self):
+        rows = self.read('Revenue: $1<div>2 customers<p>3 trials</p>4 sites</div>'
+                         '<p>micro<strong>chips</strong>: '
+                         '<a href="https://first.example/">Paper</a></p>'
+                         '<section><h6><a href="https://second.example/">Paper</a>'
+                         '</h6>Final caveat.</section>')
+        text = ''.join(row.get('text', '') for row in rows)
+        self.assertEqual(text, 'Revenue: $1\n2 customers\n3 trials\n4 sites\n'
+                         'microchips: Paper\nPaper\nFinal caveat.\n')
+        links = [row['reference'] for row in rows if 'reference' in row]
+        self.assertEqual([link['offset'] for link in links],
+                         [text.index('Paper'), text.rindex('Paper')])
+        self.assertEqual([link['url'] for link in links],
+                         ['https://first.example/', 'https://second.example/'])
