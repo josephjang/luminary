@@ -34,6 +34,7 @@ The inbox review on 2026-12-12 counted 184 marked threads in the inbox; 183 had 
 ## Decisions
 
 - Reuse the reversal listing and the existing ledger columns, rather than a new state store. The mailbox and the ledger already hold all the state (the earlier email-skill proposal's state rule).
+- This amends R7 of the earlier email-skill proposal (`2026-11-17-email-skill.md`): a thread already reported is reported again when it has a newer message, and now also when it is a kept thread with a review trigger.
 - Put thresholds in the policy: `Kept review` (per-run limit, deadline window, review classes with their age thresholds) and `Batch review` (batch classes). A policy without these sections behaves as before.
 - The age threshold only proposes. It is never a reason to archive without an answer.
 - The batch list is the question itself, so that an answer always refers to a list that was seen. A list too long for one question is split into several batches.
