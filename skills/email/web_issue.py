@@ -9,7 +9,7 @@ import unicodedata
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from lxml import etree, html
 
@@ -162,7 +162,29 @@ def media_descriptions(node):
     return descriptions
 
 
-def article(tree, title, published):
+def reference_url(href, canonical):
+    """Resolve reference data only; no DNS lookup or resource fetch is allowed."""
+    if (not href or not href.isprintable() or any(c.isspace() for c in href)
+            or "\\" in href or re.search(r"%(?![0-9a-fA-F]{2})", href)):
+        return None
+    try:
+        url = urljoin(canonical, href)
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        if (parts.scheme != "https" or parts.username is not None
+                or parts.password is not None or parts.port not in (None, 443)
+                or parts.query or "?" in url
+                or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}", host)
+                or host.endswith((".localhost", ".local", ".internal", ".lan", ".home", ".invalid"))):
+            return None
+    except ValueError:
+        return None
+    return url
+
+
+def article(tree, title, published, canonical):
+    bases = tree.xpath('//base[@href]/@href')
+    require(not bases or bases == [canonical], "conflicting base URL")
     heading = one(tree.xpath('//main//h1[not(ancestor::article)]'), "ambiguous title")
     require(clean(heading.text_content()) == title, "wrong edition title")
     times = tree.xpath('//main//time[not(ancestor::article)]/@datetime')
@@ -208,9 +230,11 @@ def article(tree, title, published):
                 walk.skip_subtree()
             else:
                 value = node.text
-            if node.tag == "a" and node.get("href", "").startswith("https://"):
-                links.append({"offset": position, "label": clean(node.text_content()),
-                              "url": node.get("href")})
+            if node.tag == "a":
+                target = reference_url(node.get("href", ""), canonical)
+                if target:
+                    links.append({"offset": position, "label": clean(node.text_content()),
+                                  "url": target})
         else:
             value = node.tail if node is not body else ""
         if value:
@@ -224,7 +248,7 @@ def article(tree, title, published):
 def read_issue(note, subject, received, fetch=download):
     settings, prompt = profile(note)
     url, title, published = resolve(settings, subject, received, fetch)
-    text, links, media = article(document(url, fetch), title, published)
+    text, links, media = article(document(url, fetch), title, published, url)
     identity = dict(url=url, title=title, published=published, omitted_media=len(media),
                     profile_sha256=hashlib.sha256(note.encode()).hexdigest(),
                     text_sha256=hashlib.sha256(text.encode()).hexdigest())

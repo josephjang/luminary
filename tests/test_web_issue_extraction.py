@@ -8,6 +8,57 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_relative_references_keep_destinations_labels_and_offsets(self):
+        targets = [('/resources/chips', 'https://journal.example/resources/chips'),
+                   ('paper', ISSUE + 'paper'),
+                   ('../paper', 'https://journal.example/p/paper'),
+                   ('#details', ISSUE + '#details'),
+                   ('//paper.example/spec', 'https://paper.example/spec')]
+        content = ''.join(f'<p>Read <a href="{href}">Paper</a>.</p>'
+                          for href, _ in targets)
+        body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>{content}</article>'
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            return pages[url]
+
+        rows = list(reader.read_issue(PROFILE, SUBJECT, DATE, fetch))
+        text = ''.join(row.get('text', '') for row in rows)
+        links = [row['reference'] for row in rows if 'reference' in row]
+        self.assertEqual([link['url'] for link in links], [url for _, url in targets])
+        self.assertEqual([link['offset'] for link in links], [5 + 12 * i for i in range(5)])
+        self.assertTrue(all(text[link['offset']:][:5] == link['label'] == 'Paper'
+                            for link in links))
+        self.assertEqual(rows[-1]['references'], 5)
+        self.assertEqual(calls, [INDEX, ISSUE])
+
+    def test_unsafe_references_are_not_emitted(self):
+        for href in ('http://paper.example/', 'javascript:alert(1)',
+                     'https://user:secret@paper.example/', 'https://paper.example:8443/',
+                     'https://localhost/', 'https://host.local/', 'https://127.0.0.1/',
+                     'https://[::1]/', 'https://paper.example/?token=secret',
+                     '/paper?token=secret', 'https://paper.example/has space',
+                     'https://paper.example/%zz', 'https://paper.example/\\bad'):
+            with self.subTest(href=href):
+                rows = self.read(f'<p>Read <a href="{href}">Paper</a>.</p>')
+                self.assertEqual(rows[-1]['references'], 0)
+                self.assertIn('Paper', ''.join(row.get('text', '') for row in rows))
+
+    def test_conflicting_reference_base_holds(self):
+        body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>Read me.</article>'
+        for base in ('https://other.example/', '/elsewhere/', ISSUE):
+            raw = page(ISSUE, body).replace(b'<head>', f'<head><base href="{base}">'.encode())
+            pages = {INDEX: page(INDEX, ENTRY), ISSUE: raw}
+            with self.subTest(base=base):
+                if base == ISSUE:
+                    self.assertEqual(list(reader.read_issue(PROFILE, SUBJECT, DATE,
+                                                           pages.__getitem__))[-1]['end'], ISSUE)
+                else:
+                    with self.assertRaisesRegex(reader.Hold, 'conflicting base URL'):
+                        list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+
     def test_documented_profile_starts_with_reader_heading(self):
         guide = Path('skills/email/web-issue.md').read_text()
         note = guide.split('~~~markdown\n', 1)[1].split('~~~', 1)[0]
