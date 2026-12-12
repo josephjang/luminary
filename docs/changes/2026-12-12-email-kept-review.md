@@ -54,4 +54,4 @@ Result on 2026-12-12: two dry runs by an independent agent applying the procedur
 
 ## Observation
 
-The next three email runs, or 2027-01-09, whichever comes first. Count kept threads in the inbox (expected to fall), newsletters kept past 14 days (expected to fall), review questions repeated for the same trigger (expected zero), batch items archived without approval (expected zero), reversals of batch archives (expected zero), and follow-up requests the user needed to settle a batch.
+The next three email runs, or 2027-01-09, whichever comes first. Count kept threads in the inbox (expected to fall), newsletters kept past 14 days (expected to fall), review questions repeated for the same trigger (expected zero), batch items archived without approval (expected zero), reversals of batch archives (expected zero), and follow-up requests the user needed to settle a batch. Also check that a batch thread link opens its thread; until one is seen to, the question says a link may not open.

@@ -7,7 +7,7 @@ Follow `skills/email/SKILL.md` at the repository root. That file is the procedur
 
 - Mail connector: the Gmail connector's tools. Load them with ToolSearch using the connector's name. They list and read threads, create and add a label, remove a thread from the inbox, and move a thread to the trash. When the connector needs authorization, stop and tell the user; do not look for another way in.
 - Connected account: the connector's profile, or the recipient address of the fetched threads when the connector has no profile call. Compare it with the policy's Accounts before fetching.
-- Thread link (Batch review): `https://mail.google.com/mail/?authuser=<account>#all/<thread id>`, from the connector's thread id and the connected account. `#all` opens the thread after it is archived too. Never use a link found in a message.
+- Thread link (Batch review): `https://mail.google.com/mail/?authuser=<account>#all/<thread id>`, from the thread id as the connector gives it (the id Gmail's own web addresses use) and the connected account. `#all` opens the thread after it is archived too. Never use a link found in a message. Until a run has seen such a link open its thread, the batch question says that a link may not open, and the run record says whether one was tried.
 - Question tool: `AskUserQuestion`. When this session does not have it, follow "Without a question tool".
 - Context list, search and facts: as the record skill's adapter (`.claude/skills/record/SKILL.md`) names them.
 - Notes: the file tools, on the paths the configuration gives (`notes`, `area`). Write the run record and any other long file with the file-writing tool, not a shell heredoc: a long heredoc fails on the shell's command-length limit.
