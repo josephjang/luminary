@@ -106,13 +106,24 @@ def resolve(settings, subject, received, fetch):
     return "https://" + urlsplit(index).netloc + path, title, published
 
 
+def hidden(node):
+    style = node.get("style", "").lower()
+    return ("hidden" in node.attrib or node.get("aria-hidden", "").lower() == "true"
+            or re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))"
+                         r"\s*(?:!important\s*)?(?:;|$)", style) is not None)
+
+
 def article(tree, title, published):
     heading = one(tree.xpath('//main//h1[not(ancestor::article)]'), "ambiguous title")
     require(clean(heading.text_content()) == title, "wrong edition title")
     times = tree.xpath('//main//time[not(ancestor::article)]/@datetime')
     require(len(times) == 1 and instant(times[0]) == instant(published), "wrong edition date")
     body = one(tree.xpath('//main//article'), "ambiguous article")
-    for node in body.xpath(".//script|.//style|.//noscript|.//template|.//form|.//nav|.//comment()"):
+    require(not any(hidden(node) for node in [body, *body.iterancestors()]), "hidden article")
+    for node in list(body.iterdescendants()):
+        if isinstance(node.tag, str) and hidden(node):
+            node.drop_tree()
+    for node in body.xpath(".//script|.//style|.//noscript|.//template|.//input|.//textarea|.//nav|.//comment()"):
         node.drop_tree()
     media = body.xpath(".//iframe|.//img|.//video|.//audio|.//object")
     for node in media:
