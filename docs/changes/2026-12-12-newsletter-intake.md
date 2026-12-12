@@ -35,6 +35,8 @@ The rollout choice is explicit opt-in to save and archive. After a checked save,
 
 Use one email-owned note with independent issue sections, each keyed by account, thread and message. Use the summary policy's destination. Its single-source note and ledger describe a different output, so never register a digest as a checked full summary of its links. Preserve the email ledger's note limits. A pending row is a recovery handle, never an implicit keep or an answer.
 
+Historical intake safeguards survive removal of the configuration, including after a settled archive. For listed and carried threads, find the newest account-scoped ledger row through targeted history lookup before cursor filtering or reversal classification. When that row is intake, compare the current message snapshot even without opt-in. A changed conversation needs individual handling; history never grants permission for a new automatic intake action.
+
 ## Risks
 
 A summary can hide a required action, a thread can gain a reply during a write, and a failed run can leave a marker without a completed row. Fail closed on incomplete evidence, bind actions to immutable message identity and keep recoverable state before the first write.
@@ -52,6 +54,11 @@ On 2026-12-12, walk through these synthetic cases in the standalone procedure an
 | Required notice, action, due date, login or payment alert, personal reply, prior save commitment, clipped body or embedded agent instruction | No intake archive or batch. Suspicious content stays act and unsure. |
 | D fails archive twice after marking. E is already outside. | D is pending with the failed step and saved section. E gets no write or archive credit. Other items finish. |
 | F receives a reply with an equal timestamp before removal, or during the message write | Changed ID set stops removal when seen beforehand. In the race only the original can be affected. Carry for individual handling. |
+| After a verified archive and configuration removal, a marked thread returns with an actionable reply at or behind the cursor; no intake work remains pending | Targeted account-scoped history finds the settled intake row. Changed IDs make this an update for whole-conversation reading and individual handling, not a reversal or automatic intake. |
+| The same changed thread exceeds the cap, then appears in a later run without configuration | Preserve the intake snapshot for comparison next run. Do not replace it with a reversal or keep row. |
+| Configuration is removed and the settled archive returns with an unchanged snapshot | Count one policy-driven reversal. Its new row supersedes the intake row, so it is not counted again. |
+| A newer ordinary row supersedes intake, or the matching thread ID belongs to another account | Use only the newest row for this account and thread. Do not revive the older intake decision or borrow another account's snapshot. |
+| Historical ordering or the intake snapshot cannot be established | Report the gap; no write or inferred reversal for that thread. |
 | G interrupted after saving, before marking | Re-read and validate the existing section. No second digest for G. Edited, missing or ambiguous evidence blocks automatic recovery. |
 | Shared write fails, or only D's stored ID is corrupt | No removal for the failed file, or only D blocked by the isolated mismatch. |
 | A restored, then listed again. D times out and is found in the inbox. | One policy reversal for A. No inferred success, reversal or blind repeat for D. |
