@@ -16,6 +16,8 @@ Own the checkpoint and verified-artifact contract in a shared intake section bef
 
 Use one shared checked-save checklist for identity discovery, unique reuse after fresh evidence checking, create-only writes, duplicate detection and saved-file read-back. Each route supplies its search identity and scope, destination, collision handling and output proof. Keep digest run-name reconciliation and web suffix allocation and exclusive issue ownership local. This prevents the two routes' persistence and recovery checks from drifting without changing their outputs.
 
+Batch initial canonical-identity and registered-alias discovery for the bounded run's web issues in that checklist. Keep source matches separate from account-scoped mailbox decisions and retain same-run saves. This avoids requesting the same initial discovery separately for every issue without introducing a persistent index. Fresh pre-create and post-save duplicate checks remain mandatory. Targeted refreshes are allowed only with complete change coverage across notes, records and trusted alias mappings; otherwise repeat the required identity search. No runtime search trace establishes a full-corpus speedup.
+
 ## Verification
 
 Walk through never-attempted removal after a verified marker, proven failure, timeout before read-back, removal with uncertain attribution, and legacy rows. Confirm that recording a later operation retains earlier effects and that an ambiguous removal cannot become a safe retry. These are procedure checks; the repository has no executable intake lifecycle harness.
@@ -23,6 +25,8 @@ Walk through never-attempted removal after a verified marker, proven failure, ti
 For both routes, verify that no marker or removal precedes a checked artifact, that shared Act rechecks its unchanged proof, and that a checkpoint failure blocks writes.
 
 Trace new saves, unique reuse, conflicting duplicates, an absent planned file and a missing previously verified file through the shared checklist. Confirm that web creation retains ownership through read-back and checkpoint publication, while digest collisions reconcile the reserved run name.
+
+For batched discovery, walk through multiple canonical URLs and historical aliases, two accounts receiving one source, an issue resolved after the initial batch, and a concurrent note or pending checkpoint appearing after discovery. Initial results may be shared; mailbox decisions remain separate and later checks must see the concurrent changes. With plain search tools or an incomplete change listing, repeat the required search. With complete change coverage, refresh created, edited, renamed and deleted paths and revalidate mappings before relying on the refreshed matches. Truncated searches never prove absence. These are procedure checks, not measured runtime performance.
 
 ## Observation
 
