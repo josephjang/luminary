@@ -172,6 +172,15 @@ def document(url, fetch):
             "damaged HTML")
     require(tree.xpath('/html/head/link[@rel="canonical"]/@href') == [url],
             "canonical URL mismatch")
+    bases = tree.xpath('//base[@href]/@href')
+    require(not bases or bases == [url], "conflicting base URL")
+    # Apply the same visibility rule to the index, issue identity and evidence.
+    require(not hidden(tree), "hidden article")
+    for node in list(tree.iterdescendants()):
+        if isinstance(node.tag, str) and (
+                node.tag in {"script", "style", "noscript", "template"} or hidden(node)):
+            node.drop_tree()
+    require(tree.xpath('//main//article'), "hidden article or missing content")
     return tree
 
 
@@ -185,16 +194,14 @@ def index_snapshot(index, fetch):
     return entries
 
 
-def resolve(settings, subject, received, fetch, snapshot=None):
+def resolve(settings, subject, received, get_index):
     prefix = settings["subject_prefix"]
     require(subject.startswith(prefix), "wrong publication")
     title = clean(subject[len(prefix):])
     require(title, "empty title")
     delivery = instant(received)
     index = settings["index"]
-    if snapshot is None:
-        snapshot = index_snapshot(index, fetch)
-    entry, path = one(snapshot.get(title, []), "missing or ambiguous edition")
+    entry, path = one(get_index().get(title, []), "missing or ambiguous edition")
     published = one(entry.xpath(".//time/@datetime"), "missing or ambiguous publication time")
     require(timedelta(0) <= delivery - instant(published) <= timedelta(days=2),
             "delivery mismatch")
@@ -255,8 +262,6 @@ def reference_url(href, canonical):
 
 
 def article(tree, title, published, canonical):
-    bases = tree.xpath('//base[@href]/@href')
-    require(not bases or bases == [canonical], "conflicting base URL")
     body = one(tree.xpath('//main//article'), "ambiguous article")
     headings = tree.xpath('//main//h1[not(ancestor::article)]')
     # Outer edition metadata takes precedence over internal section metadata.
@@ -266,11 +271,7 @@ def article(tree, title, published, canonical):
     if not times:
         times = body.xpath('.//time/@datetime')
     require(instant(one(times, "wrong edition date")) == instant(published), "wrong edition date")
-    require(not any(hidden(node) for node in [body, *body.iterancestors()]), "hidden article")
-    for node in list(body.iterdescendants()):
-        if isinstance(node.tag, str) and hidden(node):
-            node.drop_tree()
-    for node in body.xpath(".//script|.//style|.//noscript|.//template|.//input|.//textarea|.//nav|.//comment()"):
+    for node in body.xpath(".//input|.//textarea|.//nav|.//comment()"):
         node.drop_tree()
     media_tags = {"iframe", "img", "video", "audio", "object", "svg", "embed"}
     blocks = {"address", "article", "aside", "blockquote", "dd", "details", "div",
@@ -306,11 +307,13 @@ def article(tree, title, published, canonical):
                 walk.skip_subtree()
             else:
                 value = node.text
-            if node.tag == "a":
-                target = reference_url(node.get("href", ""), canonical)
+            if node.tag == "a" and node.get("href"):
+                target = reference_url(node.get("href"), canonical)
                 if target:
                     links.append({"offset": position, "label": clean(node.text_content()),
                                   "url": target})
+                else:
+                    links.append({"offset": position})
         else:
             value = node.tail if node is not body else ""
         if value:
@@ -323,13 +326,16 @@ def article(tree, title, published, canonical):
 
 def read_issue(note, subject, received, fetch=download):
     settings, prompt = profile(note)
-    yield from issue_records(note, settings, prompt, subject, received, fetch)
+    yield from issue_records(note, settings, prompt, subject, received, fetch,
+                             lambda: index_snapshot(settings["index"], fetch))
 
 
-def issue_records(note, settings, prompt, subject, received, fetch, snapshot=None):
-    url, title, published = resolve(settings, subject, received, fetch, snapshot)
+def issue_records(note, settings, prompt, subject, received, fetch, get_index):
+    url, title, published = resolve(settings, subject, received, get_index)
     text, links, media = article(document(url, fetch), title, published, url)
+    withheld = sum("url" not in link for link in links)
     identity = dict(url=url, title=title, published=published, omitted_media=len(media),
+                    withheld_references=withheld,
                     profile_sha256=hashlib.sha256(note.encode()).hexdigest(),
                     text_sha256=hashlib.sha256(text.encode()).hexdigest())
     yield identity
@@ -340,8 +346,8 @@ def issue_records(note, settings, prompt, subject, received, fetch, snapshot=Non
     for item in media:
         yield {"media": item}
     for link in links:
-        yield {"reference": link}
-    yield {"end": url, "characters": len(text), "references": len(links)}
+        yield {"reference" if "url" in link else "withheld_reference": link}
+    yield {"end": url, "characters": len(text), "references": len(links) - withheld}
 
 
 INPUT_ERRORS = (OSError, ValueError, TypeError, AttributeError,
@@ -352,19 +358,24 @@ def read_batch(note, requests, fetch=download):
     require(isinstance(requests, list), "invalid batch request")
     settings, prompt = profile(note)
     snapshot, failure = None, None
-    if requests:
-        try:
-            snapshot = index_snapshot(settings['index'], fetch)
-        except INPUT_ERRORS as exc:
-            failure = str(exc) if isinstance(exc, Hold) else 'invalid or unavailable index'
+
+    def get_index():
+        nonlocal snapshot, failure
+        if snapshot is None and failure is None:
+            try:
+                snapshot = index_snapshot(settings['index'], fetch)
+            except INPUT_ERRORS as exc:
+                failure = str(exc) if isinstance(exc, Hold) else 'invalid or unavailable index'
+        require(failure is None, failure)
+        return snapshot
+
     for ordinal, request in enumerate(requests):
         try:
             require(isinstance(request, dict) and set(request) == {'subject', 'received'},
                     'invalid request')
-            require(failure is None, failure)
             # Buffer one complete issue before exposing any of its evidence.
             rows = list(issue_records(note, settings, prompt, request['subject'],
-                                      request['received'], fetch, snapshot))
+                                      request['received'], fetch, get_index))
         except INPUT_ERRORS as exc:
             yield {'request': ordinal, 'hold': str(exc) if isinstance(exc, Hold)
                    else 'invalid input or unavailable source'}
