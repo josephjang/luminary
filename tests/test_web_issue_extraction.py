@@ -85,6 +85,15 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(list(reader.read_batch(PROFILE, [], fetch)), [{'batch_end': 0}])
         fetch.assert_not_called()
 
+    def test_invalid_batch_never_contacts_publisher(self):
+        requests = [{'subject': '[Other] Tiny chips', 'received': DATE},
+                    {'subject': SUBJECT, 'received': '2026-01-01'},
+                    {'subject': '[Brief]  ', 'received': DATE}, {}]
+        fetch = Mock(side_effect=AssertionError("unexpected network request"))
+        rows = list(reader.read_batch(PROFILE, requests, fetch))
+        self.assertEqual([r['request'] for r in rows if 'hold' in r], list(range(4)))
+        fetch.assert_not_called()
+
     def test_batch_article_failure_has_no_partial_records(self):
         other = ISSUE.replace('seven', 'eight')
         pages = {INDEX: page(INDEX, ENTRY + ENTRY.replace('Tiny chips', 'Good').replace('seven', 'eight')),
@@ -236,6 +245,28 @@ class ExtractionTests(unittest.TestCase):
                 with self.assertRaises(reader.Hold):
                     list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
 
+    def test_hidden_index_identity_stops_before_article_fetch(self):
+        for entry in (ENTRY.replace('<time ', '<time hidden '),
+                      ENTRY.replace('<a ', '<a style="display:none" '),
+                      ENTRY.replace('Tiny chips', 'Tiny <span hidden>chips</span>'),
+                      '<template>' + ENTRY + '</template>'):
+            fetch = Mock(return_value=page(INDEX, entry))
+            with self.subTest(entry=entry), self.assertRaises(reader.Hold):
+                list(reader.read_issue(PROFILE, SUBJECT, DATE, fetch))
+            fetch.assert_called_once_with(INDEX)
+
+    def test_nonvisible_metadata_cannot_identify_another_issue(self):
+        heading = '<h1>Tiny chips</h1>'
+        timestamp = f'<time datetime="{DATE}"></time>'
+        for metadata in ('<h1 hidden>Tiny chips</h1>' + timestamp,
+                         heading + f'<time hidden datetime="{DATE}"></time>',
+                         '<template>' + heading + timestamp + '</template>',
+                         '<h1>Tiny <span hidden>chips</span></h1>' + timestamp):
+            body = '<article>' + metadata + '<h2>Large bricks</h2><p>Other issue.</p></article>'
+            pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+            with self.subTest(metadata=metadata), self.assertRaises(reader.Hold):
+                next(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+
     def test_relative_references_keep_destinations_labels_and_offsets(self):
         targets = [('/resources/chips', 'https://journal.example/resources/chips'),
                    ('paper', ISSUE + 'paper'),
@@ -272,6 +303,9 @@ class ExtractionTests(unittest.TestCase):
             with self.subTest(href=href):
                 rows = self.read(f'<p>Read <a href="{href}">Paper</a>.</p>')
                 self.assertEqual(rows[-1]['references'], 0)
+                self.assertEqual(rows[0]['withheld_references'], 1)
+                self.assertIn({'withheld_reference': {'offset': 5}}, rows)
+                self.assertNotIn(href, str(rows))
                 self.assertIn('Paper', ''.join(row.get('text', '') for row in rows))
 
     def test_conflicting_reference_base_holds(self):

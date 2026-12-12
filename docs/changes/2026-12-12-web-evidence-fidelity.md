@@ -10,7 +10,14 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Exclude hidden and inert content before matching the publication index,
+  article identity or evidence. An invisible title or date cannot establish
+  an issue match. Record the positions of filtered references without
+  disclosing their URLs so the reader can detect missing required resources.
+
 - Group eligible issues using the same unchanged profile within one email run.
+  Validate the request and publication prefix locally before any request to
+  the publisher. A batch of invalid inputs requires no public index read.
   The batch reader downloads, validates, parses and indexes that publication's
   index once; each subject and receipt still resolves independently. No cache
   survives the invocation. Preserve the single-issue interface.
