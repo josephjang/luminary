@@ -90,6 +90,8 @@ updated: YYYY-MM-DD
 - Kept threads reviewed per run: 20
 - Deadline window: 7 days
 - Review classes: none <!-- sender classes and their age thresholds, for example "<class>: 14 days". none: no age trigger. -->
+- Summarize before archive: none <!-- sender classes, normally a newsletter class, whose kept threads are summarized into the email run's digest before they are presented for archive. Needs the summary policy's Save folder. An archive then needs your answer and a verified summary; an issue that cannot be summarized (a save commitment, something you need to know) is asked on its own, saying no summary will be left. none: kept threads are presented without a summary. -->
+- Summaries per run: 15 <!-- at most this many kept threads summarized per run; the rest wait for a later run. 0 turns summarizing off. -->
 
 ## Batch review
 
