@@ -265,7 +265,7 @@ def article(tree, title, published, canonical):
     times = tree.xpath('//main//time[not(ancestor::article)]/@datetime')
     if not times:
         times = body.xpath('.//time/@datetime')
-    require(len(times) == 1 and instant(times[0]) == instant(published), "wrong edition date")
+    require(instant(one(times, "wrong edition date")) == instant(published), "wrong edition date")
     require(not any(hidden(node) for node in [body, *body.iterancestors()]), "hidden article")
     for node in list(body.iterdescendants()):
         if isinstance(node.tag, str) and hidden(node):
