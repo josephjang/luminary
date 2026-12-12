@@ -37,6 +37,21 @@ updated: YYYY-MM-DD
 
 - none
 
+## Newsletter intake
+
+<!-- Optional, off by default. Set Intake mode to save-and-archive to authorize both
+     a digest per email run in the summary policy's Save folder and automatic archive
+     after each issue's summary and original locator are verified. Name one exact newsletter
+     class (know, ask, trash forbidden, into notes subject or line) and the activation
+     instant in ISO 8601 with offset. Keep existing read/save exceptions in the sender row.
+     Only sure optional issues judged file can override that row's floor and ask default.
+     The ledger still follows into notes. The digest holds paraphrases and mailbox links.
+     No linked reading, paid calls or change to previously kept mail. -->
+
+- Intake mode: off
+- Intake class: none
+- Intake start: none
+
 ## Record value
 
 <!-- What counts as "value as a record" for you: the kinds of mail you keep so you can find them later,
@@ -69,8 +84,8 @@ updated: YYYY-MM-DD
 ## Sender classes
 
 <!-- The first matching row wins. The last row, other, must stay.
-     default class: the ordinary floor, resolved by Sort item 5 of skills/email/SKILL.md, including its eligible source-notification exception.
-     auto or ask: outside the eligible source-notification exception, with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
+     default class: the ordinary floor, resolved by Sort item 5 of skills/email/SKILL.md, including its eligible source-notification and newsletter intake exceptions.
+     auto or ask: outside the eligible source-notification and newsletter intake exceptions, with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
        act and know threads never leave the inbox without your answer, and unsure threads are always asked; act and know rows write ask.
      trash: allowed or forbidden. Without an explicit mailbox answer or authorized disposal under the eligible source-notification exception,
        only drop threads of an allowed row are trashed; other threads selected to leave the inbox are archived.
