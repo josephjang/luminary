@@ -81,8 +81,9 @@ updated: YYYY-MM-DD
 
 ## Kept review
 
-<!-- Optional. Without this section, kept threads stay in the inbox until a newer message arrives.
-     With it, each run presents again the kept threads that have a reason to be reviewed (skills/email/SKILL.md, "Kept review"):
+<!-- Kept threads reviewed per run: 0 turns kept review off; kept threads then stay in the inbox until a newer message arrives.
+     A policy from before this section, which lacks it, behaves the same way.
+     Above 0, each run presents again the kept threads that have a reason to be reviewed (skills/email/SKILL.md, "Kept review"):
      a date within the deadline window, later evidence about the same matter, or age past a review class's threshold.
      Age only proposes; nothing leaves the inbox without your answer. -->
 

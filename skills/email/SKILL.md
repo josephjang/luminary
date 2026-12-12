@@ -68,7 +68,7 @@ Keep the priority order and processing cap above. From the previous ledger, reta
 
 ### Kept review
 
-Apply this only when the policy has a `Kept review` section; without one, kept threads stay as they are. Kept threads are not bounded by "Ignore threads older than".
+Apply this only when the policy has a `Kept review` section and its "Kept threads reviewed per run" is above 0; without the section, or with a limit of 0, kept threads stay as they are. Kept threads are not bounded by "Ignore threads older than".
 
 Leave out of the kept set, besides what its definition does not admit: carried-over `pending` and `later` rows (they are fetched above), rows with `proposed: source action` (their lifecycle is in "Source notifications"), and reversals detected in this run.
 
