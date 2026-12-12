@@ -1,12 +1,31 @@
 """Source fidelity regressions for the offline public-edition reader."""
 
 import hashlib
+from pathlib import Path
 import unittest
 
 from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, reader
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_documented_profile_starts_with_reader_heading(self):
+        guide = Path('skills/email/web-issue.md').read_text()
+        note = guide.split('~~~markdown\n', 1)[1].split('~~~', 1)[0]
+        self.assertTrue(note.startswith('## Reader\n'))
+        settings, prompt = reader.profile(note)
+        self.assertEqual(settings['index'], 'https://publisher.example/issues/')
+        self.assertIn('{content}', prompt)
+        self.assertEqual(reader.profile(PROFILE)[0]['index'], INDEX)
+
+    def test_profile_heading_boundaries_and_prompt_validation(self):
+        note = PROFILE[PROFILE.index('## Reader'):]
+        for bad in (note + '\n## Reader\n', note + '\n## Prompt\n',
+                    note.replace('## Reader', '### Reader'),
+                    note.replace('## Prompt', '## Prompt extra'),
+                    note.replace('{content}', ''), note + '{content}'):
+            with self.subTest(note=bad), self.assertRaises(reader.Hold):
+                reader.profile(bad)
+
     def read(self, content, received=DATE):
         body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>{content}</article>'
         pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
