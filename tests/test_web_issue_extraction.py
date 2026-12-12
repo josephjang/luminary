@@ -8,6 +8,45 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_absolute_same_origin_edition_matches_relative_link(self):
+        body = f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>Complete.</article>'
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+        expected = list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+        pages[INDEX] = page(INDEX, ENTRY.replace('/p/edition-seven/', ISSUE))
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            return pages[url]
+
+        self.assertEqual(list(reader.read_issue(PROFILE, SUBJECT, DATE, fetch)), expected)
+        self.assertEqual(calls, [INDEX, ISSUE])
+
+    def test_absolute_edition_targets_keep_narrow_fetch_boundary(self):
+        for target in ('https://other.example/p/edition-seven/',
+                       'http://journal.example/p/edition-seven/',
+                       'https://user@journal.example/p/edition-seven/',
+                       'https://journal.example:443/p/edition-seven/',
+                       'https://journal.example:8443/p/edition-seven/',
+                       ISSUE + '?token=x', ISSUE + '?', ISSUE + '#part', ISSUE + '#',
+                       'https://journal.example/p/edition-%37/',
+                       'https://journal.example/p/edition-a/b',
+                       'https://journal.example/p/edition-../evil',
+                       'https://journal.example/p/edition-seven/\t',
+                       '//journal.example/p/edition-seven/', '/p/edition-seven/?',
+                       '/p/edition-seven/#', 'p/edition-seven/'):
+            with self.subTest(target=target):
+                calls = []
+
+                def fetch(url):
+                    calls.append(url)
+                    self.assertEqual(url, INDEX)
+                    return page(INDEX, ENTRY.replace('/p/edition-seven/', target))
+
+                with self.assertRaisesRegex(reader.Hold, 'unapproved issue path'):
+                    list(reader.read_issue(PROFILE, SUBJECT, DATE, fetch))
+                self.assertEqual(calls, [INDEX])
+
     def test_article_identity_fields_support_inside_and_mixed_placement(self):
         heading = '<h1>Tiny chips</h1>'
         timestamp = f'<time datetime="{DATE}"></time>'

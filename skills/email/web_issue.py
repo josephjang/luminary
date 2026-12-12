@@ -130,10 +130,14 @@ def resolve(settings, subject, received, fetch):
     published = one(entry.xpath(".//time/@datetime"), "missing or ambiguous publication time")
     require(timedelta(0) <= delivery - instant(published) <= timedelta(days=2),
             "delivery mismatch")
-    # Only a single literal slug on the configured origin. No URL joining or redirects.
+    # Accept the two representations of the same origin, without URL joining.
+    origin = "https://" + urlsplit(index).netloc
+    if path.startswith(origin + "/"):
+        path = path[len(origin):]
+    # Only a single literal slug; credentials, ports, queries and fragments fail.
     require(re.fullmatch(re.escape(settings["prefix"]) + r"[a-zA-Z0-9][a-zA-Z0-9_-]*/?", path),
             "unapproved issue path")
-    return "https://" + urlsplit(index).netloc + path, title, published
+    return origin + path, title, published
 
 
 def hidden(node):

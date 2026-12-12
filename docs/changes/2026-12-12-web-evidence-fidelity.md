@@ -10,6 +10,10 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Accept root-relative and absolute HTTPS edition links with exactly the
+  configured origin and the existing literal prefix plus single slug.
+  Credentials, ports, queries, fragments, redirects and other origins remain
+  outside the edition fetch boundary; do not URL-join edition targets.
 - Prefer unambiguous outer edition identity fields. For each absent field,
   accept an unambiguous title or timestamp inside the sole article, checking
   it against the index. Outer identity still separates internal story headings.
