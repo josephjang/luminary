@@ -161,6 +161,11 @@ def article(tree, title, published):
             if parts and not parts[-1].endswith("\n"):
                 parts.append("\n")
                 position += 1
+        # Preserve formatting without guessing whether it denotes a power or footnote.
+        if node.tag == "sup":
+            marker = "[superscript]" if event == "start" else "[/superscript]"
+            parts.append(marker)
+            position += len(marker)
         if event == "start":
             if node.tag in media_tags:
                 descriptions = media_descriptions(node)
