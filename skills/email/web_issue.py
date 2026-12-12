@@ -72,7 +72,13 @@ def document(url, fetch):
     raw = fetch(url)
     require(raw.rstrip().lower().endswith(b"</html>") and b"</article>" in raw.lower(),
             "incomplete HTML")
-    tree = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
+    parser = html.HTMLParser(encoding="utf-8", no_network=True, recover=False)
+    try:
+        tree = html.fromstring(raw, parser=parser)
+    except etree.Error as exc:
+        raise Hold("damaged HTML") from exc
+    require(not any(error.level >= etree.ErrorLevels.ERROR for error in parser.error_log),
+            "damaged HTML")
     require(tree.xpath('/html/head/link[@rel="canonical"]/@href') == [url],
             "canonical URL mismatch")
     return tree
