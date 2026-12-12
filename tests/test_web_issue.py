@@ -2,7 +2,6 @@
 
 import hashlib
 import importlib.util
-from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
