@@ -72,6 +72,7 @@ On 2026-12-12, walk through these synthetic cases in the standalone procedure an
 | The same changed thread exceeds the cap, then appears in a later run without configuration | Preserve the intake snapshot for comparison next run. Do not replace it with a reversal or keep row. |
 | After repair a marked issue was kept. A reply has the same timestamp and the thread qualifies for optional age review | Exclude it from kept and batch selection before allocating slots, even when capped. Handle only the update. |
 | A verified archive is back with the same snapshot but the cursor still predates delivery | Count one reversal before cursor filtering. Attribute it to the individual answer or automatic policy that removed it. |
+| That restoration remains unmarked or ahead of the cursor on the next run | Its reversal carries the snapshot for comparison only. No second reversal, new handling or update. A changed ID set still makes an individual update. |
 | Configuration is removed and the settled archive returns with an unchanged snapshot | Count one policy-driven reversal. Its new row supersedes the intake row, so it is not counted again. |
 | A newer ordinary row supersedes intake, or the matching thread ID belongs to another account | Use only the newest row for this account and thread. Do not revive the older intake decision or borrow another account's snapshot. |
 | Historical ordering or the intake snapshot cannot be established | Report the gap; no write or inferred reversal for that thread. |

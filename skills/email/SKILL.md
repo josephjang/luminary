@@ -47,6 +47,8 @@ When the newest row is intake, compare the complete current message ID set and r
 
 For a verified intake archive back in the inbox with an unchanged snapshot, count a reversal once, even if the marker is absent or the cursor still predates receipt. Classify it before assigning the lists below. Exclude this reversal, changed intake snapshots and unresolved comparisons from optional kept review and batch allocation, including when a cap defers the update. See [intake recovery](newsletter-intake.md#fetch-and-recovery).
 
+When the newest row is a reversal with an agent-written `intake snapshot:`, use that snapshot for comparison only. An unchanged thread stays kept even when unmarked or ahead of the cursor. Exclude it from new, updated and reversal counts. Changed IDs or times make an individual update only. Hold unverifiable comparisons. Never revive the superseded decision.
+
 Fetch the inbox threads that are, in this order of priority:
 
 - carried over: the `pending` and `later` rows of the previous run;
