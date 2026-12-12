@@ -175,20 +175,26 @@ def document(url, fetch):
     return tree
 
 
-def resolve(settings, subject, received, fetch):
+def index_snapshot(index, fetch):
+    tree = document(index, fetch)
+    entries = {}
+    for entry in tree.xpath("//main//article"):
+        for anchor in entry.xpath(".//h2/a"):
+            entries.setdefault(clean(anchor.text_content()), []).append(
+                (entry, anchor.get("href", "")))
+    return entries
+
+
+def resolve(settings, subject, received, fetch, snapshot=None):
     prefix = settings["subject_prefix"]
     require(subject.startswith(prefix), "wrong publication")
     title = clean(subject[len(prefix):])
     require(title, "empty title")
     delivery = instant(received)
     index = settings["index"]
-    tree = document(index, fetch)
-    matches = []
-    for entry in tree.xpath("//main//article"):
-        for anchor in entry.xpath(".//h2/a"):
-            if clean(anchor.text_content()) == title:
-                matches.append((entry, anchor.get("href", "")))
-    entry, path = one(matches, "missing or ambiguous edition")
+    if snapshot is None:
+        snapshot = index_snapshot(index, fetch)
+    entry, path = one(snapshot.get(title, []), "missing or ambiguous edition")
     published = one(entry.xpath(".//time/@datetime"), "missing or ambiguous publication time")
     require(timedelta(0) <= delivery - instant(published) <= timedelta(days=2),
             "delivery mismatch")
@@ -317,7 +323,11 @@ def article(tree, title, published, canonical):
 
 def read_issue(note, subject, received, fetch=download):
     settings, prompt = profile(note)
-    url, title, published = resolve(settings, subject, received, fetch)
+    yield from issue_records(note, settings, prompt, subject, received, fetch)
+
+
+def issue_records(note, settings, prompt, subject, received, fetch, snapshot=None):
+    url, title, published = resolve(settings, subject, received, fetch, snapshot)
     text, links, media = article(document(url, fetch), title, published, url)
     identity = dict(url=url, title=title, published=published, omitted_media=len(media),
                     profile_sha256=hashlib.sha256(note.encode()).hexdigest(),
@@ -334,21 +344,58 @@ def read_issue(note, subject, received, fetch=download):
     yield {"end": url, "characters": len(text), "references": len(links)}
 
 
+INPUT_ERRORS = (OSError, ValueError, TypeError, AttributeError,
+                subprocess.SubprocessError, etree.Error)
+
+
+def read_batch(note, requests, fetch=download):
+    require(isinstance(requests, list), "invalid batch request")
+    settings, prompt = profile(note)
+    snapshot, failure = None, None
+    if requests:
+        try:
+            snapshot = index_snapshot(settings['index'], fetch)
+        except INPUT_ERRORS as exc:
+            failure = str(exc) if isinstance(exc, Hold) else 'invalid or unavailable index'
+    for ordinal, request in enumerate(requests):
+        try:
+            require(isinstance(request, dict) and set(request) == {'subject', 'received'},
+                    'invalid request')
+            require(failure is None, failure)
+            # Buffer one complete issue before exposing any of its evidence.
+            rows = list(issue_records(note, settings, prompt, request['subject'],
+                                      request['received'], fetch, snapshot))
+        except INPUT_ERRORS as exc:
+            yield {'request': ordinal, 'hold': str(exc) if isinstance(exc, Hold)
+                   else 'invalid input or unavailable source'}
+        else:
+            for row in rows:
+                yield {'request': ordinal, 'record': row}
+    yield {'batch_end': len(requests)}
+
+
 def main(args):
-    if len(args) != 1:
-        sys.exit("usage: web_issue.py PROFILE")
+    batch = len(args) == 2 and args[0] == '--batch'
+    if len(args) != 1 and not batch:
+        sys.exit("usage: web_issue.py [--batch] PROFILE")
     try:
-        note = Path(args[0]).read_text(encoding="utf-8")
-        request = json.loads(Path("request.json").read_text(encoding="utf-8"))
-        require(set(request) == {"subject", "received"}, "invalid request")
-        with Path("issue.jsonl").open("x", encoding="utf-8") as out:
-            for row in read_issue(note, request["subject"], request["received"]):
+        note = Path(args[-1]).read_text(encoding="utf-8")
+        request = json.loads(Path("requests.json" if batch else "request.json")
+                             .read_text(encoding="utf-8"))
+        if batch:
+            rows = read_batch(note, request)
+        else:
+            require(set(request) == {"subject", "received"}, "invalid request")
+            rows = read_issue(note, request["subject"], request["received"])
+        output = "batch.jsonl" if batch else "issue.jsonl"
+        with Path(output).open("x", encoding="utf-8") as out:
+            for row in rows:
                 print(json.dumps(row, ensure_ascii=False), file=out)
     except Hold as exc:
         sys.exit("hold: " + str(exc))
-    except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError, etree.Error):
+    except INPUT_ERRORS:
         sys.exit("hold: invalid input, unavailable source or failed write")
-    print("read: issue.jsonl")
+    print("read: " + output)
 
 
 if __name__ == "__main__":

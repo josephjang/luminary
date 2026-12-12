@@ -2,7 +2,12 @@
 
 import codecs
 import hashlib
+import io
+import json
+import os
+from contextlib import redirect_stdout
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
@@ -10,6 +15,93 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_batch_shares_one_index_and_matches_single_results(self):
+        entries, pages, requests = [], {}, []
+        for number in range(20):
+            title = f'Issue {number}'
+            url = ISSUE.replace('seven', str(number))
+            entries.append(ENTRY.replace('Tiny chips', title).replace('seven', str(number)))
+            pages[url] = page(url, f'<h1>{title}</h1><time datetime="{DATE}"></time>'
+                              f'<article>Evidence {number}.</article>')
+            requests.append({'subject': '[Brief] ' + title, 'received': DATE})
+        pages[INDEX] = page(INDEX, ''.join(entries))
+        with patch.object(reader, 'document', wraps=reader.document) as document:
+            rows = list(reader.read_batch(PROFILE, requests, pages.__getitem__))
+        self.assertEqual(sum(call.args[0] == INDEX for call in document.call_args_list), 1)
+        self.assertEqual(rows[-1], {'batch_end': 20})
+        for ordinal, request in enumerate(requests):
+            records = [row['record'] for row in rows if row.get('request') == ordinal]
+            self.assertEqual(records, list(reader.read_issue(PROFILE, **request,
+                                                            fetch=pages.__getitem__)))
+
+    def test_batch_isolates_holds_and_does_not_cache_between_runs(self):
+        requests = [{'subject': SUBJECT, 'received': DATE},
+                    {'subject': '[Brief] Missing', 'received': DATE},
+                    {'subject': SUBJECT, 'received': '2026-02-10T13:59:59Z'},
+                    {'subject': SUBJECT},
+                    {'subject': SUBJECT, 'received': DATE}]
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE,
+                 f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>Complete.</article>')}
+        fetch = Mock(side_effect=pages.__getitem__)
+        for run in range(2):
+            rows = list(reader.read_batch(PROFILE, requests, fetch))
+            self.assertEqual([row['request'] for row in rows if 'hold' in row], [1, 2, 3])
+            self.assertEqual([row['request'] for row in rows if 'end' in row.get('record', {})],
+                             [0, 4])
+            self.assertEqual(rows[-1], {'batch_end': 5})
+        self.assertEqual([call.args[0] for call in fetch.call_args_list].count(INDEX), 2)
+
+    def test_batch_failed_index_and_empty_batch(self):
+        requests = [{'subject': SUBJECT, 'received': DATE}] * 3
+        fetch = Mock(side_effect=reader.Hold('damaged HTML'))
+        rows = list(reader.read_batch(PROFILE, requests, fetch))
+        self.assertEqual(rows, [{'request': i, 'hold': 'damaged HTML'} for i in range(3)]
+                         + [{'batch_end': 3}])
+        fetch.assert_called_once_with(INDEX)
+        fetch.reset_mock()
+        self.assertEqual(list(reader.read_batch(PROFILE, [], fetch)), [{'batch_end': 0}])
+        fetch.assert_not_called()
+
+    def test_batch_article_failure_has_no_partial_records(self):
+        other = ISSUE.replace('seven', 'eight')
+        pages = {INDEX: page(INDEX, ENTRY + ENTRY.replace('Tiny chips', 'Good').replace('seven', 'eight')),
+                 ISSUE: page(ISSUE, '<article>Damaged identity.</article>'),
+                 other: page(other, f'<h1>Good</h1><time datetime="{DATE}"></time>'
+                             '<article>Complete.</article>')}
+        rows = list(reader.read_batch(PROFILE, [{'subject': SUBJECT, 'received': DATE},
+                         {'subject': '[Brief] Good', 'received': DATE}], pages.__getitem__))
+        self.assertEqual([row for row in rows if row.get('request') == 0],
+                         [{'request': 0, 'hold': 'ambiguous title'}])
+        self.assertEqual(rows[-2]['record']['end'], other)
+        self.assertEqual(rows[-1], {'batch_end': 2})
+
+    def test_batch_cli_writes_complete_output_without_overwriting(self):
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE,
+                 f'<h1>Tiny chips</h1><time datetime="{DATE}"></time><article>Complete.</article>')}
+        previous = Path.cwd()
+        with TemporaryDirectory() as directory:
+            try:
+                os.chdir(directory)
+                Path('profile.md').write_text(PROFILE)
+                Path('requests.json').write_text(json.dumps([
+                    {'subject': SUBJECT, 'received': DATE},
+                    {'subject': '[Brief] Missing', 'received': DATE}]))
+                with patch.object(reader.subprocess, 'run', side_effect=lambda args, **kw:
+                                  Mock(stdout=pages[args[-1]] + b'\n200 text/html')), \
+                        redirect_stdout(io.StringIO()) as stdout:
+                    reader.main(['--batch', 'profile.md'])
+                self.assertEqual(stdout.getvalue(), 'read: batch.jsonl\n')
+                original = Path('batch.jsonl').read_text()
+                rows = [json.loads(line) for line in original.splitlines()]
+                self.assertEqual(rows[-1], {'batch_end': 2})
+                self.assertEqual(rows[-2], {'request': 1, 'hold': 'missing or ambiguous edition'})
+                self.assertEqual(rows[-3]['record']['end'], ISSUE)
+                with self.assertRaises(SystemExit):
+                    reader.main(['--batch', 'profile.md'])
+                self.assertEqual(Path('batch.jsonl').read_text(), original)
+            finally:
+                os.chdir(previous)
+
     def test_encoding_precedence_and_fallback(self):
         body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
                 '<article>Price: £5</article>')
