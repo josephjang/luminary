@@ -45,6 +45,32 @@ class ExtractionTests(unittest.TestCase):
                     reader.Hold, 'delivery mismatch'):
                 self.read('<p>Old edition.</p>', received=received)
 
+    def test_complete_trailing_comments_preserve_issue(self):
+        body = (f'<h1>Tiny chips</h1><time datetime="{DATE}"></time>'
+                '<article><p>Complete édition.\nFinal caveat.</p></article>')
+        pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+        expected = list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+        for suffix in (b'<!-- generated successfully -->',
+                       b' \n<!-- first -->\n<!-- </html> --> \t\r\n', b'<!---->'):
+            with self.subTest(suffix=suffix):
+                pages = {INDEX: page(INDEX, ENTRY) + suffix,
+                         ISSUE: page(ISSUE, body) + suffix}
+                rows = list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+                self.assertEqual(rows, expected)
+
+    def test_incomplete_comments_and_embedded_closing_tags_hold(self):
+        complete = page(ISSUE, '<article>Complete edition.</article>')
+        for raw in (complete + b'<!-- unfinished',
+                    complete + b'<!-- unfinished </html>',
+                    complete[:-7] + b'<!-- </html> -->',
+                    complete[:-7] + b'<script>"</html>"',
+                    complete[:-7] + b'<div title="</html>',
+                    complete + b'<!-- valid --> garbage -->',
+                    complete + b'<!-- valid -->visible text',
+                    complete.replace(b'</article>', b'<!-- </article> -->')):
+            with self.subTest(raw=raw), self.assertRaisesRegex(reader.Hold, 'incomplete HTML'):
+                reader.document(ISSUE, lambda url: raw)
+
     def test_excessive_depth_holds_before_emitting_records(self):
         content = ('<p>Lead paragraph.</p>' + '<span>' * 300 + 'Deep text.'
                    + '</span>' * 300 + '<p>Final caveat.</p>')
