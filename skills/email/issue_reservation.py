@@ -54,6 +54,8 @@ def paths(root, owner):
 def changing(root):
     if fcntl is None:
         raise Hold("runtime lacks shared advisory locking")
+    if root.is_symlink() or (root / ".guard").is_symlink():
+        raise Hold("reservation paths must not redirect")
     root.mkdir(mode=0o700, exist_ok=True)
     # Never unlink this mutex: all sessions must lock the same inode.
     with (root / ".guard").open("a", encoding="utf-8") as guard:
@@ -80,29 +82,36 @@ def reserve(request):
                 out.write("\n")
 
 
-def release(request):
+def release(request, *, recovery=False):
     root, owner = prepare(request)
     with changing(root):
         targets = []
         for path in paths(root, owner):
             if not path.exists() and not path.is_symlink():
-                continue  # An interrupted acquisition may have created only some aliases.
+                if recovery:
+                    continue  # An interrupted acquisition may hold only some aliases.
+                raise Hold("incomplete ownership; reconcile the checkpoint")
             if path.is_symlink() or json.loads(path.read_text(encoding="utf-8")) != owner:
                 raise Hold("reservation owner differs; leave ownership pending")
             targets.append(path)
+        if not targets:
+            raise Hold("no ownership evidence remains")
         # Validate every surviving reservation before removing any.
         for path in targets:
             path.unlink()
 
 
 def main(args):
-    if args not in (["reserve"], ["release"]):
-        sys.exit("usage: issue_reservation.py reserve|release")
+    if args not in (["reserve"], ["release"], ["recover"]):
+        sys.exit("usage: issue_reservation.py reserve|release|recover")
     try:
         request = json.loads(Path("reservation.json").read_text(encoding="utf-8"))
         if not isinstance(request, dict):
             raise Hold("invalid reservation request")
-        {"reserve": reserve, "release": release}[args[0]](request)
+        if args[0] == "reserve":
+            reserve(request)
+        else:
+            release(request, recovery=args[0] == "recover")
     except Hold as exc:
         sys.exit("hold: " + str(exc))
     except (OSError, ValueError, TypeError, AttributeError):

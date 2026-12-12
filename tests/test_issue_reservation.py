@@ -111,8 +111,47 @@ class IssueReservationTests(unittest.TestCase):
         self.assertEqual(len(self.files()), 1)
         with self.assertRaises(reservation.Hold):
             reservation.reserve(self.request)
-        reservation.release(self.request)
+        with self.assertRaises(reservation.Hold):
+            reservation.release(self.request)
+        self.assertEqual(len(self.files()), 1)
+        reservation.release(self.request, recovery=True)
         self.assertEqual(self.files(), [])
+
+    def test_missing_ownership_never_confirms_release(self):
+        reservation.reserve(self.request)
+        for path in self.files():
+            path.unlink()
+        for recovery in (False, True):
+            with self.subTest(recovery=recovery), self.assertRaises(reservation.Hold):
+                reservation.release(self.request, recovery=recovery)
+
+    def test_missing_last_alias_preserves_earlier_ownership(self):
+        reservation.reserve(self.request)
+        root, owner = reservation.prepare(self.request)
+        first, last = reservation.paths(root, owner)
+        last.unlink()
+        with self.assertRaises(reservation.Hold):
+            reservation.release(self.request)
+        self.assertTrue(first.exists())
+        with self.assertRaises(reservation.Hold):
+            reservation.release(dict(self.request, token="c" * 32), recovery=True)
+        self.assertTrue(first.exists())
+
+    def test_redirected_reservation_paths_hold(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        root, _ = reservation.prepare(self.request)
+        root.symlink_to(elsewhere, target_is_directory=True)
+        with self.assertRaises(reservation.Hold):
+            reservation.reserve(self.request)
+        self.assertEqual(list(elsewhere.iterdir()), [])
+        root.unlink()
+        root.mkdir()
+        target = elsewhere / 'guard'
+        (root / '.guard').symlink_to(target)
+        with self.assertRaises(reservation.Hold):
+            reservation.reserve(self.request)
+        self.assertFalse(target.exists())
 
     def test_interrupted_process_does_not_lose_reservation(self):
         request_path = self.root / "reservation.json"
