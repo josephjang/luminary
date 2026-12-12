@@ -147,7 +147,7 @@ Report to the user in the configured language: the counts, then the `act` and `k
 
 ## Tool scope
 
-During a run the agent uses the mail connector, the notes under the configured root (the context notes among them), and the lookups the policy names. Nothing else: no web fetch or search, no other connector, no sending of anything anywhere. A need for more goes into Learned; it is not met on the spot.
+Use only the mail connector, notes under the configured root and named policy lookups. The sole public reading exception is [Web editions](web-issue.md) under an explicitly registered profile, through the local reader alone. It can request the fixed public index and a matching edition from that index. Never send mail data, notes or prompts to a site. No other web fetch, search, connector or outbound action. Record additional needs in Learned.
 
 ## Invariants
 

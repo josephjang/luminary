@@ -1,0 +1,173 @@
+"""Resolve a registered public newsletter edition. See web-issue.md before use."""
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from lxml import etree, html
+
+
+class Hold(ValueError):
+    """No edition can safely be offered for summarization."""
+
+
+def require(ok, reason):
+    if not ok:
+        raise Hold(reason)
+
+
+def one(items, label):
+    require(len(items) == 1, label)
+    return items[0]
+
+
+def clean(text):
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def instant(value):
+    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    require(result.utcoffset() is not None, "timestamp needs offset")
+    return result
+
+
+def profile(note):
+    require(note.count("\n## Prompt\n") == note.count("\n## Reader\n") == 1,
+            "missing or duplicate sections")
+    reader, prompt = note.split("\n## Prompt\n")
+    settings = json.loads(one(re.findall(
+        r"\n## Reader\n\n```json\n(.*?)\n```\n",
+        reader, re.S), "missing or ambiguous reader"))
+    require(prompt.count("{content}") == 1 and prompt.strip() != "{content}", "invalid prompt")
+    require(set(settings) == {"index", "prefix", "subject_prefix"}, "invalid reader keys")
+    index = settings["index"]
+    require(re.fullmatch(r"https://(?:[a-z0-9-]+\.)+[a-z]{2,}/(?:[\w-]+/)*", index, re.ASCII),
+            "invalid public index")
+    require(re.fullmatch(r"/(?:[a-z0-9-]+/)*[a-z0-9-]+/?", settings["prefix"]),
+            "invalid edition path")
+    require(isinstance(settings["subject_prefix"], str) and settings["subject_prefix"].strip(),
+            "invalid subject prefix")
+    return settings, prompt.strip()
+
+
+def download(url):
+    # Neither the subject nor any address from mail is a request argument.
+    result = subprocess.run(
+        ["curl", "-q", "-fsS", "--globoff", "--proto", "=https",
+         "--max-filesize", "8388608", "--max-time", "30",
+         "-w", "\n%{http_code} %{content_type}", "--", url],
+        capture_output=True, timeout=35, check=True)
+    page, _, status = result.stdout.rpartition(b"\n")
+    require(status.lower().split(b";")[0].strip() == b"200 text/html", "unexpected HTTP response")
+    return page
+
+
+def document(url, fetch):
+    raw = fetch(url)
+    require(raw.rstrip().lower().endswith(b"</html>") and b"</article>" in raw.lower(),
+            "incomplete HTML")
+    tree = html.fromstring(raw, parser=html.HTMLParser(encoding="utf-8", no_network=True))
+    require(tree.xpath('/html/head/link[@rel="canonical"]/@href') == [url],
+            "canonical URL mismatch")
+    return tree
+
+
+def resolve(settings, subject, received, fetch):
+    prefix = settings["subject_prefix"]
+    require(subject.startswith(prefix), "wrong publication")
+    title = clean(subject[len(prefix):])
+    require(title, "empty title")
+    delivery = instant(received)
+    index = settings["index"]
+    tree = document(index, fetch)
+    matches = []
+    for entry in tree.xpath("//main//article"):
+        for anchor in entry.xpath(".//h2/a"):
+            if clean(anchor.text_content()) == title:
+                matches.append((entry, anchor.get("href", "")))
+    entry, path = one(matches, "missing or ambiguous edition")
+    published = one(entry.xpath(".//time/@datetime"), "missing or ambiguous publication time")
+    require(abs(delivery - instant(published)) <= timedelta(days=2), "delivery mismatch")
+    # Only a single literal slug on the configured origin. No URL joining or redirects.
+    require(re.fullmatch(re.escape(settings["prefix"]) + r"[a-zA-Z0-9][a-zA-Z0-9_-]*/?", path),
+            "unapproved issue path")
+    return "https://" + urlsplit(index).netloc + path, title, published
+
+
+def article(tree, title, published):
+    heading = one(tree.xpath('//main//h1[not(ancestor::article)]'), "ambiguous title")
+    require(clean(heading.text_content()) == title, "wrong edition title")
+    times = tree.xpath('//main//time[not(ancestor::article)]/@datetime')
+    require(len(times) == 1 and instant(times[0]) == instant(published), "wrong edition date")
+    body = one(tree.xpath('//main//article'), "ambiguous article")
+    for node in body.xpath(".//script|.//style|.//noscript|.//template|.//form|.//nav|.//comment()"):
+        node.drop_tree()
+    media = body.xpath(".//iframe|.//img|.//video|.//audio|.//object")
+    for node in media:
+        node.drop_tree()
+    for node in body.xpath(".//br|.//p|.//li|.//div|.//tr|.//td|.//th|.//h1|.//h2|.//h3"):
+        node.tail = "\n" + (node.tail or "")
+    # Identical link labels can point at different evidence. Preserve their
+    # exact positions without inserting destinations into quoted text.
+    parts, links = [], []
+    position = 0
+    for event, node in etree.iterwalk(body, events=("start", "end")):
+        if not isinstance(node.tag, str):
+            continue
+        if event == "start":
+            if node.tag == "a" and node.get("href", "").startswith("https://"):
+                links.append({"offset": position, "label": clean(node.text_content()),
+                              "url": node.get("href")})
+            value = node.text
+        else:
+            value = node.tail if node is not body else ""
+        if value:
+            parts.append(value)
+            position += len(value)
+    text = "".join(parts)
+    require(clean(text) and "\ufffd" not in text, "empty or damaged article")
+    return text, links, len(media)
+
+
+def read_issue(note, subject, received, fetch=download):
+    settings, prompt = profile(note)
+    url, title, published = resolve(settings, subject, received, fetch)
+    text, links, media = article(document(url, fetch), title, published)
+    identity = dict(url=url, title=title, published=published, omitted_media=media,
+                    profile_sha256=hashlib.sha256(note.encode()).hexdigest(),
+                    text_sha256=hashlib.sha256(text.encode()).hexdigest())
+    yield identity
+    yield {"prompt": prompt}
+    # Bounded JSON lines can be read in ranges without losing the end of a long issue.
+    for start in range(0, len(text), 1500):
+        yield {"text": text[start:start + 1500]}
+    for link in links:
+        yield {"reference": link}
+    yield {"end": url, "characters": len(text), "references": len(links)}
+
+
+def main(args):
+    if len(args) != 1:
+        sys.exit("usage: web_issue.py PROFILE")
+    try:
+        note = Path(args[0]).read_text(encoding="utf-8")
+        request = json.loads(Path("request.json").read_text(encoding="utf-8"))
+        require(set(request) == {"subject", "received"}, "invalid request")
+        with Path("issue.jsonl").open("x", encoding="utf-8") as out:
+            for row in read_issue(note, request["subject"], request["received"]):
+                print(json.dumps(row, ensure_ascii=False), file=out)
+    except Hold as exc:
+        sys.exit("hold: " + str(exc))
+    except (OSError, ValueError, TypeError, AttributeError, subprocess.SubprocessError, etree.Error):
+        sys.exit("hold: invalid input, unavailable source or failed write")
+    print("read: issue.jsonl")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
