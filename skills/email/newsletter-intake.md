@@ -56,7 +56,7 @@ Inspect the editorial structure of this issue each time. A sender, subject patte
 | Several distinct section types | Keep section order. Apply the matching rule within each section, separating the lead argument from independent briefs. |
 | Only titles, pointers or teasers | Identify the topics available for selection and say the linked works were not read. A pointer alone supplies no evidence for a summary. |
 
-In the configured language, paraphrase what the issue actually says. Keep supporting passages only in working memory. Recheck every claim, attribution, name, figure, unit, date and qualification against its passage, and account for every substantive section. Omit unsupported detail. Never infer a linked work's contents. Label any pointer-only item unread. Separate any editorial selection from the author's claims.
+In the configured language, paraphrase what the issue actually says. Keep supporting passages only in working memory. Preserve attribution and qualifications, and account for every substantive section. Never infer a linked work's contents. Label any pointer-only item unread. Separate any editorial selection from the author's claims.
 
 When no structure fits, coverage is partial, a substantive item is only a pointer, or evidence or delivery fails, identify the gap and show only supported material. Keep the issue in the inbox as pending, with the reason and original locator. No fallback batch, silent keep or intake archive. Reassess on recovery and offer individual review for a persistent gap. Continue the other issues.
 

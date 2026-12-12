@@ -31,6 +31,8 @@ Use the existing email procedure, policy template, runtime adapter and run recor
 
 The initial proposal offered one reading cue per issue. Feedback during design and the earlier `2026-11-28-summary-roundup-format` correction favor a summary shaped by the issue itself. Reuse the summary skill's evidence and checking method within mail scope. A list of independent stories needs one unit per story, while a column needs an attributed argument. Keep linked works separate. A compact display may point to a checked summary but cannot substitute for missing coverage.
 
+Keep the common name, figure and supporting-evidence checklist in summary's Points and Check, incorporated by both intake routes. Local checks retain whole-issue coverage, attribution and qualifications, unread pointers, short quotations, safe resource links and archive-blocking conditions. Removing the repeated checklist changes its textual owner, not the evidence required.
+
 The rollout choice is explicit opt-in to save and archive. After a checked save, a sure content judgment of `file` can override the named newsletter row's `know` floor and `ask` default for that issue only. This narrows the sender-floor rule in `2026-11-19-email-content-judgment.md`. A content judgment of `know` or `act` still requires an individual answer. No approval list or new permission to dispose of existing mail is needed.
 
 Use one email-owned note with independent issue sections, each keyed by account, thread and message. Use the summary policy's destination. Its single-source note and ledger describe a different output, so never register a digest as a checked full summary of its links. Preserve the email ledger's note limits. A pending row is a recovery handle, never an implicit keep or an answer.
