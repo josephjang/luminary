@@ -28,7 +28,7 @@ Context notes, the context list and facts are what `AGENTS.md` ("Context notes")
 
 Answers the user can give: `keep` (leave in the inbox and do not ask again until a newer message arrives or a review trigger appears, see "Kept review"), `archive`, `trash`, `later` (ask again next run). On an `act` thread, `archive` or `trash` means the user has handled it elsewhere. On a `know` thread, `archive` means "seen". A batch (see "Batch review") is answered as a whole: approve as proposed, approve with exceptions by item number (an exception turns that item's proposal from `archive` to `keep` or from `keep` to `archive`), or `later`.
 
-A kept thread is a thread in the inbox whose newest ledger row left it there by a decision: `asked: keep`, or `action: none` with `asked: no` (an `act` thread that was reported). A review candidate is a kept thread with a review trigger (see "Kept review").
+A kept thread is a thread in the inbox, with no message newer than the cursor, whose newest ledger row is one of these: `asked: keep`; a reversal row (its reason starts with `reversed:`), since moving the thread back was the user's keep; or a reported `act` thread (`class: act`, `action: none`, `asked: no`, and a reason that does not start with `not done:`). No other row keeps a thread. A review candidate is a kept thread with a review trigger (see "Kept review").
 
 ## Preconditions
 
@@ -70,9 +70,9 @@ Keep the priority order and processing cap above. From the previous ledger, reta
 
 Apply this only when the policy has a `Kept review` section; without one, kept threads stay as they are. Kept threads are not bounded by "Ignore threads older than".
 
-Leave out of the kept set: carried-over `pending` and `later` rows (they are fetched above), rows with `proposed: source action` (their lifecycle is in "Source notifications"), rows whose reason starts with `not done:`, threads with a message newer than the cursor (they are updated threads), and reversals detected in this run.
+Leave out of the kept set, besides what its definition does not admit: carried-over `pending` and `later` rows (they are fetched above), rows with `proposed: source action` (their lifecycle is in "Source notifications"), and reversals detected in this run.
 
-A kept thread's reference date is the date of its newest deciding answer (`keep`, `archive` or `trash`), or, when its newest row has none (a reported `act` thread), the date of the run that wrote that row. A kept thread is a review candidate only on one of these triggers. Neither elapsed time nor read state shows that anything is done; age only makes a thread eligible to be presented with a proposal.
+A kept thread's reference date is the date of the answer in its newest row when that row is `asked: keep`; for a reversal row or a reported `act` thread, it is the date of the run that wrote that row. A kept thread is a review candidate only on one of these triggers. Neither elapsed time nor read state shows that anything is done; age only makes a thread eligible to be presented with a proposal.
 
 - `deadline`: a date the thread carries (a due date, a closing time, an event) has entered the policy's deadline window, or has passed, since its reference date. Approaching and passed are separate triggers, `deadline` and `deadline passed`, each judged on its own: a date already within the window at the reference date does not trigger `deadline`, and a date already past at the reference date does not trigger `deadline passed`, since the user kept it knowing. A date that was within the window but not yet past at the reference date still triggers `deadline passed` once it passes. Each is presented once for the same date.
 - `evidence`: a thread fetched in this run, a later ledger row, or a fact in a context note concerns the same concrete matter (the same order, payment, booking, account or request, not merely the same sender) and shows it done, changed or superseded. The evidence is identified by its source: the evidence thread id, or, for a fact with no thread id, the context note's path and the fact's date.
