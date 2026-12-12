@@ -38,7 +38,7 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `skills/stylist/SKILL.md` | The stylist skill: proposes an outfit from the user's own inventory by occasion and weather; its policy template is `templates/stylist-policy.md` |
 | `skills/summary/SKILL.md` | The summary skill: summarizes one source in the user's own format, checks it against the source, and says separately what it means for the user; its policy template is `templates/summary-policy.md` |
 | `skills/weather/SKILL.md` | The weather skill: gets a place's forecast from its national weather service, for a question or for another skill; its policy template is `templates/weather-policy.md` |
-| `skills/email/web_issue.py` | Optional public newsletter reader for registered profiles. Requires Python 3, lxml and curl. See [Web editions](skills/email/web-issue.md). |
+| `skills/email/web_issue.py` | Optional public newsletter reader for registered profiles. Requires Python 3.10 or later, lxml and curl. See [Web editions](skills/email/web-issue.md). |
 | `skills/summary/x_lookup.py` | Its optional fixed-route public X Post Lookup reader with OS keyring authentication |
 | `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
 | `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, keeps the result and the ledger in the notes, and marks the outcome and keeps verified summaries’ bookmarks in place by default. A separately authorized policy may move a newly verified item to a private archive or Trash; its policy template is `templates/bookmark-actions-policy.md` |
