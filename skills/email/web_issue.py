@@ -185,11 +185,15 @@ def reference_url(href, canonical):
 def article(tree, title, published, canonical):
     bases = tree.xpath('//base[@href]/@href')
     require(not bases or bases == [canonical], "conflicting base URL")
-    heading = one(tree.xpath('//main//h1[not(ancestor::article)]'), "ambiguous title")
+    body = one(tree.xpath('//main//article'), "ambiguous article")
+    headings = tree.xpath('//main//h1[not(ancestor::article)]')
+    # Outer edition metadata takes precedence over internal section metadata.
+    heading = one(headings or body.xpath('.//h1'), "ambiguous title")
     require(clean(heading.text_content()) == title, "wrong edition title")
     times = tree.xpath('//main//time[not(ancestor::article)]/@datetime')
+    if not times:
+        times = body.xpath('.//time/@datetime')
     require(len(times) == 1 and instant(times[0]) == instant(published), "wrong edition date")
-    body = one(tree.xpath('//main//article'), "ambiguous article")
     require(not any(hidden(node) for node in [body, *body.iterancestors()]), "hidden article")
     for node in list(body.iterdescendants()):
         if isinstance(node.tag, str) and hidden(node):

@@ -8,6 +8,36 @@ from test_web_issue import DATE, ENTRY, INDEX, ISSUE, PROFILE, SUBJECT, page, re
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_article_identity_fields_support_inside_and_mixed_placement(self):
+        heading = '<h1>Tiny chips</h1>'
+        timestamp = f'<time datetime="{DATE}"></time>'
+        for outside, inside in (('', heading + timestamp), (heading, timestamp),
+                                (timestamp, heading)):
+            with self.subTest(outside=outside):
+                body = outside + '<article>' + inside + '<p>Complete edition.</p></article>'
+                pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+                rows = list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+                self.assertEqual(rows[0]['title'], 'Tiny chips')
+                self.assertEqual(rows[0]['published'], DATE)
+                self.assertIn('Complete edition.', ''.join(row.get('text', '') for row in rows))
+
+    def test_ambiguous_or_conflicting_identity_still_holds(self):
+        heading = '<h1>Tiny chips</h1>'
+        timestamp = f'<time datetime="{DATE}"></time>'
+        for outside, inside in (
+                ('', heading * 2 + timestamp), ('', heading + timestamp * 2),
+                ('', '<h1>Wrong title</h1>' + timestamp),
+                ('', heading + timestamp.replace('14:00', '15:00')),
+                (heading * 2, heading + timestamp),
+                (timestamp * 2, heading + timestamp),
+                ('<h1>Wrong outer title</h1>', heading + timestamp),
+                (timestamp.replace('14:00', '15:00'), heading + timestamp)):
+            with self.subTest(outside=outside, inside=inside):
+                body = outside + '<article>' + inside + '<p>Complete edition.</p></article>'
+                pages = {INDEX: page(INDEX, ENTRY), ISSUE: page(ISSUE, body)}
+                with self.assertRaises(reader.Hold):
+                    list(reader.read_issue(PROFILE, SUBJECT, DATE, pages.__getitem__))
+
     def test_relative_references_keep_destinations_labels_and_offsets(self):
         targets = [('/resources/chips', 'https://journal.example/resources/chips'),
                    ('paper', ISSUE + 'paper'),

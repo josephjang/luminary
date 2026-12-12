@@ -10,6 +10,9 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Prefer unambiguous outer edition identity fields. For each absent field,
+  accept an unambiguous title or timestamp inside the sole article, checking
+  it against the index. Outer identity still separates internal story headings.
 - Resolve reference hrefs against the validated canonical edition URL without
   fetching them. Reject conflicting base declarations. Emit only syntactically
   public HTTPS references without credentials, nonstandard ports or queries;
