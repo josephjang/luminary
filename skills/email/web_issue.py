@@ -108,7 +108,8 @@ def resolve(settings, subject, received, fetch):
 
 def hidden(node):
     style = node.get("style", "").lower()
-    return ("hidden" in node.attrib or node.get("aria-hidden", "").lower() == "true"
+    # aria-hidden changes accessibility exposure, not visual visibility.
+    return ("hidden" in node.attrib
             or re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))"
                          r"\s*(?:!important\s*)?(?:;|$)", style) is not None)
 
