@@ -45,6 +45,8 @@ For every listed or carried thread, including the reversal listing below, use ta
 
 When the newest row is intake, compare the complete current message ID set and receipt times with its recorded snapshot **before cursor filtering or reversal classification**, whether settled or unfinished. Follow intake's Fetch and recovery rules: changed IDs, even at equal or older timestamps, make an update for whole-conversation reading and ordinary Sort with individual handling, never a batch or an inferred keep. Missing snapshot evidence blocks writes and reversal classification. Keep the ordinary priority, date bound and processing cap; a changed thread omitted by the cap retains its intake snapshot for comparison next run, without a reversal row superseding it. An unchanged settled item is not an update merely because the cursor lags; an unchanged restored archive can proceed to reversal classification below.
 
+For a verified intake archive back in the inbox with an unchanged snapshot, count a reversal once, even if the marker is absent or the cursor still predates receipt. Classify it before assigning the lists below. Exclude this reversal, changed intake snapshots and unresolved comparisons from optional kept review and batch allocation, including when a cap defers the update. See [intake recovery](newsletter-intake.md#fetch-and-recovery).
+
 Fetch the inbox threads that are, in this order of priority:
 
 - carried over: the `pending` and `later` rows of the previous run;
