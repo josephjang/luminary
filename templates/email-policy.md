@@ -46,11 +46,16 @@ updated: YYYY-MM-DD
      instant in ISO 8601 with offset. Keep existing read/save exceptions in the sender row.
      Only sure optional issues judged file can override that row's floor and ask default.
      The ledger still follows into notes. The digest holds paraphrases and mailbox links.
-     No linked reading, paid calls or change to previously kept mail. -->
+     No paid calls or change to previously kept mail. No web reading unless separately
+     registered below. Each Web editions entry must identify a publication and trusted
+     sender, profile file in this policy folder, start instant and approval to read the
+     public index and edition, save a standalone note and archive after verification.
+     Name any specific save commitment this replaces. See skills/email/web-issue.md. -->
 
 - Intake mode: off
 - Intake class: none
 - Intake start: none
+- Web editions: none
 
 ## Record value
 
