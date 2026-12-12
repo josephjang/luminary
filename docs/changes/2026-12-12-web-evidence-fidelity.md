@@ -10,6 +10,8 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Accept the exact registration example with `## Reader` at the start of
+  the file, as well as titled profiles; retain exact headings and validation.
 - Serialize superscript boundaries as `[superscript]` and `[/superscript]`.
   These mark original formatting, not an inferred exponent: superscripts may
   also be footnotes. Composition must preserve that distinction. Reference

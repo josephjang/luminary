@@ -39,6 +39,8 @@ def instant(value):
 
 
 def profile(note):
+    # A heading at the start of the file has the same boundary as later headings.
+    note = "\n" + note
     require(note.count("\n## Prompt\n") == note.count("\n## Reader\n") == 1,
             "missing or duplicate sections")
     reader, prompt = note.split("\n## Prompt\n")
