@@ -12,9 +12,13 @@ The recovery need recorded in `2026-12-12-newsletter-intake-handoff` and [the in
 
 Use two operation-keyed fields, `attempted-operation` and `verified-outcome`, for save, marker and removal. Preserve each operation's attempt count and outcome across checkpoints and carry. Set uncertainty before dispatch, then update only from verified evidence. Missing legacy fields require reconciliation, not assumed permission to retry. Keep explanation separate and retain existing lifecycle routing, storage, save checks and retry limits.
 
+Own the checkpoint and verified-artifact contract in a shared intake section before either save route. An artifact is a checked digest section or a checked standalone web note, bound to its route-specific source, identity, destination and proof. Shared Act consumes this contract directly; neither route inherits lifecycle rules from the other's save steps. Retain web profile and reservation checks and each route's output checks.
+
 ## Verification
 
 Walk through never-attempted removal after a verified marker, proven failure, timeout before read-back, removal with uncertain attribution, and legacy rows. Confirm that recording a later operation retains earlier effects and that an ambiguous removal cannot become a safe retry. These are procedure checks; the repository has no executable intake lifecycle harness.
+
+For both routes, verify that no marker or removal precedes a checked artifact, that shared Act rechecks its unchanged proof, and that a checkpoint failure blocks writes.
 
 ## Observation
 
