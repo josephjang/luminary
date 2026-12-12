@@ -95,7 +95,9 @@ updated: YYYY-MM-DD
 
 <!-- Optional. Sender classes whose asked threads, new or under review, are shown as one numbered list with a link back to each thread,
      answered at once: approve as proposed, approve with exceptions, or later. A batch only archives, and only approved items.
-     Threads that need action, are unsure, suspicious, written by a person, or carry a date or a security matter are never in a batch. -->
+     Never in a batch, asked on their own instead: threads that need action, are unsure, suspicious, source notifications or written by a person,
+     threads under review for a deadline, threads with a date you must act by (a due date, a closing time) or a security matter, threads proposed for trash,
+     and threads of a class not listed here. An issue, sale or event date alone does not keep a thread out. -->
 
 - Batch classes: none
 
