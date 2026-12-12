@@ -44,6 +44,7 @@ updated: YYYY-MM-DD
      after each issue's summary and original locator are verified. Name one exact newsletter
      class (know, ask, trash forbidden, into notes subject or line) and the activation
      instant in ISO 8601 with offset. Keep existing read/save exceptions in the sender row.
+     An individual archive answer cannot waive the checked save on either route.
      Only sure optional issues judged file can override that row's floor and ask default.
      The ledger still follows into notes. The digest holds paraphrases and mailbox links.
      No paid calls or change to previously kept mail. No web reading unless separately

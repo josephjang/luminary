@@ -41,6 +41,16 @@ Historical intake safeguards survive removal of the configuration, including aft
 
 Read the previous ledger and preserved backlogs, then batch exact thread-ID searches across all historical email records for listed and carried identities, including potential reversals. Read only matching account-scoped tables and their continuations, retaining each thread's newest row and written-back answers. Do not load unrelated historical tables or impose a recent-run cutoff. Incomplete search coverage, unreadable history or uncertain ordering blocks any decision that depends on absence or the newest row.
 
+### Individual review after a failed save
+
+The author confirmed the checked-save requirement in the review of this change.
+It binds the original issue through recovery, including after escalation or
+loss of opt-in. A mailbox answer cannot replace the missing summary. Ask about
+repair or deferral while blocked. A premature archive answer leaves the item
+pending and grants no future authority. After individual escalation, require
+a fresh individual decision on the verified issue before any removal.
+Keep unrelated incoming mail and earlier keep decisions on their own paths.
+
 ## Risks
 
 A summary can hide a required action, a thread can gain a reply during a write, and a failed run can leave a marker without a completed row. Fail closed on incomplete evidence, bind actions to immutable message identity and keep recoverable state before the first write.
@@ -68,6 +78,8 @@ On 2026-12-12, walk through these synthetic cases in the standalone procedure an
 | History search is truncated, unavailable or cannot establish absence | Report the gap and hold affected threads; no cutoff or missing-result inference permits intake. |
 | G interrupted after saving, before marking | Re-read and validate the existing section. No second digest for G. Edited, missing or ambiguous evidence blocks automatic recovery. |
 | Shared write fails, or only D's stored ID is corrupt | No removal for the failed file, or only D blocked by the isolated mismatch. |
+| An archive answer arrives after escalation for a failed digest or web save | Report the blocked step. No marker, archive, answer credit or queued removal. Carry through a capped run. |
+| The save is repaired after escalation | Verify the artifact and snapshot again. Only a fresh individual answer can authorize this message's removal. A reply invalidates the snapshot. |
 | A restored, then listed again. D times out and is found in the inbox. | One policy reversal for A. No inferred success, reversal or blind repeat for D. |
 | Older eight-column keep, pending source work, intake backlog over cap, same thread in another account | No intake for the keep. Only optional kept review can present it on a trigger. Preserve both backlogs separately. No cross-account match. |
 
