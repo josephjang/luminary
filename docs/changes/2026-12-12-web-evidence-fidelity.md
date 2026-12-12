@@ -10,6 +10,22 @@ footer comments prevent complete editions from being read.
 
 ## Decisions
 
+- Group eligible issues using the same unchanged profile within one email run.
+  The batch reader downloads, validates, parses and indexes that publication's
+  index once; each subject and receipt still resolves independently. No cache
+  survives the invocation. Preserve the single-issue interface.
+  In the private scratch directory, serialize `requests.json` as a JSON array
+  of objects containing only `subject` and `received`, in mailbox snapshot order.
+  Run `python3 -I -B '<repository>/skills/email/web_issue.py' --batch '<profile>'`
+  with complete trusted paths quoted as in the single-issue procedure.
+  Read every line of `batch.jsonl`. Each successful issue's ordinary records
+  are wrapped as `{"request": 0, "record": {...}}`, with a zero-based request
+  ordinal; failures emit only `{"request": 0, "hold": "reason"}`. Require
+  exactly one complete record sequence ending in `end`, or one hold, for each
+  request, followed by `{"batch_end": N}` matching the input count. A nonzero
+  exit or missing batch end invalidates the entire output; a per-issue hold
+  leaves only that issue pending. Apply all identity, prompt, counts, coverage,
+  save and mailbox checks separately. Never reuse a sibling's proof.
 - Decode HTML strictly with BOM, HTTP charset, then the first in-document
   charset in the first 1024 bytes, in that order; use UTF-8 when none exists.
   Support common HTML text encodings, reject unsupported declarations or
