@@ -223,7 +223,7 @@ These are the rules a check would enforce. A run that breaks one is a correction
 
 - The marker label is applied before any other action on a thread.
 - Newsletter intake archives only a sure optional issue judged `file`, by message ID, under explicit save-and-archive policy after verifying the saved summary and original locator. It never trashes or acts on a reply.
-- No held thread leaves the inbox without the user's answer for that item, except under newsletter intake backlog rules.
+- A held thread with no message newer than its hold row and no changed message-ID set leaves the inbox only on the user's answer for that item, except under newsletter intake backlog rules. A newer message or changed message-ID set ends the hold's protection: the thread is handled as an ordinary updated thread.
 - Due holds, kept-newsletter backlog, older-mail observation and older-mail bulk processing never advance or regress `email_until`.
 - Older-mail bulk rules run only after explicit user adoption in the policy, never on marked threads or threads on or after "Ignore threads older than", never on `act` or `know` rows, and always apply the marker label first with one ledger row per processed thread.
 - Nothing is trashed unless the row allows trash and the class is `drop`, the user explicitly answered the mailbox question with `trash`, the policy-authorized source-notification exception applies, or an explicitly adopted `drop` older-mail bulk rule authorizes `trash`.
