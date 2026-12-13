@@ -86,9 +86,10 @@ updated: YYYY-MM-DD
 <!-- Optional; applies only when "Ignore threads older than" is set to a date, and operates
      independently of Holds. Separate budgets from Threads per run, Holds per run and
      Backlog summaries per run; never moves email_until.
-     Threads observed per run: unmarked older threads handled per run (newest first, requires
-     a question tool) so candidate bulk rules grow from observed answers; listing examines
-       at most ten times this many threads per run.
+     Threads observed per run: older threads handled per run (requires a question tool) so
+       candidate bulk rules grow from observed answers: first the observed threads answered
+       later or pending, then unmarked threads whose newest message is older than the ignore
+       date, newest first; listing examines at most ten times this many threads per run.
      Rule threshold: number of uniform archive/trash answers you give on observed threads
        (automatic actions of auto rows never count) needed to name a candidate rule.
      Bulk per run: max unmarked older threads processed per run across user-adopted rules below;
