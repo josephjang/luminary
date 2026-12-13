@@ -23,6 +23,25 @@ updated: YYYY-MM-DD
 
 - `luminary`
 
+## Attention label
+
+<!-- Optional, off by default. A second label that highlights the threads a run leaves in the
+     inbox for your individual review, action or confirmation. none, or no section, turns it off.
+     Name one label of your own, different from the marker label and not a system label.
+     A run creates it if it does not exist, without a color; set the color
+     in the mailbox yourself. An invalid name or a failed creation turns it off for that run only.
+     Applied after the marker label, never instead of it, to: act, know, unsure or suspicious
+     threads kept in the inbox (not kept newsletters waiting for automatic summaries), pending
+     source notifications, individual intake reviews, threads you moved back to the inbox, and
+     failed removals. Not to file or drop threads that only wait for an ordinary answer, and never
+     to intake issues whose save or check has not passed.
+     Removed when a thread leaves the inbox, by the run or by you (archive, trash or spam), from
+     any thread carrying it, marked or not; the marker stays. The agent never removes it from a
+     thread still in the inbox, and adds it again only when a run writes a new qualifying row for
+     that thread. Older-mail bulk rules skip threads carrying it. -->
+
+- none
+
 ## Limits
 
 - Threads per run: 80
