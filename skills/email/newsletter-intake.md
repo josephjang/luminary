@@ -116,7 +116,7 @@ Inside that reason, keep two named fields with entries for `save`, `marker` and 
 |---|---|---|---|---|---|
 | Verified archive | file | archive | - | no | Count once as policy-driven. |
 | Unresolved intake | know | none | - | pending | Recovery work, excluded from question and answer counts. Prefix failures with `not done:` and the step before `intake:`. |
-| Already outside before action | know | none | - | no | Note external removal. No success credit or reversal. |
+| Already outside before action | know | none | - | no | Note external removal. No success credit or reversal. Back in the inbox later: due under email's Due holds as a keep without a hold, never re-admitted to intake. |
 
 These variants retain `judged: file` and `sure` for the original snapshot. Replace provisional rows in place. A fresh individual sort uses its own values and retains the earlier artifact reference and partial effects. Tag individual intake rows with `individual intake review:` after mandatory prefixes. Preserve the snapshot and tag on carry, cap deferral and resolution. For an unresolved individual exception, retain `action: ask`, its proposal and `asked: pending` or `later`. Never resume automatic processing on that tag. Exclude intake floor exceptions from sender-row learning. Never regress the cursor on carry or advance it on verification reads.
 
