@@ -89,7 +89,8 @@ updated: YYYY-MM-DD
      Threads observed per run: unmarked older threads handled per run (newest first, requires
      a question tool) so candidate bulk rules grow from observed answers.
      Rule threshold: uniform deciding archive/trash count needed to name a candidate rule.
-     Bulk per run: max unmarked older threads processed per run across user-adopted rules below.
+     Bulk per run: max unmarked older threads processed per run across user-adopted rules below;
+       screening examines at most ten times this many threads per run.
      Adopted rules: only rules you explicitly add here run in bulk; never candidate rules.
      action: archive, or trash (only when explicitly authorized for a drop rule; never act/know).
      mode: ask (default; confirms count and sample per run) or auto. -->
