@@ -87,7 +87,8 @@ updated: YYYY-MM-DD
      independently of Holds. Separate budgets from Threads per run, Holds per run and
      Backlog summaries per run; never moves email_until.
      Threads observed per run: unmarked older threads handled per run (newest first, requires
-     a question tool) so candidate bulk rules grow from observed answers.
+     a question tool) so candidate bulk rules grow from observed answers; listing examines
+       at most ten times this many threads per run.
      Rule threshold: uniform deciding archive/trash count needed to name a candidate rule.
      Bulk per run: max unmarked older threads processed per run across user-adopted rules below;
        screening examines at most ten times this many threads per run.
