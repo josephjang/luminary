@@ -61,8 +61,8 @@ updated: YYYY-MM-DD
      Only sure optional issues judged file can override that row's floor and ask default.
      The ledger still follows into notes. The digest holds paraphrases and mailbox links.
      No paid calls. Set Intake backlog to on with a positive Backlog summaries per run
-     (separate budget from Holds per run) to admit pre-change kept issues and due reading
-     holds of Intake class oldest first.
+     (separate budget from Holds per run) to admit kept issues without a hold and due
+     reading holds of Intake class oldest first.
      Save commitments: optional per-publication entries naming the publication, trusted
      sender metadata/pattern, an existing writable folder under notes outside read_only,
      and filename/date convention for one agent-written per-issue note from mail text
