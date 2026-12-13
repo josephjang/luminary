@@ -44,7 +44,7 @@ With no date in the content, the next-look date is `run_date + default_interval`
 3. A mail connector is available in this session and the connected account is known. If there is no connector, stop and say so. If the account is not in the policy's Accounts, stop and say which account is connected. Never run on an account the policy does not name.
 4. The policy's marker label exists in the mailbox. If it does not, create it now, before fetching. Creating it is the only change to the mailbox's labels besides applying it.
 5. List the context notes once, for the whole run.
-6. Find the previous run: the newest run record under `<area>/runs/` with `skill: email` and the same `email_account`. Take its cursor, `email_until`, the ledger rows whose `asked` column is `pending` or `later`, any unresolved `evidence-for:` entries carried in Result, and the carried older-mail group summary table. With no previous run this is the first run: there is no cursor, and the policy's "Ignore threads older than" bounds the fetch.
+6. Find the previous run: the newest run record under `<area>/runs/` with `skill: email` and the same `email_account`. Take its cursor, `email_until`, the ledger rows whose `asked` column is `pending` or `later`, any unresolved `evidence-for:` entries carried in Result, and the carried older-mail group summary table. A partial record (such as intake's checkpoint) carries these forward like any other record, so an empty table never hides the previous one. With no previous run this is the first run: there is no cursor, and the policy's "Ignore threads older than" bounds the fetch.
 
 ## 1. Fetch
 
