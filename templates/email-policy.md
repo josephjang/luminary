@@ -27,7 +27,19 @@ updated: YYYY-MM-DD
 
 - Threads per run: 80
 - Questions per call: 4
-- Ignore threads older than: none <!-- a date, or none. Bounds the first runs on a full inbox. -->
+- Ignore threads older than: none <!-- a date, or none. Bounds ordinary new/updated runs on a full inbox. -->
+
+## Holds
+
+<!-- Dated holds replace open-ended keep. When this section is missing or has invalid values,
+     the run fails closed: keep behaves as before and due-hold processing is skipped.
+     Default interval (days): positive integer; next-look offset when a thread has no date.
+     Deadline window (days): non-negative integer; days before an action deadline when it becomes due.
+     Holds per run: positive integer; separate budget from Threads per run. -->
+
+- Default interval (days): 7
+- Deadline window (days): 7
+- Holds per run: 20
 
 ## Lookups
 
@@ -43,20 +55,52 @@ updated: YYYY-MM-DD
      a digest per email run in the summary policy's Save folder and automatic archive
      after each issue's summary and original locator are verified. Name one exact newsletter
      class (know, ask, trash forbidden, into notes subject or line) and the activation
-     instant in ISO 8601 with offset. Keep existing read/save exceptions in the sender row.
-     An individual archive answer cannot waive the checked save on either route.
+     instant in ISO 8601 with offset (bounds fresh candidates only). Keep existing read/save
+     exceptions in the sender row unless explicitly fulfilled below.
+     An individual archive answer cannot waive a failed checked save.
      Only sure optional issues judged file can override that row's floor and ask default.
      The ledger still follows into notes. The digest holds paraphrases and mailbox links.
-     No paid calls or change to previously kept mail. No web reading unless separately
-     registered below. Each Web editions entry must identify a publication and trusted
-     sender, profile file in this policy folder, start instant and approval to read the
-     public index and edition, save a standalone note and archive after verification.
-     Name any specific save commitment this replaces. See skills/email/web-issue.md. -->
+     No paid calls. Set Intake backlog to on with a positive Backlog summaries per run
+     (separate budget from Holds per run) to admit pre-change kept issues and due reading
+     holds of Intake class oldest first.
+     Save commitments: optional per-publication entries naming the publication, trusted
+     sender metadata/pattern, an existing writable folder under notes outside read_only,
+     and filename/date convention for one agent-written per-issue note from mail text
+     (partial mail text is saved as partial without automatic archive and asked individually).
+     Web editions: no web reading unless separately registered below. Each entry must identify
+     a publication and trusted sender, profile file in this policy folder, start instant
+     (bounds fresh candidates only) and approval to read the public index and edition, save
+     a standalone note and archive after verification. Name any specific save commitment this
+     replaces. See skills/email/web-issue.md. -->
 
 - Intake mode: off
 - Intake class: none
 - Intake start: none
+- Intake backlog: off
+- Backlog summaries per run: 0
+- Save commitments: none
 - Web editions: none
+
+## Older mail
+
+<!-- Optional; applies only when "Ignore threads older than" is set to a date, and operates
+     independently of Holds. Separate budgets from Threads per run, Holds per run and
+     Backlog summaries per run; never moves email_until.
+     Threads observed per run: unmarked older threads handled per run (newest first, requires
+     a question tool) so candidate bulk rules grow from observed answers.
+     Rule threshold: uniform deciding archive/trash count needed to name a candidate rule.
+     Bulk per run: max unmarked older threads processed per run across user-adopted rules below.
+     Adopted rules: only rules you explicitly add here run in bulk; never candidate rules.
+     action: archive, or trash (only when explicitly authorized for a drop rule; never act/know).
+     mode: ask (default; confirms count and sample per run) or auto. -->
+
+- Threads observed per run: 0
+- Rule threshold: 3
+- Bulk per run: 0
+
+| rule | search | action | mode |
+|---|---|---|---|
+| <name> | <exact mailbox search clause> | archive or trash | ask or auto |
 
 ## Record value
 
@@ -81,8 +125,9 @@ updated: YYYY-MM-DD
 
 ## Questions and reports
 
-<!-- The proposal in a question follows the agent's content judgment: act and know propose keep,
-     file proposes archive, drop proposes trash. Write exceptions here. -->
+<!-- The proposal in a question follows the agent's content judgment: act and know propose keep
+     (presented as keep until <date> when Holds is valid), file proposes archive, drop proposes
+     trash. Write exceptions here. -->
 
 - One question per topic. A question is self-contained. Questions come before the report.
 - The report gives counts per class, then one bullet per topic. No message body. No slashes joining topics in one line.
@@ -93,7 +138,8 @@ updated: YYYY-MM-DD
      default class: the ordinary floor, resolved by Sort item 5 of skills/email/SKILL.md, including its eligible source-notification and newsletter intake exceptions.
      auto or ask: outside the eligible source-notification and newsletter intake exceptions, with auto, a thread the agent is sure is file or drop is archived or trashed without a question; with ask, every thread is asked about.
        act and know threads never leave the inbox without your answer, and unsure threads are always asked; act and know rows write ask.
-     trash: allowed or forbidden. Without an explicit mailbox answer or authorized disposal under the eligible source-notification exception,
+     trash: allowed or forbidden. Without an explicit mailbox answer, authorized disposal under
+       the eligible source-notification exception, or an explicitly adopted drop older-mail bulk rule,
        only drop threads of an allowed row are trashed; other threads selected to leave the inbox are archived.
      Source notifications may override these sender defaults only under Sort item 5, its source-notification eligibility rules, and Act's resolution rules.
        Suspicious content is excluded; source eligibility does not grant lookup access or authority to change the source.
