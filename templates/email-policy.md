@@ -33,8 +33,8 @@ updated: YYYY-MM-DD
      Applied after the marker label, never instead of it, to: act, know, unsure or suspicious
      threads kept in the inbox (not kept newsletters waiting for automatic summaries), pending
      source notifications, individual intake reviews, threads you moved back to the inbox, and
-     failed removals. Not to file or drop threads that only wait for an ordinary answer, and never
-     to intake issues whose save or check has not passed.
+     failed removals. Skip file or drop threads waiting only for an ordinary later or pending
+     answer, even when unsure. Never apply it to intake issues whose save or check has not passed.
      Removed when a thread leaves the inbox, by the run or by you (archive, trash or spam), from
      any thread carrying it, marked or not; the marker stays. The agent never removes it from a
      thread still in the inbox, and adds it again only when a run writes a new qualifying row for
