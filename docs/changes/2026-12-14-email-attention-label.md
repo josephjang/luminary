@@ -66,7 +66,7 @@ The author confirmed these choices during review.
 
 ## Risks
 
-- A label on a thread the user did not want highlighted: the rule follows classes and lifecycles the user already sees in questions, and the user can remove it by hand without the run adding it back until it asks again.
+- A label on a thread the user did not want highlighted: the rule follows classes and lifecycles the user already sees in questions, and the user can remove it by hand without the run adding it back until it writes a new qualifying row.
 - The sweep removing a label the user set on archived mail on purpose: the policy comment says the label is only for threads in the inbox.
 - More connector calls: label writes and retries, paginated sweep queries, and a fresh conversation membership read before every attention removal attempt. The adapter's literal-label fallback may enumerate all outside-inbox candidates and filter their message-label metadata by label ID, with separate trash and spam queries when needed.
 
