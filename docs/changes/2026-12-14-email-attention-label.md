@@ -28,7 +28,7 @@ This serves the principles of judging mail by what the user must do or know, of 
 ## Requirements
 
 - R1 Policy. `templates/email-policy.md` gains an optional `## Attention label` section after `## Marker label`, with the value `none` by default. A missing section or `none` disables the mechanism. A valid value is one user label, different from the marker label (compared case-insensitively) and from the provider's system labels. An invalid value disables the mechanism for the run, which reports it.
-- R2 Precondition. When the section names a valid label and the label does not exist, the run creates it in Preconditions, before fetching, as it creates the marker label; creating it sets no color. If creation fails, the run continues with the mechanism inactive and reports it. Creating the attention label and applying or removing it are the only label changes besides the marker's.
+- R2 Precondition. Label removal is a connector requirement only while attention handling is active; disabled attention preserves the baseline connector capabilities. When the section names a valid label and the label does not exist, the run creates it in Preconditions, before fetching, as it creates the marker label; creating it sets no color. If creation fails, the run continues with the mechanism inactive and reports it. Creating the attention label and applying or removing it are the only label changes besides the marker's.
 - R3 Apply. In Act, after the marker label and never in its place, the run applies the attention label to each thread that stays in the inbox and whose row written in this run (not a row copied forward) is one of:
   - a thread of class `act` or `know`, marked `unsure`, or `suspicious:`, kept in the inbox (reported, dated hold, legacy keep, `later` or `pending`), including observed older threads, except a kept newsletter meeting the complete backlog activation and structural admission rules in [Fetch and recovery](../../skills/email/newsletter-intake.md#fetch-and-recovery) and email's [Older-mail observation](../../skills/email/SKILL.md#older-mail-beyond-the-fetch-bound), including the exclusion of observed threads; for this attention exception alone, disregard only the reading-hold due-date gate, so an otherwise eligible reading hold waits for automatic summaries even before it is due;
   - a source notification row with `decision-pending:` or `execution-pending:`;
@@ -67,7 +67,7 @@ Walk the changed procedures through these cases without touching a mailbox, and 
 
 | Case | Expected |
 |---|---|
-| Policy without the section, or `none` | No label created, applied, removed or swept; no bulk exclusion; Result says nothing about attention. |
+| Policy without the section, or `none`, and a connector without label removal | Baseline inbox processing remains supported; no attention label created, applied, removed or swept; no bulk exclusion; Result says nothing about attention. |
 | Value equal to the marker label | Mechanism inactive for the run, reported; marker handling unchanged. |
 | Label missing in the mailbox | Created before fetching, without color; creation failure leaves the mechanism inactive and reported. |
 | New `act` thread reported with an action hold | Marker, then attention. |
