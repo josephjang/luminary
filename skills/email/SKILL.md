@@ -229,7 +229,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
   - carried evidence: any unresolved `evidence-for:` entries carried forward until the held thread receives a new row;
   - older-mail summary: threads observed; bulk-applied counts per rule; deferred `ask` rules; the carried older-mail group summary table with group key/search clause respecting `into notes: none`, count (the user's explicit `archive` or `trash` answers on observed threads, never `asked: no` automatic actions), outcome and status `observing`/`candidate`/`adopted`/`disqualified`; any bulk scan bound or observation skip-scan bound hit; and older threads remaining, the only remaining count allowed to be labeled an estimate covering all unmarked inbox threads older than the ignore date;
   - `Holds` warning: any missing or invalid `Holds` section;
-  - attention summary, when the policy names an attention label: threads labeled, labels removed on exit, labels removed by the sweep, attention writes that failed, and, when it was off for this run, why (invalid value or failed creation);
+  - attention summary, when the policy names an attention label: threads labeled, labels removed on exit, labels removed by the sweep, attention failures (writes, membership checks and restoration lookup gaps), and, when it was off for this run, why (invalid value or failed creation);
   - ledger: one row per fetched ordinary, due-processed, observed-older or bulk-processed thread, one per reversal, and one per unresolved source notification or intake item deferred by the cap or carried observed row deferred under Older mail, with these columns in this order:
 
 | thread | received | sender class | judged | class | action | sure | proposed | asked | reason |
