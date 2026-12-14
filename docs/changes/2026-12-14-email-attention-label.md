@@ -47,6 +47,7 @@ This serves the principles of judging mail by what the user must do or know, of 
 
 - The label follows the row the run writes, using existing historical reversal and subsequent outcome rows when restoration evidence is absent from the newest row, without new state. Apply happens only at a row written in this run, which is the moment the run has just asked or reported; a user's manual removal therefore holds until the next question about that thread. Older rows inform only this attention predicate; the newest row still controls routing. A later confirmed or external removal ends that restoration's eligibility. An incomplete or ambiguous attention lookup is reported without inferring restoration eligibility or delaying the thread's own action.
 - Removal on exit is checked by a sweep over the label as well as at each removal, so threads the user archives in the mailbox also lose the label, which is what keeps the label's list to open items.
+- Kept intake paths share [Kept-intake labeling](../../skills/email/SKILL.md#kept-intake-labeling) for reviewed-message scope and marker-first ordering, delegating attention eligibility to the central Apply rule. Local exit authorization and failed-save gates remain in intake; a marker-only keep does not itself qualify for attention.
 - The label is never part of reversal detection, the pre-removal re-checks or intake's operation fields, so adding it cannot change which threads leave the inbox.
 - Fail closed: a missing, invalid or uncreatable label turns only this mechanism off for the run.
 - Amendments to prior proposals and procedures:
@@ -79,6 +80,7 @@ Walk the changed procedures through these cases without touching a mailbox, and 
 | Observed older `know` newsletter given a reading hold, backlog on | Marker, then attention; observation excludes it from intake. |
 | `know` newsletter kept while `Holds` is invalid | Marker, then attention; the legacy-keep exclusion still applies. |
 | Kept backlog issue exits to `individual intake review:` | Marker, then attention, message-scoped on the reviewed message, in the run that writes the exit row, also on `later` or without a question tool. |
+| Unmarked kept intake thread found without a new qualifying row | Shared kept-intake step applies only the reviewed-message marker; no attention application. |
 | Intake issue with a failed save | No mail write, no attention. |
 | Intake verified archive of a message that carries the label, no message remains in the inbox | Message-scoped archive, fresh conversation membership check, then attention removed from that message; marker kept. |
 | Intake archive succeeds but another message remains or arrives in the inbox before cleanup | Fresh check finds that message; attention stays on the reviewed message; intake outcome unchanged. |
