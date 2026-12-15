@@ -51,7 +51,15 @@ updated: YYYY-MM-DD
 ## Holds
 
 <!-- Dated holds replace open-ended keep. When this section is missing or has invalid values,
-     the run fails closed: keep behaves as before and due-hold processing is skipped.
+     keep leaves the thread in the inbox without a dated hold. The run reports the gap
+     and skips ordinary due-hold processing. Authorized newsletter intake exits still
+     go to individual intake review under Due holds, including exits from older mail.
+     With a question tool, the run asks about each new or selected carried exit individually.
+     Carried exits (unanswered or removal failed) use the remaining Backlog summaries
+     per run slots after intake recovery, oldest first. The run defers any beyond that
+     limit. Without a question tool, it records new exits and defers all exit reviews
+     without using slots for carried exits.
+     Removal requires your explicit archive or trash answer and a successful pre-removal re-check.
      Default interval (days): positive integer; next-look offset when a thread has no date.
      Deadline window (days): non-negative integer; days before an action deadline when it becomes due.
      Holds per run: positive integer; separate budget from Threads per run. -->
