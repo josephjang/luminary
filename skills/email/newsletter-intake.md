@@ -38,10 +38,12 @@ After snapshot and reversal checks, classify the newest row by its recorded outc
 | External removal, including Due holds' `action: none`, `asked: no` with the review tag, then back in the inbox | Undated keep at priority (5), never a reversal | Wait for valid `Holds`, outside the exit fallback |
 | Pending `intake:` work, an unresolved lost-opt-in review or an escalation with a still-unresolved step, including an uncertain or failed message-scoped removal | Reconcile in recovery. A blocked save permits no mailbox write. | Same recovery |
 | Repaired escalation awaiting a fresh decision, even with an ordinary proposal, `asked: later` or `pending` and no failed step | Continue individual review in the original recovery budget, message-scoped only | Same individual review |
-| Failed Due holds removal (`not done: archive` or `not done: trash`) | Individual retry at priority (4) | Exit fallback only for an authorized exit retry |
-| Unanswered [authorized exit](#individual-review) recorded for a partial or kept issue with `individual intake review:`, `asked: no`, `pending` or `later`, no hold and no failed save, save verification or removal | Individual question at priority (1), outside ordinary carry | Exit fallback at summary priority (3) |
-| Persisted unanswered authorized exit with a dated hold | Use the hold's due date and evidence | Exit fallback |
+| Failed Due holds removal (`not done: archive` or `not done: trash`) | Individual retry at priority (4) | Only authorized exit retries, at positive summary priority (3). Otherwise defer |
+| Unanswered [authorized exit](#individual-review) recorded for a partial or kept issue with `individual intake review:`, `asked: no`, `pending` or `later`, no hold and no failed save, save verification or removal | Individual question at priority (1), outside ordinary carry | Unanswered exit fallback below |
+| Persisted unanswered authorized exit with a dated hold | Use the hold's due date and evidence | Unanswered exit fallback below |
 | Answered keep or prior reversal | Ordinary hold or undated keep rules | No exit fallback |
+
+For the [unanswered exit fallback](SKILL.md#due-holds-and-kept-newsletter-backlog), use priority (3) of a positive `Backlog summaries per run`. If that limit is zero, missing or invalid, use `Threads per run` for the individual Due holds question without moving `email_until`. Neither fallback selects carried questions without a question tool. Keep the snapshot, gap and saved path on deferral. Rediscover `asked: no` exits through the marked listing or targeted marker lookup and preserve `pending` or `later` rows on carry.
 
 A kept exit awaiting marker verification remains an exit. Marker failure alone is neither a failed save nor a failed removal and does not change the priority above. Only authorized exits and their failed Due holds removals use the exit fallback. Without a question tool count deferred due work and preserve pending decisions. Never turn an escalation into an authorized exit by clearing its failed step.
 
