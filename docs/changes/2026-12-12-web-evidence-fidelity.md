@@ -32,7 +32,8 @@ footer comments prevent complete editions from being read.
   exactly one complete record sequence ending in `end`, or one hold, for each
   request, followed by `{"batch_end": N}` matching the input count. A nonzero
   exit or missing batch end invalidates the entire output; a per-issue hold
-  leaves only that issue pending. Apply all identity, prompt, counts, coverage,
+  leaves only that issue pending for fresh or non-exit holds (see
+  [Compose and check](../../skills/email/web-issue.md#compose-and-check)). Apply all identity, prompt, counts, coverage,
   save and mailbox checks separately. Never reuse a sibling's proof.
 - Decode HTML strictly with BOM, HTTP charset, then the first in-document
   charset in the first 1024 bytes, in that order; use UTF-8 when none exists.
