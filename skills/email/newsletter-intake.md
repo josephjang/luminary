@@ -55,7 +55,7 @@ Use the remaining slots `R` from [shared allocation](#shared-allocation) across 
 
 - (a) **Observed kept newsletters**. Use the observed route in [Kept-newsletter eligibility](#kept-newsletter-eligibility).
 - (b) **Clean carried `observed:` questions**. Follow [Carried Observation questions](#carried-observation-questions).
-- (c) **Clean bulk-excluded unmarked older `Intake class` threads**: unmarked older inbox threads with **no** prior ledger row and no Bulk conflict that Older-mail bulk screening excludes (including when carrying the attention label, since attention excludes threads from Bulk's metadata-only actions rather than full-text intake) whose first-match `Sender classes` row is `Intake class`, whose newest message is strictly older than `Ignore threads older than`, and that are not suspicious and do not indicate `act` or `know` beyond the sender row's default floor — deduplicated across adopted bulk rules (without a question tool, from `auto`-mode adopted bulk rules only). Cap-deferred or uncheckpointed shared-failure items stay untouched (no body read, marker or row) and are explicitly reported in Result as deferred for older-mail intake.
+- (c) **Clean Bulk exclusions**, newest first across rules after screening. Follow [Bulk application of adopted rules](SKILL.md#bulk-application-of-adopted-rules) for eligibility, handoff, individual review and deferral.
 - (d) **Unmarked older `Intake class` threads**, newest first. Follow [Older-mail observation](SKILL.md#older-mail-observation) for listing, diversion and overflow.
 
 Older-mail intake rows never carry the `observed:` origin prefix (drop it when writing an intake row for (a) or (b)), never update the carried older-mail group summary table, and never advance or regress `email_until`.
@@ -126,7 +126,7 @@ When `Backlog summaries per run` is a positive integer, select in table order ev
 | 4 | New kept backlog, including review-only keeps | Oldest first | [Kept-newsletter deferrals](#kept-newsletter-eligibility) |
 | 5(a) | Observed kept newsletters | Oldest first | [Observed kept deferrals](#kept-newsletter-eligibility) |
 | 5(b) | Clean carried `observed:` questions | Oldest first | [Source (b)](#carried-observation-questions) |
-| 5(c) | Clean Bulk exclusions | Newest first across rules after screening | [Source (c)](#older-mail-sources) |
+| 5(c) | Clean Bulk exclusions | Newest first across rules after screening | [Bulk handoff](SKILL.md#bulk-application-of-adopted-rules) |
 | 5(d) | Eligible Observation diversions | Newest first within the existing scan | [Source (d)](#older-mail-sources) |
 
 Check selected recovery issues in allocation order, reconciling existing effects first. Record `last recovery attempt: <unique run name>` in the row's reason prose, outside quoted text. Update it when an issue-specific recovery check runs, even if it finds the same coverage gap, fails or only reconciles existing effects. Persist it at the first checkpoint after the check and retain it through phase changes, later checkpoints and completion for that unresolved snapshot. It gives no write authority and never increments `attempted-operation`. Listing, partitioning, selection and copying alone are not recovery attempts. Treat legacy rows without this evidence as unattempted for ordering only.
