@@ -55,11 +55,14 @@ updated: YYYY-MM-DD
      and skips ordinary due-hold processing. Authorized newsletter intake exits still
      go to individual intake review under Due holds, including exits from older mail.
      With a question tool, the run asks about each new or selected carried exit individually.
-     Carried exits (unanswered or removal failed) use the remaining Backlog summaries
-     per run slots after intake recovery, oldest first. The run defers any beyond that
-     limit. Without a question tool, it records new exits and defers all exit reviews
-     without using slots for carried exits.
-     Removal requires your explicit archive or trash answer and a successful pre-removal re-check.
+     With a positive Backlog summaries per run limit, carried exits (unanswered or
+     removal failed) use the slots left after recovery, oldest first. Excess exits wait.
+     If that limit is zero, missing or invalid, only unanswered exits use Threads per run,
+     oldest first after carry and before new mail, even with intake off. Failed removals
+     wait. These individual questions and actions never move email_until.
+     Without a question tool, the run records new exits and defers all exit reviews
+     without using slots for carried exits. Removal requires your explicit archive or
+     trash answer, fresh checks and operations limited to the reviewed messages.
      Default interval (days): positive integer; next-look offset when a thread has no date.
      Deadline window (days): non-negative integer; days before an action deadline when it becomes due.
      Holds per run: positive integer; separate budget from Threads per run. -->
@@ -89,16 +92,21 @@ updated: YYYY-MM-DD
      The ledger still follows into notes. The digest holds paraphrases and mailbox links.
      No paid calls. Set Intake backlog to on with a positive Backlog summaries per run
      (separate budget from Holds per run) to admit kept issues without a hold and due
-     reading holds of Intake class oldest first (excluding observed: and suspicious: rows).
+     reading holds of Intake class oldest first (excluding observed origin and suspicious rows).
+     With invalid or missing Holds, otherwise eligible pre-holds actionable keeps use
+     backlog slots for individual review only. A legacy keep made with invalid Holds
+     remains excluded.
      Set Intake older mail to on (requires active Newsletter intake, a date in Ignore
      threads older than, and a positive Backlog summaries per run; orthogonal to Intake
      backlog) to also admit older-mail newsletters through existing older-mail paths:
      observed kept newsletters, clean carried observed: later/pending Intake class rows,
      clean bulk-excluded unmarked Intake class threads, and eligible unmarked older Intake
-     class threads found during Older-mail observation. Shares Backlog summaries per run
-     with recovery and kept backlog prioritized ahead of new older mail; ignores Intake
-     start and Web editions entry start instants; never moves email_until or updates the
-     older-mail group summary table. Missing, off, incomplete or malformed values fail closed.
+     class threads found during Older-mail observation. The newest message must still
+     predate the current cutoff, even for previously observed mail and automatic retries.
+     Recovery and kept backlog use Backlog summaries per run before new older mail.
+     Older mail ignores Intake start and Web editions entry start instants and never
+     moves email_until or updates the older-mail group summary table. Missing, off,
+     incomplete or malformed values fail closed.
      Save commitments: optional per-publication entries naming the publication, trusted
      sender metadata/pattern, an existing writable folder under notes outside read_only,
      and filename/date convention for one agent-written per-issue note from mail text
@@ -124,9 +132,12 @@ updated: YYYY-MM-DD
      independently of Holds. Separate budgets from Threads per run, Holds per run and
      Backlog summaries per run; never moves email_until.
      Threads observed per run: older threads handled per run (requires a question tool) so
-       candidate bulk rules grow from observed answers: first the observed threads answered
-       later or pending, then unmarked threads whose newest message is older than the ignore
-       date, newest first; listing examines at most ten times this many threads per run.
+       candidate bulk rules grow from observed answers. Take remaining deferred questions
+       first, then individual Bulk handoffs, then unmarked threads older than the cutoff,
+       newest first. Listing examines at most ten times this many threads per run.
+       Visible required actions or suspicious requests in listed newsletters need individual
+       review within this limit even when summary slots run out. The run reports any
+       it cannot review and why.
        When Intake older mail is active, eligible Intake class threads use remaining
        Backlog summaries per run slots without using Threads observed per run slots.
        When no summary slot remains, the run asks no question about these candidates.
@@ -140,8 +151,13 @@ updated: YYYY-MM-DD
      Bulk per run: max unmarked older threads processed per run across user-adopted rules below;
        screening examines at most ten times this many threads per run.
      Adopted rules: only rules you explicitly add here run in bulk; never candidate rules.
+       If matching rules disagree on mode or action, or all matches cannot be established,
+       the thread needs your individual decision even if otherwise eligible for automatic
+       intake. This includes overlaps with deferred ask rules. The run reports conflicts
+       it cannot ask about and keeps deferred decisions out of automatic intake.
      action: archive, or trash (only when explicitly authorized for a drop rule; never act/know).
-     mode: ask (default; confirms count and sample per run) or auto. -->
+     mode: ask (default, confirms only that rule's accepted batch after showing its count
+       and sample) or auto. -->
 
 - Threads observed per run: 0
 - Rule threshold: 3
