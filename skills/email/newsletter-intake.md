@@ -45,6 +45,10 @@ For example, two issues become pending together and the limit drops to one. Reas
 
 ### Review outcomes
 
+Before counting a reversal on an authorized exit, require an unchanged snapshot and proof that the run executed that specific answer. Check the removal attempt and `verified-outcome` of `removal=confirmed`. For legacy rows lacking fields, accept equivalent recorded evidence of the attributable removal. Reconcile missing or conflicting evidence individually without inferring success from an answer, current marker or inbox membership. Ordinary historical removals retain email Fetch's existing test.
+
+An [aborted due re-check](SKILL.md#4-act) leaves the exit unanswered without a hold. Preserve `removal=never-attempted` and `removal=unverified` for a fresh exit. On a subsequent abort retain all prior operation evidence without incrementing attempts or crediting an earlier removal to this answer. Ask afresh under the unanswered exit rules below even after a marker-only change.
+
 After snapshot and reversal checks, classify the newest row by its recorded outcome **before** testing for an unanswered exit. The sticky `individual intake review:` tag alone grants no removal authority. Use the first matching outcome below for unchanged work. If the evidence cannot distinguish the outcomes, report the gap and hold without writes.
 
 | Recorded outcome | Valid `Holds` | Missing or invalid `Holds` |
@@ -170,7 +174,7 @@ Finish the same record using the existing ten columns. Follow email Record's det
 Inside that reason, keep two named fields with entries for `save`, `marker` and `removal`; these are not new ledger columns. Preserve the entries across carry and phase changes. Keep explanatory prose after the fields, separate from operation state.
 
 - `attempted-operation: save=never-attempted; marker=never-attempted; removal=never-attempted` initializes a new item. Replace an operation's value with its cumulative attempt count before dispatch, including retries. A count means dispatch may have occurred, not that it succeeded. Use `unknown` for unverifiable legacy attempts; it never authorizes a retry.
-- `verified-outcome: save=unverified; marker=unverified; removal=unverified` initializes outcomes. Each entry is `unverified`, `uncertain`, `confirmed` or `failed-no-effect`. `confirmed` requires all route-specific saved-content checks for save, verified marker state for marker, or verified removal attributable to the attempted archive for removal. `failed-no-effect` requires proof the attempt had no effect, not merely a current inbox listing. Removal also allows `outside-unattributed` for observed absence without proven attribution; explanatory prose distinguishes already outside from uncertain delivery. An attempt checkpoint sets only that operation to `uncertain`, preserving the others. Reconciliation and read-back update only facts they establish; uncertainty never becomes success or retry permission by inference.
+- `verified-outcome: save=unverified; marker=unverified; removal=unverified` initializes outcomes. Each entry is `unverified`, `uncertain`, `confirmed` or `failed-no-effect`. `confirmed` requires all route-specific saved-content checks for save, verified marker state for marker, or verified removal attributable to the attempted archive (or explicit Due holds exit trash) for removal. `failed-no-effect` requires proof the attempt had no effect, not merely a current inbox listing. Removal also allows `outside-unattributed` for observed absence without proven attribution; explanatory prose distinguishes already outside from uncertain delivery. An attempt checkpoint sets only that operation to `uncertain`, preserving the others. Reconciliation and read-back update only facts they establish; uncertainty never becomes success or retry permission by inference.
 
 | Outcome | class | action | proposed | asked | Handling |
 |---|---|---|---|---|---|
