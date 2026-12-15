@@ -86,8 +86,8 @@ updated: YYYY-MM-DD
      threads older than, and a positive Backlog summaries per run; orthogonal to Intake
      backlog) to also admit older-mail newsletters through existing older-mail paths:
      observed kept newsletters, clean carried observed: later/pending Intake class rows,
-     clean bulk-excluded unmarked Intake class threads, and unmarked older Intake class
-     threads encountered during Older-mail observation. Shares Backlog summaries per run
+     clean bulk-excluded unmarked Intake class threads, and eligible unmarked older Intake
+     class threads found during Older-mail observation. Shares Backlog summaries per run
      with recovery and kept backlog prioritized ahead of new older mail; ignores Intake
      start and Web editions entry start instants; never moves email_until or updates the
      older-mail group summary table. Missing, off, incomplete or malformed values fail closed.
@@ -119,11 +119,14 @@ updated: YYYY-MM-DD
        candidate bulk rules grow from observed answers: first the observed threads answered
        later or pending, then unmarked threads whose newest message is older than the ignore
        date, newest first; listing examines at most ten times this many threads per run.
-       When Intake older mail is active under Newsletter intake, clean carried observed:
-       Intake class rows, clean bulk-excluded Intake class threads, and unmarked older
-       Intake class threads encountered during observation route to older-mail intake
-       within remaining Backlog summaries per run (or are skipped untouched when no slot
-       remains, counting only toward observation's skip-scan bound) rather than manual ask.
+       When Intake older mail is active, eligible Intake class threads use remaining
+       Backlog summaries per run slots without using Threads observed per run slots.
+       When no summary slot remains, the run asks no question about these candidates.
+       - Clean carried observed: later/pending rows are copied forward unchanged in the ledger.
+       - Clean bulk-excluded threads stay untouched and are reported as deferred for
+         older-mail intake in Result. They count only toward Bulk's screening bound.
+       - Eligible unmarked matches from Observation's own listing are skipped untouched
+         and count only toward Observation's skip-scan bound.
      Rule threshold: number of uniform archive/trash answers you give on observed threads
        (automatic actions of auto rows never count) needed to name a candidate rule.
      Bulk per run: max unmarked older threads processed per run across user-adopted rules below;
