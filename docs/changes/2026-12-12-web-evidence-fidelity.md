@@ -20,11 +20,12 @@ footer comments prevent complete editions from being read.
   the publisher. A batch of invalid inputs requires no public index read.
   The batch reader downloads, validates, parses and indexes that publication's
   index once; each subject and receipt still resolves independently. No cache
-  survives the invocation. Preserve the single-issue interface.
+  survives the invocation. Intake uses one batch per profile group, even
+  for one fresh issue. Preserve the standalone single-issue interface.
   In the private scratch directory, serialize `requests.json` as a JSON array
   of objects containing only `subject` and `received`, in mailbox snapshot order.
   Run `python3 -I -B '<repository>/skills/email/web_issue.py' --batch '<profile>'`
-  with complete trusted paths quoted as in the single-issue procedure.
+  with complete trusted paths quoted as in [Profile and reader](../../skills/email/web-issue.md#profile-and-reader).
   Read every line of `batch.jsonl`. Each successful issue's ordinary records
   are wrapped as `{"request": 0, "record": {...}}`, with a zero-based request
   ordinal; failures emit only `{"request": 0, "hold": "reason"}`. Require
