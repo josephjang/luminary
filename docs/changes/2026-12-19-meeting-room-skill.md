@@ -133,7 +133,7 @@ The procedure fills these points that the requirements leave open. None changes 
 - For a series, busy times are read for each occurrence in the next four weeks.
 - A request that asks to change a room that has not declined books the new room first and takes the old one off only after the new one accepts, so a meeting never loses a room it had.
 - Rows found by Lookup are written after selection and before any calendar write, so a plan, or a run that ends with a choice offered, writes none. Appending a row leaves the note's `updated` date as it is. An area that nothing gives is `unknown`.
-- A room that an earlier ledger row for the event names as declined or replaced is not a candidate for that event again (R8).
+- A room that an earlier ledger row for the event names as declined is not a candidate for that event again (R8). A replacement names the room it takes off as both declined and replaced, and a room the user changed away from without a decline is named only as replaced, so it can be booked on the event again.
 - A replacement with no earlier row takes the declined room's video; when that is `unknown` or the room has no row, it assumes no video and says so.
 - On an existing event, the other times of "none free" only tell the user when a room is free; the run does not move the event.
 - Without a question tool, a request that lacks the time, the length or the number of people, and names no event that gives them, stops and says what it lacks, with no row, like a failed precondition. A pending choice to create an event ends with the row `no event`, and the run is `partial`, because the choice still waits for the user's answer; R13 counts `no event` as `done` only when the user chose it.
