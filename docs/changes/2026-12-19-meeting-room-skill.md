@@ -48,10 +48,10 @@ A user who asks an agent for a room meets these problems.
   - Every request: the policy note exists and its Rooms table has at least one row.
   - Book, replace and plan only: the calendar can be read in this session, and the session's calendar account is the one the policy's Account names. On any other account the room ids mean nothing.
   - Book and replace: the calendar can be written, and the session's calendar tool can write an event without notifying its attendees.
-- **R4: Availability.** The run reads the busy times of each candidate room for the requested time. For a room the policy marks as one whose busy times cannot be trusted, the reading is ignored: the room stays a candidate, and only its answer after booking counts (R7).
+- **R4: Availability.** The run reads the busy times of each candidate room for the requested time. For a room the policy marks as one whose busy times cannot be trusted, the reading is ignored: the room stays a candidate, and only its answer after booking counts (R7). A room whose busy times cannot be read is treated the same way. A candidate is free when its busy times show no conflict with the requested time or cannot be trusted.
 - **R5: Selection.** A candidate is a row of Rooms that holds the number of people and has video when the request needs it. Candidates are ordered by the policy's Preferences: the default room when it fits, then the preferred areas in their order, then the rest. The answer names the rooms that were checked and the one chosen.
-  - When the request gives a range instead of a time, the run lists the times in the range at which a candidate is free. When the request names people whose calendars it can read, it keeps only the times at which they are free too. It orders the times by the policy's Placement, and the user chooses.
-  - When candidates exist and none is free, the run offers two or three other times and books nothing. It looks for rooms outside the table (R10) only when the user asks.
+  - When the request gives a range instead of a time, the run lists the times in the range at which a candidate is free and the user is free. When the request names people whose calendars it can read, it keeps only the times at which they are free too. A time at which only a room with untrusted busy times reads as free is marked as such. It orders the times by the policy's Placement, and the user chooses.
+  - When candidates exist and none is free, the run offers two or three other times and books nothing. They are the free times nearest the requested one, found as for a range and ordered by Placement. It looks for rooms outside the table (R10) only when the user asks.
 - **R6: Booking.** The room is added to the event as a resource attendee.
   - A room is added, removed or replaced only on an event the user organizes. Another person's event is not the user's to change: on it the run writes nothing and says so.
   - The event is read again immediately before each write, and the attendees written are those just read with only the room added or removed. Guests added or answers given since the first read are kept.
@@ -64,7 +64,8 @@ A user who asks an agent for a room meets these problems.
   - On a recurring event only the occurrence named is changed, unless the user asks for the series.
   - With no event to add the room to, the run asks whether to create one. It never creates an event unasked. A created event holds the time, the title the user gives and the room; the run invites no one else (Non-Goals).
 
-- **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next candidate is booked, until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
+- **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next free candidate in R5's order is booked,
+ until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
 - **R8: Replacement.** A room that declined after the booking is replaced without a question, following R4 to R7.
   - The run first reads the event. It replaces only when the room's answer there is a decline; when the room has accepted, has not answered or is no longer on the event, it says what it found and changes nothing. A report of a decline from a mail or another tool can be stale, or another session may have replaced the room already.
   - A room that declined this event is not a candidate for it again, even when its busy times cannot be trusted.
