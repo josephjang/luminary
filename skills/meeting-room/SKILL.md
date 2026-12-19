@@ -54,8 +54,8 @@ A run that stops here says why, has `outcome: blocked` in its run record, and le
 3. Take from the request: its kind; the time (a date, a start and an end), or a range and a length; the number of people; whether video is needed, only when the request says so; the event it names; any room or area it names.
 4. When the request names an event, find it and read it: its organizer, its attendees with their answers, which of them are rooms, its location, its time and whether it recurs. Take the occurrence named, unless the user asks for the series. A replacement goes on as "Replace" says. For a booking or a plan:
    - Another person's event: write nothing and say so. The row is `not organizer`.
-   - A room on it has declined: a booking goes on as "Replace" says. A plan writes nothing: it chooses the room Replace would book, with the people and video of Replace step 3 and the declined room not a candidate, and states it as Plan only says.
-   - A room on it has not declined: say so and add nothing, unless the request asks to change it. The row is `unchanged`.
+   - A room on it has not declined: say so and add nothing, unless the request asks to change it. The row is `unchanged`. This holds even when another room on it has declined: that room stays on the event, and the answer names it too.
+   - It has a room, and every room on it has declined: a booking goes on as "Replace" says. A plan writes nothing: it chooses the room Replace would book, with the people and video of Replace step 3 and the declined room not a candidate, and states it as Plan only says.
    - Otherwise the room is booked for the event's own time; the run never moves the event. The event gives the number of people when the request does not, and the answer says so.
 5. Find the earlier rows for the event: the ledger rows of run records with `skill: meeting-room` whose `event` is its id, newest first.
 6. When the time, the length or the number of people is still missing, ask for it.
