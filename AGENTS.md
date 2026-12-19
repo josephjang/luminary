@@ -72,7 +72,7 @@ Any task that needs a forecast uses `weather`.
 
 ## Adopting mechanisms and deriving principles
 
-- A mechanism (a script, a check, a hook, a tool) is adopted only after its need is written in a run record or a feedback note. The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (`docs/changes/2026-12-19-meeting-room-skill.md`).
+- A mechanism (a script, a check, a hook, a tool) is adopted only after its need is written in a run record or a feedback note. The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (`docs/changes/2026-12-19-meeting-room-skill.md`). Proposals written before 2026-12-19 keep the records they name.
 - A principle becomes a candidate once the same choice is recorded twice. It is written as "in this situation, do this", together with the observation that would refute it. The user adopts it; adopted principles go to `<area>/principles.md`.
 - Every adoption and every reversal is a dated entry in `<area>/decisions.md`, with its expected effect and observation date. When the date passes, write what was observed.
 
