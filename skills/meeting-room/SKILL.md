@@ -29,7 +29,7 @@ Do not ask in chat text and do not wait. A run that comes to a choice ends with 
 - Room: a meeting room the calendar keeps as a resource, with a calendar of its own. It is booked by adding it to an event as a resource attendee. It answers: it accepts, or it declines when it is taken.
 - Calendar id: the address the calendar knows a room by.
 - Row: a line of the policy's Rooms table. A room is named as its row names it, or, with no row, as the calendar names it.
-- Answer: a room's response on the event, `accepted` or `declined`. Any other state is not answered.
+- Answer: a room's response on the event, `accepted` or `declined`. Any other state is not answered. On a series, a room has declined when it declined the series or any of its occurrences over the weeks Availability reads (Confirmation step 1).
 - The user's event: an event whose organizer is the session's calendar account. Any other event is another person's.
 - People: the number of people the room must hold. When an event gives it, it is the people on the event, the organizer among them, not counting rooms.
 - Untrusted: a room whose row's note says its busy times cannot be trusted (`untrusted`), and, for one run, a room whose busy times that run cannot read.
