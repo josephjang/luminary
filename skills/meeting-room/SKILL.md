@@ -161,7 +161,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 
 Under the table, one line lists the rows added to the policy: `policy: added <room> (<area>)` for each, separated by `; `, or `policy: none`. A plan, and a run that ended with a choice offered without a question tool, write `policy: none` and name the rows they would add on a line of their own.
 
-The run's `outcome` is `done` when every row is `accepted`, `planned`, `unchanged` or `no event`, and `partial` otherwise. A run the preconditions stopped is `blocked` and has no row. A question has no row, and the Result says so.
+The run's `outcome` is `done` when every row is `accepted`, `planned`, `unchanged`, or `no event` that the user chose, and `partial` otherwise: a `no event` row of a run that could not ask is still waiting for the user's answer. A run the preconditions stopped is `blocked` and has no row. A question has no row, and the Result says so.
 
 - Facts: a row added to Rooms is not a fact; its home is the policy. A booking is what the run did, and its home is the calendar and the ledger. Anything else the user tells about their world during the run is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
 - Learned: a room that declined while its busy times read as free (the user may mark it `untrusted`); a row that turned out wrong; a request that no row fitted; anything that made the run harder.
