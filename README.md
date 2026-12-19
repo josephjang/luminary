@@ -42,6 +42,7 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `skills/summary/x_lookup.py` | Its optional fixed-route public X Post Lookup reader with OS keyring authentication |
 | `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
 | `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, keeps the result and the ledger in the notes, and marks the outcome and keeps verified summaries’ bookmarks in place by default. A separately authorized policy may move a newly verified item to a private archive or Trash; its policy template is `templates/bookmark-actions-policy.md` |
+| `skills/meeting-room/SKILL.md` | The meeting-room skill: books a free room from the user's list on an event the user organizes, without notifying anyone, checks that the room accepted, replaces a room that declines, and appends the rooms it looks up to the list; its policy template is `templates/meeting-room-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `.agents/skills` | A link to `skills/`, for runtimes that look for skills there, such as Codex and the Antigravity CLI |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
