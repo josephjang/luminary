@@ -63,7 +63,7 @@ A run that stops here says why, has `outcome: blocked` in its run record, and le
 ## 2. Availability
 
 1. Take the candidates from Rooms. First look up rooms when "Lookup" says to.
-2. Read the busy times of each candidate for the requested time, or over the range the request gives. For a series, the requested time is each of its occurrences in the four weeks from its first occurrence not yet past, so that a series starting later is read over its own first weeks.
+2. Read the busy times of each candidate for the requested time, or over the range the request gives. For a series, the requested time is each of its occurrences in the four weeks from its first occurrence not yet past, so that a series starting later is read over its own first weeks. Read each candidate's busy times once over those weeks, from the first of these occurrences to the last, and compare each occurrence with them; a room is free only when no occurrence conflicts.
 3. An untrusted room's reading is ignored: it stays a candidate, and only its answer after booking counts. A room whose busy times cannot be read is untrusted for this run.
 
 ### Lookup
