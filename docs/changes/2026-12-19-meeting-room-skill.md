@@ -59,7 +59,11 @@ A user who asks an agent for a room meets these problems.
   - The event's visibility is not set; the calendar's default applies.
   - No write notifies the event's other attendees (D4).
   - Nothing else on the event is changed: not its title, time, people or description.
-  - With no event to add the room to, the run asks whether to create one. It never creates an event unasked.
+  - On an existing event the room is booked for the event's own time; the run never moves the event.
+  - When the event already has a room that has not declined, the run says so and adds nothing unless the user asks to change it.
+  - On a recurring event only the occurrence named is changed, unless the user asks for the series.
+  - With no event to add the room to, the run asks whether to create one. It never creates an event unasked. A created event holds the time, the title the user gives and the room; the run invites no one else (Non-Goals).
+
 - **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next candidate is booked, until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
 - **R8: Replacement.** A room that declined after the booking is replaced without a question, following R4 to R7.
   - The run first reads the event. It replaces only when the room's answer there is a decline; when the room has accepted, has not answered or is no longer on the event, it says what it found and changes nothing. A report of a decline from a mail or another tool can be stale, or another session may have replaced the room already.
