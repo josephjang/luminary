@@ -41,10 +41,12 @@ updated: YYYY-MM-DD
 ## Lookup
 
 <!-- How a room that is not in Rooms is found, in the order to try.
-     Only a room is taken from what is found, never a person. -->
+     Only a room is taken from what is found, never a person, and from the calendar only a room of an event organized
+     in the Account's domain, never one of another organization's event. -->
 
 - The organization's directory of rooms, when this session can read it.
-- Otherwise the calendar: search my past events for the room's name or the area, and take the rooms among their guests.
+- Otherwise the calendar: search my past events for the room's name or the area, and take the rooms among the guests
+  of those organized in the Account's domain.
 
 ## Preferences
 
