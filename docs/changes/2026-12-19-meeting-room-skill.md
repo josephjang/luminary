@@ -65,7 +65,8 @@ A user who asks an agent for a room meets these problems.
   - With no event to add the room to, the run asks whether to create one. It never creates an event unasked. A created event holds the time, the title the user gives and the room; the run invites no one else (Non-Goals).
 
 - **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next free candidate in R5's order is booked,
- until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
+ until one accepts or none is left. The answer to the user gives the room and the time in one line. A room may answer after a delay: when it has not answered, the run reads again after a short wait, a fixed number of times that the procedure states, and then reports it as not answered.
+
 - **R8: Replacement.** A room that declined after the booking is replaced without a question, following R4 to R7.
   - The run first reads the event. It replaces only when the room's answer there is a decline; when the room has accepted, has not answered or is no longer on the event, it says what it found and changes nothing. A report of a decline from a mail or another tool can be stale, or another session may have replaced the room already.
   - A room that declined this event is not a candidate for it again, even when its busy times cannot be trusted.
