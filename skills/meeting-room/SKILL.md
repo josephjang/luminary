@@ -115,7 +115,7 @@ A room is added only to the user's event, or to one the run creates, as a resour
 3. When the room declined, take it off and book the next free candidate in the order of Selection, in one write or two, as Booking says. Go on until a room accepts or no candidate is left. The rooms that declined are the row's `declined`.
 4. When no candidate is left, the event has no room from this run. The answer says so and offers two or three other times, as "None free" says for an existing event. The row is `none free`. An event the run created is an existing event from then on: the run neither moves it nor creates another, and the answer says that the created event stays on the calendar without a room.
 
-The answer, in the configured language, gives the room and the time in one line, and whether the room accepted or has not answered. Then it names the rooms checked, the rooms that declined, every row added to the policy, and what was assumed or unknown: the number of people taken from the event, a capacity or a video that is `unknown`, a time at which only untrusted rooms read as free.
+The answer, in the configured language, gives the room and the time in one line, and whether the room accepted or has not answered. Then it names the rooms checked, the rooms whose busy times could not be read in this run, apart from those the policy marks `untrusted`, the rooms that declined, every row added to the policy, and what was assumed or unknown: the number of people taken from the event, a capacity or a video that is `unknown`, a time at which only untrusted rooms read as free.
 
 ## Replace
 
