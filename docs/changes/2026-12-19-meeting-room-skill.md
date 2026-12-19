@@ -124,6 +124,21 @@ This serves the principles of recording before adopting a mechanism, of keeping 
 - **D9: The record of a need is named in the user's decision record, not in the proposal.** A skill is adopted only after its need is written in a run record or a feedback note, and `AGENTS.md` asked the proposal to name that record. The repository is public and is the same for every user, while a run record is the user's own: its file name, its date and what it tells are the user's, and here they would name the user's organization and rooms. The author therefore keeps this proposal free of the author's records, and R16 moves the pointer to the place every adoption is already written, the dated entry in `<area>/decisions.md`. The rule that a need is recorded before anything is adopted is unchanged; only where its record is named moves. Naming the record in the proposal, as earlier proposals do, was the alternative; keeping the sentence and stating an exception here was another, and it would leave the rule and the practice apart.
   - *Revisit when* a reader of a proposal cannot find the need behind it.
 
+### Implementation choices
+
+The procedure fills these points that the requirements leave open. None changes a decision above.
+
+- A room's answer is read again up to 3 times, about 20 seconds apart (R7).
+- The times offered for a range start on the hour or the half hour and last the requested length; the first three in Placement's order are offered, with the count of the others.
+- For a series, busy times are read for each occurrence in the next four weeks.
+- A request that asks to change a room that has not declined books the new room first and takes the old one off only after the new one accepts, so a meeting never loses a room it had.
+- Rows found by Lookup are written after selection and before any calendar write, so a plan, or a run that ends with a choice offered, writes none. Appending a row leaves the note's `updated` date as it is. An area that nothing gives is `unknown`.
+- A room that an earlier ledger row for the event names as declined or replaced is not a candidate for that event again (R8).
+- A replacement with no earlier row takes the declined room's video; when that is `unknown` or the room has no row, it assumes no video and says so.
+- On an existing event, the other times of "none free" only tell the user when a room is free; the run does not move the event.
+- Without a question tool, a request that lacks the time, the length or the number of people, and names no event that gives them, stops and says what it lacks, with no row, like a failed precondition. A pending choice to create an event ends with the row `no event`.
+- The Claude Code adapter writes every event with the calendar's notification level `NONE`. The level that matches the calendar's own "Don't send" still mails guests outside the organization, which R6 rules out.
+
 ## Risks
 
 - **A session on the wrong account.** A machine may be connected to another calendar account. R3 stops the run before it reads or writes.
@@ -131,6 +146,12 @@ This serves the principles of recording before adopting a mechanism, of keeping 
 - **A wrong row.** A room found by Lookup may be the wrong room or have no capacity. R10 writes `unknown`, chooses such a room last, and names the row in the answer.
 - **A room the user has never used.** A search of the user's past events finds only rooms that were on one of them. A room on a floor the user has not booked before stays unknown until the user adds its row, or the session can read the organization's directory.
 - **Nothing here is tested offline.** The procedure is prose over a live calendar. It is checked only by running it against the calendar that has the rooms, and each fix takes another run.
+
+## Verification
+
+- The repository's tests (`python3 -B -m unittest discover -s tests`) pass at the implementation's head, 135 tests, the same as before; the skill adds no script, so no test covers it.
+- The procedure, the adapter, the template and this proposal hold no room name, calendar id, building, floor or organization.
+- Not verified: no booking, availability read, replacement or lookup has been run, because no calendar with rooms was available while this was written. Three behaviors of the calendar are unconfirmed: that a write with the notification level `NONE` reaches no guest, that an empty location clears it, and that opening a room in the calendar's browsing screen can subscribe the user to the room's calendar (D1). The first real booking checks the first two.
 
 ## References
 
