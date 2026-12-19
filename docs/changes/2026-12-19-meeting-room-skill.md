@@ -86,7 +86,9 @@ This serves the principles of recording before adopting a mechanism, of keeping 
   - The user's: Preferences, the default room and the order of areas; Placement, the times of day and the spacing the user prefers for meetings.
 - **R10: The list grows.** When no row of Rooms fits the request by capacity or video, or the user names a room or an area that is not in the table, the run finds a room as Lookup says and appends its row to Rooms without a question. The answer names every row added.
   - The note is read again immediately before the write. A run only appends rows; it never edits or removes one.
-  - A capacity that neither the calendar nor the user gives is written as `unknown`. Such a room is chosen only when no room of known capacity fits, and the answer says so.
+  - An id is appended only when the directory lists it as a room or the calendar shows it as a resource attendee of an event, and only when no row has that id already. A search of past events also returns people, and a person's address taken for a room would be invited to the next booking.
+  - A capacity or a video that neither the calendar, the directory nor the user gives is written as `unknown`. A room of unknown capacity is chosen only when no room of known capacity fits, a room of unknown video is not chosen when video is needed, and the answer says so.
+
 - **R11: The policy rule in `AGENTS.md`.** The sentence "The procedure reads it, and writes to it only where it says an answer of the user is remembered." becomes "The procedure reads it, and writes to it only where it says an answer of the user is remembered, or a fact the run observed is registered and reported in the answer." R10 is the only write of the second kind.
 - **R12: Plan only.** The run does R3 to R5, states the room it would book and the steps it would take, and writes nothing to the calendar and nothing to the policy. Where R10 would add a row, it names the row and does not write it.
 - **R13: Ledger.** A run has `skill: meeting-room` and, in its Result, one row for each event it booked for, planned for or was asked to replace a room on. A question leaves no row.
