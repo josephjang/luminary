@@ -87,7 +87,7 @@ This serves the principles of recording before adopting a mechanism, of keeping 
   - The outcome is one of:
     - `accepted`;
     - `no answer`, when the room had not answered by the end of the run;
-    - `none free`, when no candidate was free or every candidate declined;
+    - `none free`, when no candidate was free, every candidate declined, or no candidate existed even after Lookup; `checked` is `-` in that last case only, so a request that no row fitted is told apart from busy or declining rooms;
     - `planned`, when a plan names the room it would book (R12);
     - `times offered`, when the run ended with times for the user to choose;
     - `no event`, when there was no event and the user did not want one created or, without a question tool, could not be asked (R2);
