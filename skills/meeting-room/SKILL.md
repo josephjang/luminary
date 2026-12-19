@@ -106,12 +106,12 @@ A room is added only to the user's event, or to one the run creates, as a resour
 4. When a room is taken off the event, and the location, trimmed, is just its name as its row or the calendar gives it, the whole name and nothing else, clear the location. Leave any other location as it is. When the location holds that name among other text, such as another place or a call link, leave it unchanged, and the answer says that the location still names the room taken off.
 5. No write notifies the event's other attendees.
 6. On a recurring event, write only the occurrence named, unless the user asked for the series.
-7. When the request asks to change a room that has not declined, book the new room first, and take the old one off once the new one has accepted. When none accepts, the old room stays, and the answer says so.
+7. When the request asks to change a room that has not declined, book the new room first, and take the old one off once the new one has accepted. When none accepts, the old room stays, and the answer says so. When the new room has still not answered after Confirmation's reads, take the new room off and keep the old one: the row is `no answer` with `chosen` `-`, and the answer says that the change was not made because the new room did not answer.
 
 ## 5. Confirmation
 
 1. After each write that adds a room, read the room's answer on the event. For a series, read it also on each occurrence over the weeks Availability read: a room can accept the series and decline single dates. A decline on any occurrence is the room's decline of the series, and step 3 takes it off the series.
-2. When the room has not answered, wait about 20 seconds and read again, at most 3 times. When it still has not answered, it stays on the event, and the row is `no answer`.
+2. When the room has not answered, wait about 20 seconds and read again, at most 3 times. When it still has not answered, it stays on the event, and the row is `no answer`; in a change of a room that has not declined, it is taken off instead, as Booking step 7 says.
 3. When the room declined, take it off and book the next free candidate in the order of Selection, in one write or two, as Booking says. Go on until a room accepts or no candidate is left. The rooms that declined are the row's `declined`.
 4. When no candidate is left, the event has no room from this run. The answer says so and offers two or three other times, as "None free" says. The row is `none free`.
 
@@ -151,7 +151,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 `outcome` is one of:
 
 - `accepted`: the chosen room accepted;
-- `no answer`: the chosen room had not answered by the end of the run;
+- `no answer`: the chosen room had not answered by the end of the run, or, in a change of room, the new room had not answered and was taken off;
 - `none free`: no candidate was free, or every candidate declined;
 - `planned`: a plan;
 - `times offered`: the run ended with times for the user to choose;
