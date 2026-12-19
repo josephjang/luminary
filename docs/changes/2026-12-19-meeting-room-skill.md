@@ -47,7 +47,8 @@ A user who asks an agent for a room meets these problems.
   - A choice the user makes in a run, such as a time from a range or whether to create an event, is asked with the session's question tool, and what follows from the answer is done in the same run and recorded in the same row. Without a question tool the run does not ask in chat text and does not wait: it ends with the choice offered and writes nothing, and the user's next request is a new run.
 
 - **R3: Preconditions.** The run stops and says why when one that applies to its request fails. A stopped run has `outcome: blocked` in its run record and no ledger row.
-  - Every request: the policy note exists and its Rooms table has at least one row.
+  - Every request: the policy note exists. A question about the rooms also needs at least one row in Rooms. A booking with Rooms empty finds its rooms as Lookup says (R10), so a new policy can start with no rows.
+
   - Book, replace and plan only: the calendar can be read in this session, and the session's calendar account is the one the policy's Account names. On any other account the room ids mean nothing.
   - Book and replace: the calendar can be written, and the session's calendar tool can write an event without notifying its attendees.
 - **R4: Availability.** The run reads the busy times of each candidate room for the requested time. For a room the policy marks as one whose busy times cannot be trusted, the reading is ignored: the room stays a candidate, and only its answer after booking counts (R7). A room whose busy times cannot be read is treated the same way. A candidate is free when its busy times show no conflict with the requested time or cannot be trusted.
