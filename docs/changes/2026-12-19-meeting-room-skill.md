@@ -96,8 +96,9 @@ A user who asks an agent for a room meets these problems.
 - **R15: `AGENTS.md` and README** list the skill and its template.
 - **R16: Where the record of a need is named.** In "Adopting mechanisms and deriving principles" of `AGENTS.md`, the sentence "The proposal names that record, the principle it serves, the expected effect, and the date by which the effect is observed." becomes "The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (D9)." Proposals written before this change are left as they are.
 - **Metric:** ledger rows by outcome, and rows that list a declined room. Expected: `accepted` with no declined room in most.
-- **Metric:** run records that take a list of rooms from anywhere but the policy. Expected: 0.
-- **Metric:** rows a run added to the policy that the author later corrected or removed, counted from feedback notes. Expected: 0.
+- **Metric:** ledger rows whose chosen room is neither a row of Rooms added on or before the run's date nor a row that the same run added. Expected: 0.
+- **Metric:** rows a run added to the policy that were later corrected or removed, counted from feedback notes and by comparing each run's added rows with Rooms at the observation. Expected: 0.
+
 - **Observation:** after ten ledger rows that booked or replaced a room, or on 2027-01-31, whichever comes first, the author's decision record gets the observed effect.
 
 ## Decisions
