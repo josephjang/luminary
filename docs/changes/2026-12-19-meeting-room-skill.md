@@ -64,6 +64,7 @@ A user who asks an agent for a room meets these problems.
 - **R8: Replacement.** A room that declined after the booking is replaced without a question, following R4 to R7.
   - The run first reads the event. It replaces only when the room's answer there is a decline; when the room has accepted, has not answered or is no longer on the event, it says what it found and changes nothing. A report of a decline from a mail or another tool can be stale, or another session may have replaced the room already.
   - A room that declined this event is not a candidate for it again, even when its busy times cannot be trusted.
+  - The number of people and the need for video are those of the latest ledger row for the event. Without one, they are the number of people invited to the event and the video column of the declined room's row. What the user says overrides both.
 
   - On another person's event the run reports the decline and changes nothing (R6).
   - The new room's answer is read, and the result is reported in one line.
@@ -77,7 +78,8 @@ A user who asks an agent for a room meets these problems.
 - **R11: The policy rule in `AGENTS.md`.** The sentence "The procedure reads it, and writes to it only where it says an answer of the user is remembered." becomes "The procedure reads it, and writes to it only where it says an answer of the user is remembered, or a fact the run observed is registered and reported in the answer." R10 is the only write of the second kind.
 - **R12: Plan only.** The run does R3 to R5, states the room it would book and the steps it would take, and writes nothing to the calendar and nothing to the policy. Where R10 would add a row, it names the row and does not write it.
 - **R13: Ledger.** A run has `skill: meeting-room` and, in its Result, one row for each event it booked for, planned for or was asked to replace a room on. A question leaves no row.
-  - The columns are the date and time, the number of people, the rooms checked, the rooms that declined, the room chosen, the outcome and the event.
+  - The columns are the date and time, the number of people, whether video was needed, the rooms checked,
+ the rooms that declined, the room chosen, the outcome and the event.
   - The outcome is `accepted`; `no answer`, when the room had not answered by the end of the run; `none free`, when no candidate was free or every candidate declined; `planned`; or `not organizer`, when the event is another person's and nothing was written.
 
   - A replacement also names the room it replaced. One more line lists the rows added to the policy, or says none.
