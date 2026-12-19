@@ -103,7 +103,7 @@ A room is added only to the user's event, or to one the run creates, as a resour
 1. With no event to add the room to, ask whether to create one, and its title. Never create an event unasked; a request for a new event has asked. A created event holds the time, the title the user gave and the room; no one else is invited. When the user does not want one, the row is `no event`.
 2. Read the event again immediately before each write. Write the attendees just read with only the room added or removed, so that guests added and answers given since the first read stay.
 3. Change nothing else: not the title, the time, the people or the description. Never write the location, except as step 4 says. Never set the visibility; the calendar's default applies.
-4. When a room is taken off the event, and the location contains its name as its row or the calendar gives it, clear the location. Leave any other location as it is.
+4. When a room is taken off the event, and the location, trimmed, is just its name as its row or the calendar gives it, the whole name and nothing else, clear the location. Leave any other location as it is. When the location holds that name among other text, such as another place or a call link, leave it unchanged, and the answer says that the location still names the room taken off.
 5. No write notifies the event's other attendees.
 6. On a recurring event, write only the occurrence named, unless the user asked for the series.
 7. When the request asks to change a room that has not declined, book the new room first, and take the old one off once the new one has accepted. When none accepts, the old room stays, and the answer says so.
@@ -175,7 +175,7 @@ A run contacts the calendar, and the organization's directory of rooms when the 
 These are the rules a check would enforce. A run that breaks one is a correction, and the record says so.
 
 - No event or busy time is read before the session's account is found in the policy's Account.
-- A room is added or removed only on the user's event, and only the room: the event is read again just before each write, and its title, time, people, description and visibility are never written. Its location is only cleared, and only when it holds the name of a room taken off.
+- A room is added or removed only on the user's event, and only the room: the event is read again just before each write, and its title, time, people, description and visibility are never written. Its location is only cleared, and only when it is just the name of a room taken off.
 - No write notifies anyone.
 - No event is created unasked, and none is moved.
 - A booking counts only when the room has accepted. Every room added is followed by a read of its answer.
