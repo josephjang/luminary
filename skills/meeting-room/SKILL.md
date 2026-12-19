@@ -110,7 +110,7 @@ A room is added only to the user's event, or to one the run creates, as a resour
 
 ## 5. Confirmation
 
-1. After each write that adds a room, read the room's answer on the event.
+1. After each write that adds a room, read the room's answer on the event. For a series, read it also on each occurrence over the weeks Availability read: a room can accept the series and decline single dates. A decline on any occurrence is the room's decline of the series, and step 3 takes it off the series.
 2. When the room has not answered, wait about 20 seconds and read again, at most 3 times. When it still has not answered, it stays on the event, and the row is `no answer`.
 3. When the room declined, take it off and book the next free candidate in the order of Selection, in one write or two, as Booking says. Go on until a room accepts or no candidate is left. The rooms that declined are the row's `declined`.
 4. When no candidate is left, the event has no room from this run. The answer says so and offers two or three other times, as "None free" says. The row is `none free`.
