@@ -32,9 +32,8 @@ updated: YYYY-MM-DD
      capacity fits, and a room of unknown video is never chosen for a meeting that needs video.
      calendar id: the room's address in the calendar, as an event shows it among its guests.
      note: `untrusted` when the room's busy times cannot be trusted (it shows free when it is taken). Its busy times are
-     then ignored, and only its answer after booking counts. `-` otherwise.
-     added: the date the row was added.
-     The agent appends rows here without asking, with `-` as their note and the day it found them as added. -->
+     then ignored, and only its answer after booking counts. `-` otherwise, and for a row the agent adds.
+     added: the date the row was added; for a row the agent adds, the day it found the room. -->
 
 | name | area | capacity | video | calendar id | note | added |
 |---|---|---|---|---|---|---|
