@@ -34,7 +34,7 @@ Do not ask in chat text and do not wait. A run that comes to a choice ends with 
 - People: the number of people the room must hold. When an event gives it, it is the people on the event, the organizer among them, not counting rooms.
 - Untrusted: a room whose row's note says its busy times cannot be trusted (`untrusted`), and, for one run, a room whose busy times that run cannot read.
 - Fits: a row fits the request when its capacity is at least the number of people and, when the request needs video, its video is `yes`.
-- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one that an earlier row for the event names under `declined` or `replaced`. A room already on the event is not a candidate for it either, so a change never books the current room as its own replacement.
+- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one that an earlier row for the event names under `declined`. A room the user changed away from without a decline is named only under `replaced`, and stays a candidate. A room already on the event is not a candidate for it either, so a change never books the current room as its own replacement.
 - Free: a candidate whose busy times show no conflict with the requested time, or that is untrusted.
 
 ## Preconditions
@@ -124,7 +124,7 @@ A room declined after it was booked, and the user says so. The room is replaced 
 1. Read the event first. Replace only when the room's answer there is a decline. When the room has accepted, has not answered or is no longer on the event, say what was found and change nothing: the row is `unchanged`. A report of a decline from a mail or another tool can be stale, and another session may have replaced the room already.
 2. On another person's event, report the decline and change nothing: the row is `not organizer`.
 3. The number of people and the need for video are those of the newest earlier row for the event that booked a room, one whose outcome is `accepted` or `no answer`; a row of any other outcome, such as `unchanged` or `planned`, does not give them. Without such a row, the number is the people on the event, and video is the video of the declined room's row; it is `no` when the room has no row or its video is `unknown`, and the answer says so. What the user says overrides both.
-4. The declined room is not a candidate. It is taken off the event in the same write that adds the new room, and it is the row's `replaced`.
+4. The declined room is not a candidate. It is taken off the event in the same write that adds the new room, and the row names it under both `declined` and `replaced`.
 5. When no candidate is free, leave the event as it is, the declined room on it. The answer says that the event has no room and offers two or three other times, as "None free" says. The row is `none free`.
 6. The new room's answer is read as Confirmation says, and the result is reported in one line.
 
@@ -146,7 +146,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 | time | people | video | checked | declined | chosen | replaced | outcome | event |
 |---|---|---|---|---|---|---|---|---|
 
-`time` is the date with the start and the end, as `YYYY-MM-DD HH:MM-HH:MM`: the time booked or planned, or else the time or the range requested. A range over several days is `YYYY-MM-DD HH:MM - YYYY-MM-DD HH:MM`. `people` is the number of people. `video` is `yes` or `no`. `checked` is the rooms whose busy times were read; `declined`, the rooms that declined in this run; `chosen`, the room this run booked that is on the event at the end of the run, or in a plan the room it would book; `replaced`, the room a replacement took off the event, or the room the user asked to change once it was taken off. Each names rooms as Rooms does, separated by commas. `event` is the event's id in the calendar, the occurrence's own id for one occurrence of a series. An empty cell is `-`.
+`time` is the date with the start and the end, as `YYYY-MM-DD HH:MM-HH:MM`: the time booked or planned, or else the time or the range requested. A range over several days is `YYYY-MM-DD HH:MM - YYYY-MM-DD HH:MM`. `people` is the number of people. `video` is `yes` or `no`. `checked` is the rooms whose busy times were read; `declined`, the rooms that declined the event, those that declined in this run and the one a replacement took off included; `chosen`, the room this run booked that is on the event at the end of the run, or in a plan the room it would book; `replaced`, the room a replacement took off the event, or the room the user asked to change once it was taken off. Each names rooms as Rooms does, separated by commas. `event` is the event's id in the calendar, the occurrence's own id for one occurrence of a series. An empty cell is `-`.
 
 `outcome` is one of:
 
