@@ -123,7 +123,7 @@ A room declined after it was booked, and the user says so. The room is replaced 
 
 1. Read the event first. Replace only when the room's answer there is a decline. When the room has accepted, has not answered or is no longer on the event, say what was found and change nothing: the row is `unchanged`. A report of a decline from a mail or another tool can be stale, and another session may have replaced the room already.
 2. On another person's event, report the decline and change nothing: the row is `not organizer`.
-3. The number of people and the need for video are those of the newest row for the event. Without one, the number is the people on the event, and video is the video of the declined room's row; it is `no` when the room has no row or its video is `unknown`, and the answer says so. What the user says overrides both.
+3. The number of people and the need for video are those of the newest earlier row for the event that booked a room, one whose outcome is `accepted` or `no answer`; a row of any other outcome, such as `unchanged` or `planned`, does not give them. Without such a row, the number is the people on the event, and video is the video of the declined room's row; it is `no` when the room has no row or its video is `unknown`, and the answer says so. What the user says overrides both.
 4. The declined room is not a candidate. It is taken off the event in the same write that adds the new room, and it is the row's `replaced`.
 5. When no candidate is free, leave the event as it is, the declined room on it. The answer says that the event has no room and offers two or three other times, as "None free" says. The row is `none free`.
 6. The new room's answer is read as Confirmation says, and the result is reported in one line.
