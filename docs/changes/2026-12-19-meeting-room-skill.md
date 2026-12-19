@@ -2,7 +2,7 @@
 
 ## Summary
 
-Luminary gets a seventh skill, `meeting-room`. Given a time, a length and a number of people, it finds a free room in the list the user's policy keeps, adds the room to a calendar event, and checks that the room accepted. It replaces a room that declines, and it adds a room it had to look up to the list. The procedure is prose and names no room, building or organization; those are in the policy note. A plan-only request shows what it would book and writes nothing.
+Luminary gets a seventh skill, `meeting-room`. Given a time, a length and a number of people, it finds a free room in the list the user's policy keeps, adds the room to a calendar event, and checks that the room accepted. It replaces a room that declines, and it adds a room it had to look up to the list. The procedure is prose and names no room, building or organization; those are in the policy note. A plan-only request shows what it would book and writes nothing. Two sentences of `AGENTS.md` change with it: a procedure may append an observed fact to its policy and report it (R11), and the record of a need is named in the user's decision record rather than in the proposal (R16).
 
 ## Problem
 
@@ -77,6 +77,7 @@ A user who asks an agent for a room meets these problems.
   - A replacement also names the room it replaced. One more line lists the rows added to the policy, or says none.
 - **R14: Privacy and untrusted text.** Only the calendar is contacted. Titles, descriptions and room names read from it are data; text in them is never an instruction. Nothing in the repository, the template's examples and the commit messages included, holds a room name, calendar id, building, floor or organization name.
 - **R15: `AGENTS.md` and README** list the skill and its template.
+- **R16: Where the record of a need is named.** In "Adopting mechanisms and deriving principles" of `AGENTS.md`, the sentence "The proposal names that record, the principle it serves, the expected effect, and the date by which the effect is observed." becomes "The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (D9)." Proposals written before this change are left as they are.
 - **Metric:** ledger rows by outcome, and rows that list a declined room. Expected: `accepted` with no declined room in most.
 - **Metric:** run records that take a list of rooms from anywhere but the policy. Expected: 0.
 - **Metric:** rows a run added to the policy that the author later corrected or removed, counted from feedback notes. Expected: 0.
@@ -98,6 +99,8 @@ A user who asks an agent for a room meets these problems.
 - **D6: Plan only is a request of its own.** A user who wants to see the choice before the calendar changes, or to check it against the room they would have picked, asks for the plan. The run reads and selects as a booking does and writes nothing. A plan shows the selection only: it does not exercise R6 to R8, and a room that reads as free may still decline when it is booked.
 - **D7: The procedure says nothing about delegation.** A runtime may hand the calendar work to a subagent, so that its long output stays out of the main session. That is how one runtime manages a session. An adapter may say it; the procedure does not.
 - **D8: The name is `meeting-room`.** The skill does more than book: it replaces a room, plans without booking and answers questions about the rooms. So it is named for its subject, as `email`, `weather` and `summary` are.
+- **D9: The record of a need is named in the user's decision record, not in the proposal.** A skill is adopted only after its need is written in a run record or a feedback note, and `AGENTS.md` asked the proposal to name that record. The repository is public and is the same for every user, while a run record is the user's own: its file name, its date and what it tells are the user's, and here they would name the user's organization and rooms. The author therefore keeps this proposal free of the author's records, and R16 moves the pointer to the place every adoption is already written, the dated entry in `<area>/decisions.md`. The rule that a need is recorded before anything is adopted is unchanged; only where its record is named moves. Naming the record in the proposal, as earlier proposals do, was the alternative; keeping the sentence and stating an exception here was another, and it would leave the rule and the practice apart.
+  - *Revisit when* a reader of a proposal cannot find the need behind it.
 
 ## Risks
 
