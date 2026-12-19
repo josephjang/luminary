@@ -18,7 +18,7 @@ Follow `skills/meeting-room/SKILL.md` at the repository root. That file is the p
 - Every `update_event` and `create_event` sets `notificationLevel: "NONE"`, which sends no notice to anyone. The connector's defaults send mail: `ALL` to every guest, and `EXTERNAL_ONLY`, its default for an update of rooms only, to the guests outside the calendar. Neither meets the procedure. When the session's `update_event` or `create_event` has no `notificationLevel`, the calendar cannot be written without notifying: stop, as the procedure's preconditions say.
 - Never set `location`, except to clear it as the procedure says (`location: ""`); then read the event with `get_event`, and when the location is still there, say so in the answer. Never set `visibility`. On an existing event never set `summary`, `description`, `startTime`, `endTime`, `timeZone` or any other field.
 - Current time: `date` with the Bash tool, before working out "today" or "tomorrow"; then turn it into the calendar's time zone.
-- Times: pass the calendar's local time without an offset, as the connector asks. Leave `timeZone` unset unless the user named a time zone.
+- Times: pass the calendar's local time without an offset, as the connector asks. A time the user gives in another time zone is turned into the calendar's time zone before any read or write, as the procedure keeps every time there; never set `timeZone`.
 - Waiting for a room's answer: `sleep 20` with the Bash tool between two `get_event` reads.
 - Question tool: `AskUserQuestion`. When this session does not have it, follow "Without a question tool".
 - Policy note: Read it whole at the start. To append rows to Rooms, Read it again immediately before, then Edit only to add the rows after the table's last row.
