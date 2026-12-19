@@ -34,7 +34,7 @@ Do not ask in chat text and do not wait. A run that comes to a choice ends with 
 - People: the number of people the room must hold. When an event gives it, it is the people on the event, the organizer among them, not counting rooms.
 - Untrusted: a room whose row's note says its busy times cannot be trusted (`untrusted`), and, for one run, a room whose busy times that run cannot read.
 - Fits: a row fits the request when its capacity is at least the number of people and, when the request needs video, its video is `yes`.
-- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one that an earlier row for the event names under `declined` or `replaced`.
+- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one that an earlier row for the event names under `declined` or `replaced`. A room already on the event is not a candidate for it either, so a change never books the current room as its own replacement.
 - Free: a candidate whose busy times show no conflict with the requested time, or that is untrusted.
 
 ## Preconditions
