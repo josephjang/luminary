@@ -75,7 +75,6 @@ A room that Rooms does not have is found as the policy's Lookup says: in the org
 3. Its row: the name and the area as the directory or the calendar gives them; the capacity and the video as the directory, the calendar or the user gives them; `unknown` for any of these that none gives; `-` as the note; today's date as added. A `|` in the name or the area is written `\|`, so that the row keeps its columns.
 4. Write the rows once Selection is done, before any calendar write. Re-read the policy note immediately before the write. Append the rows at the end of Rooms, and change nothing else in the note, its `updated` date included. A row is edited or removed only on the user's word.
 5. The answer names every row added. When a capacity or a video of `unknown` decided the choice, the answer says so.
-6. A row added here is an observation the run registered in the policy, and its home is there. It is not also filed as a fact.
 
 A plan names the rows it would add and writes none, and so does a run that ends with a choice offered without a question tool.
 
