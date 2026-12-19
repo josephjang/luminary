@@ -33,7 +33,7 @@ A user who asks an agent for a room meets these problems.
 - **Detecting a declined room.** The user, a notification mail or another tool finds it. The skill replaces the room when a session is told (D3).
 - **Running unattended.** There is no schedule and no trigger. A session starts every run.
 - **Sharing the list with other people.** The policy keeps what belongs to the organization apart from what belongs to the user (R9), so that the first part can move to a shared place later. Whether it moves is not decided here.
-- **Invitations and announcements.** A run changes the room of an event. It writes to no chat and sends no mail.
+- **Invitations and announcements.** A run changes the room of an event. It writes to no chat, sends no mail, and its calendar writes notify no one.
 - **A change to the run record.** The skill adds its ledger rows to the Result section, as other skills do, and changes nothing else in the template.
 
 ## Requirements
@@ -47,7 +47,7 @@ A user who asks an agent for a room meets these problems.
 - **R3: Preconditions.** The run stops and says why when one that applies to its request fails. A stopped run has `outcome: blocked` in its run record and no ledger row.
   - Every request: the policy note exists and its Rooms table has at least one row.
   - Book, replace and plan only: the calendar can be read in this session, and the session's calendar account is the one the policy's Account names. On any other account the room ids mean nothing.
-  - Book and replace: the calendar can be written.
+  - Book and replace: the calendar can be written, and the session's calendar tool can write an event without notifying its attendees.
 - **R4: Availability.** The run reads the busy times of each candidate room for the requested time. For a room the policy marks as one whose busy times cannot be trusted, the reading is ignored: the room stays a candidate, and only its answer after booking counts (R7).
 - **R5: Selection.** A candidate is a row of Rooms that holds the number of people and has video when the request needs it. Candidates are ordered by the policy's Preferences: the default room when it fits, then the preferred areas in their order, then the rest. The answer names the rooms that were checked and the one chosen.
   - When the request gives a range instead of a time, the run lists the times in the range at which a candidate is free. When the request names people whose calendars it can read, it keeps only the times at which they are free too. It orders the times by the policy's Placement, and the user chooses.
@@ -57,6 +57,7 @@ A user who asks an agent for a room meets these problems.
   - The event is read again immediately before each write, and the attendees written are those just read with only the room added or removed. Guests added or answers given since the first read are kept.
   - The event's location field is not written. When a room is replaced, a location that names the replaced room is cleared; any other location is left as it is.
   - The event's visibility is not set; the calendar's default applies.
+  - No write notifies the event's other attendees (D4).
   - Nothing else on the event is changed: not its title, time, people or description.
   - With no event to add the room to, the run asks whether to create one. It never creates an event unasked.
 - **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next candidate is booked, until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
@@ -65,7 +66,6 @@ A user who asks an agent for a room meets these problems.
   - A room that declined this event is not a candidate for it again, even when its busy times cannot be trusted.
 
   - On another person's event the run reports the decline and changes nothing (R6).
-  - The other attendees are not notified of the change (D4).
   - The new room's answer is read, and the result is reported in one line.
   - When no candidate is free, the event is left as it is. The answer says that it has no room and offers two or three other times.
 - **R9: Policy.** `templates/meeting-room-policy.md` starts `<area>/policies/meeting-room.md`. Its sections are in two groups.
@@ -99,7 +99,10 @@ A user who asks an agent for a room meets these problems.
   - *Revisit when* the author corrects or removes an added row twice.
 - **D3: Only a session that leaves a run record books or replaces a room.** Another tool that finds a declined room, such as a scheduled sweep of the calendar, could follow this procedure and replace the room on its own. Its work would leave no run record, and the ledger would miss it. The author chose the complete ledger: such a tool reports the decline, and the replacement runs in a session. The cost is that a declined room waits until a session is told.
   - *Revisit when*, twice, a meeting starts with its declined room not yet replaced.
-- **D4: A replacement asks nothing and announces nothing.** The user asked for a room once, and a decline does not change what they asked for, so the replacement needs no new answer. The people invited are not sent a notice for a change of room; the event shows the new one. Both are standing instructions of the author for room bookings.
+- **D4: A replacement asks nothing, and no write announces anything.** The user asked for a room once, and a decline does not change what they asked for, so the replacement needs no new answer. A room is a detail of the event, and the event shows the current one to everyone invited; a notice for each room added, swapped or replaced would reach every guest for a change they need not act on. Announcing a meeting is the user's, not the skill's (Non-Goals). A calendar update sends notices unless the write suppresses them, so the rule covers every write, and a tool that cannot suppress them stops the run (R3).
+  - A setting in the policy for notifying guests was considered. No user has asked for it, and the general form is the minimal one.
+  - *Revisit when* a user asks for guests to be told of a room change.
+
 - **D5: Prose, no script.** The calendar is reached through each runtime's own connector, under the user's sign-in; a script would need credentials of its own. The one failure that is silent, a room that reads as free and is not, is caught by reading the room's answer, which the procedure requires in every case.
   - *Revisit when* the same mistake in selection is recorded twice.
 - **D6: Plan only is a request of its own.** A user who wants to see the choice before the calendar changes, or to check it against the room they would have picked, asks for the plan. The run reads and selects as a booking does and writes nothing. A plan shows the selection only: it does not exercise R6 to R8, and a room that reads as free may still decline when it is booked.
