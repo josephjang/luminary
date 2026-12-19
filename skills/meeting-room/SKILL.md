@@ -68,7 +68,7 @@ A run that stops here says why, has `outcome: blocked` in its run record, and le
 
 ### Lookup
 
-A room that Rooms does not have is found as the policy's Lookup says: in the organization's directory of rooms when the session can read it, otherwise in the calendar, for example by searching the user's past events for a room's name or an area. A run looks up rooms when no row fits the request, when the request names a room or an area that Rooms does not have, or when the user asks for rooms outside the table (see "None free"). It appends a row for each room found, without a question.
+A room that Rooms does not have is found as the policy's Lookup says, in the order it gives. A run looks up rooms when no row fits the request, when the request names a room or an area that Rooms does not have, or when the user asks for rooms outside the table (see "None free"). It appends a row for each room found, without a question.
 
 1. Take a room only when the directory lists it as a room, or the calendar shows it as a resource attendee of an event whose organizer's account is in the domain the policy's Account names. A search of past events also returns people, and a person's address taken for a room would be invited to the next booking. It also returns events another organization organized and the user attended, and their rooms are that organization's, which decline or never answer a booking from outside.
 2. Take it only when no row has its calendar id.
