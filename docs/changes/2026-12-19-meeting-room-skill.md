@@ -131,7 +131,7 @@ The procedure fills these points that the requirements leave open. None changes 
 - A room's answer is read again up to 3 times, about 20 seconds apart (R7).
 - The times offered for a range start on the hour or the half hour and last the requested length; the first three in Placement's order are offered, with the count of the others.
 - For a series, busy times are read for each occurrence in the next four weeks.
-- A request that asks to change a room that has not declined books the new room first and takes the old one off only after the new one accepts, so a meeting never loses a room it had.
+- A request that asks to change a room that has not declined books the new room first and takes the old one off only after the new one accepts, so a meeting never loses a room it had. A new room that has not answered after the reads is taken off and the old one stays, so the event never holds both; the row is `no answer` with no room chosen.
 - Rows found by Lookup are written after selection and before any calendar write, so a plan, or a run that ends with a choice offered, writes none. Appending a row leaves the note's `updated` date as it is. An area that nothing gives is `unknown`.
 - A room that an earlier ledger row for the event names as declined is not a candidate for that event again (R8). A replacement names the room it takes off as both declined and replaced, and a room the user changed away from without a decline is named only as replaced, so it can be booked on the event again.
 - A replacement with no earlier row takes the declined room's video; when that is `unknown` or the room has no row, it assumes no video and says so.
