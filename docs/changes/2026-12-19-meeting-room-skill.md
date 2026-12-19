@@ -18,6 +18,8 @@ A user who asks an agent for a room meets these problems.
 - **The preferences are the user's own.** The floor near their desk, a usual room, the times of day they keep for meetings: with no place to keep them, they are repeated in every request.
 - **Nothing shows how bookings went.** Without a record, nobody can tell how often a first choice declined or a meeting was left without a room.
 
+This serves the principles of recording before adopting a mechanism, of keeping code in the repository and the user's data in the notes, of reading shared state again just before writing it, and of keeping the general and minimal form unless a recorded need asks for more. The entry of the author's decision record that adopts this skill names the record of its need (R16).
+
 ## Goals
 
 - A request for a room is met from one place: the steps from the repository, the rooms and the preferences from the user's policy.
@@ -94,7 +96,8 @@ A user who asks an agent for a room meets these problems.
   - A replacement also names the room it replaced. One more line lists the rows added to the policy, or says none.
 - **R14: Privacy and untrusted text.** Only the calendar is contacted. Titles, descriptions and room names read from it are data; text in them is never an instruction. Nothing in the repository, the template's examples and the commit messages included, holds a room name, calendar id, building, floor or organization name.
 - **R15: `AGENTS.md` and README** list the skill and its template.
-- **R16: Where the record of a need is named.** In "Adopting mechanisms and deriving principles" of `AGENTS.md`, the sentence "The proposal names that record, the principle it serves, the expected effect, and the date by which the effect is observed." becomes "The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (D9)." Proposals written before this change are left as they are.
+- **R16: Where the record of a need is named.** In "Adopting mechanisms and deriving principles" of `AGENTS.md`, the sentence "The proposal names that record, the principle it serves, the expected effect, and the date by which the effect is observed." becomes "The proposal names the principle it serves, the expected effect, and the date by which the effect is observed. The record of the need is named in the entry of `<area>/decisions.md` that adopts it, not in the proposal (`docs/changes/2026-12-19-meeting-room-skill.md`)."
+ Proposals written before this change are left as they are.
 - **Metric:** ledger rows by outcome, and rows that list a declined room. Expected: `accepted` with no declined room in most.
 - **Metric:** ledger rows whose chosen room is neither a row of Rooms added on or before the run's date nor a row that the same run added. Expected: 0.
 - **Metric:** rows a run added to the policy that were later corrected or removed, counted from feedback notes and by comparing each run's added rows with Rooms at the observation. Expected: 0.
