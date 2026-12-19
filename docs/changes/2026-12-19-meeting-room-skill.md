@@ -54,12 +54,16 @@ A user who asks an agent for a room meets these problems.
   - When candidates exist and none is free, the run offers two or three other times and books nothing. It looks for rooms outside the table (R10) only when the user asks.
 - **R6: Booking.** The room is added to the event as a resource attendee.
   - A room is added, removed or replaced only on an event the user organizes. Another person's event is not the user's to change: on it the run writes nothing and says so.
+  - The event is read again immediately before each write, and the attendees written are those just read with only the room added or removed. Guests added or answers given since the first read are kept.
   - The event's location field is not written. When a room is replaced, a location that names the replaced room is cleared; any other location is left as it is.
   - The event's visibility is not set; the calendar's default applies.
   - Nothing else on the event is changed: not its title, time, people or description.
   - With no event to add the room to, the run asks whether to create one. It never creates an event unasked.
 - **R7: Confirmation.** After writing, the run reads the room's answer on the event. A room that declined is removed and the next candidate is booked, until one accepts or none is left. The answer to the user gives the room and the time in one line. A room that has not answered when the run ends is reported as such.
 - **R8: Replacement.** A room that declined after the booking is replaced without a question, following R4 to R7.
+  - The run first reads the event. It replaces only when the room's answer there is a decline; when the room has accepted, has not answered or is no longer on the event, it says what it found and changes nothing. A report of a decline from a mail or another tool can be stale, or another session may have replaced the room already.
+  - A room that declined this event is not a candidate for it again, even when its busy times cannot be trusted.
+
   - On another person's event the run reports the decline and changes nothing (R6).
   - The other attendees are not notified of the change (D4).
   - The new room's answer is read, and the result is reported in one line.
