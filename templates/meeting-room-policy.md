@@ -40,11 +40,11 @@ updated: YYYY-MM-DD
 
 ## Lookup
 
-<!-- How a room that is not in Rooms is found: the organization's directory of rooms when this session can read it,
-     otherwise the calendar, for example by searching your past events for a room's name or an area.
+<!-- How a room that is not in Rooms is found, in the order to try.
      Only a room is taken from what is found, never a person. -->
 
-- The calendar: search my past events for the room's name or the area, and take the rooms among their guests.
+- The organization's directory of rooms, when this session can read it.
+- Otherwise the calendar: search my past events for the room's name or the area, and take the rooms among their guests.
 
 ## Preferences
 
