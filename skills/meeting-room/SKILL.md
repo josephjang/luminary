@@ -130,7 +130,7 @@ A room declined after it was booked, and the user says so. The room is replaced 
 
 ## Plan only
 
-A plan goes through the preconditions, Read, Availability and Selection, and stops. It states the room it would book and the steps it would take, and writes nothing: nothing to the calendar, nothing to the policy. Where Lookup would add a row, it names the row. It creates no event and does not ask whether to. A room that reads as free may still decline when it is booked, and the answer says so. The row is `planned`, with the room it would book as `chosen`, unless Read made it `not organizer` or `unchanged`.
+A plan goes through the preconditions, Read, Availability and Selection, and stops. It states the room it would book and the steps it would take, and writes nothing: nothing to the calendar, nothing to the policy. Where Lookup would add a row, it names the row. It creates no event and does not ask whether to. For a range, and when no candidate is free, it follows Selection: it offers the times, the user chooses with the question tool, and the plan states the room it would book at the chosen time. A room that reads as free may still decline when it is booked, and the answer says so. The row is `planned` only when the plan names a room it would book, as `chosen`. Otherwise the row is the one Read or Selection gives: `not organizer` or `unchanged` from Read; `times offered` when the user chooses no time, or there is no question tool to ask; `none free` when no candidate is free on an existing event, or no candidate exists.
 
 ## A question about the rooms
 
@@ -153,7 +153,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 - `accepted`: the chosen room accepted;
 - `no answer`: the chosen room had not answered by the end of the run, or, in a change of room, the new room had not answered and was taken off;
 - `none free`: no candidate was free, or every candidate declined;
-- `planned`: a plan;
+- `planned`: a plan that names the room it would book;
 - `times offered`: the run ended with times for the user to choose;
 - `no event`: there was no event, and the user did not want one created or, without a question tool, could not be asked;
 - `unchanged`: the event already had a room that had not declined, or a replacement found no decline;
