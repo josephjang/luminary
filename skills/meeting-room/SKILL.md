@@ -34,7 +34,7 @@ Do not ask in chat text and do not wait. A run that comes to a choice ends with 
 - People: the number of people the room must hold. When an event gives it, it is the people on the event, the organizer among them, not counting rooms.
 - Untrusted: a room whose row's note says its busy times cannot be trusted (`untrusted`), and, for one run, a room whose busy times that run cannot read.
 - Fits: a row fits the request when its capacity is at least the number of people and, when the request needs video, its video is `yes`.
-- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one that an earlier row for the event names under `declined`. A room the user changed away from without a decline is named only under `replaced`, and stays a candidate. A room already on the event is not a candidate for it either, so a change never books the current room as its own replacement.
+- Candidate: a row that fits. When no row of known capacity fits, a row of `unknown` capacity is a candidate too, when its video is `yes` or video is not needed. A room that declined the event is never a candidate for it, even when it is untrusted: one whose answer on the event is a decline, or one whose calendar id an earlier row for the event gives under `declined`, whatever the room is named now. A room the user changed away from without a decline is named only under `replaced`, and stays a candidate. A room already on the event is not a candidate for it either, so a change never books the current room as its own replacement.
 - Free: a candidate whose busy times show no conflict with the requested time, or that is untrusted.
 
 ## Preconditions
@@ -146,7 +146,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 | time | people | video | checked | declined | chosen | replaced | outcome | event |
 |---|---|---|---|---|---|---|---|---|
 
-`time` is the date with the start and the end, as `YYYY-MM-DD HH:MM-HH:MM`: the time booked or planned, or else the time or the range requested. A range over several days is `YYYY-MM-DD HH:MM - YYYY-MM-DD HH:MM`. `people` is the number of people. `video` is `yes` or `no`. `checked` is the rooms whose busy times were read; `declined`, the rooms that declined the event, those that declined in this run and the one a replacement took off included; `chosen`, the room this run booked that is on the event at the end of the run, or in a plan the room it would book; `replaced`, the room a replacement took off the event, or the room the user asked to change once it was taken off. Each names rooms as Rooms does, separated by commas. `event` is the event's id in the calendar, the occurrence's own id for one occurrence of a series. An empty cell is `-`.
+`time` is the date with the start and the end, as `YYYY-MM-DD HH:MM-HH:MM`: the time booked or planned, or else the time or the range requested. A range over several days is `YYYY-MM-DD HH:MM - YYYY-MM-DD HH:MM`. `people` is the number of people. `video` is `yes` or `no`. `checked` is the rooms whose busy times were read; `declined`, the rooms that declined the event, those that declined in this run and the one a replacement took off included; `chosen`, the room this run booked that is on the event at the end of the run, or in a plan the room it would book; `replaced`, the room a replacement took off the event, or the room the user asked to change once it was taken off. Each names a room by its name in Rooms, or as the calendar names it when it has no row, with its calendar id in parentheses, as `<name> (<calendar id>)`, and separates rooms by commas. An earlier row is matched to a room by the calendar id alone: a name can change, or differ between the calendar and Rooms. `event` is the event's id in the calendar, the occurrence's own id for one occurrence of a series. An empty cell is `-`.
 
 `outcome` is one of:
 
@@ -179,7 +179,7 @@ These are the rules a check would enforce. A run that breaks one is a correction
 - No write notifies anyone.
 - No event is created unasked, and none is moved.
 - A booking counts only when the room has accepted. Every room added is followed by a read of its answer.
-- A room that declined an event is not booked on it again.
+- A room that declined an event is not booked on it again, whatever it is named now: the ledger is matched to rooms by calendar id.
 - A replacement changes the event only after the event itself shows the decline.
 - Rooms is only appended to, after a re-read, only with a room the directory lists or the calendar shows as a resource attendee of an event organized in the policy's Account, once per calendar id, and every row added is named in the answer. Everything else in the policy changes on the user's word.
 - A plan, a question, and a run that ends with a choice offered without a question tool write nothing to the calendar or the policy.
