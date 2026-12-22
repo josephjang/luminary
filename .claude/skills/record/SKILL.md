@@ -5,7 +5,7 @@ description: Write the run record of a task and the feedback note of a correctio
 
 Follow `skills/record/SKILL.md` at the repository root. That file is the procedure; this one only maps what it needs to this runtime.
 
-- Search: the Grep and Glob tools on the paths the configuration gives (`notes`, `area`, `context`). Count the results for the `Searched:` line.
+- Search: the Grep and Glob tools, or `grep -rnE` and `find` in the shell when the session does not have them, on the paths the configuration gives (`notes`, `area`, `context`). Count the results for the `Searched:` line.
 - Create-only operation: in the shell, `(set -C; : > "<path>")`. For a record, it fails when the file exists; then try the next suffix. For a new context note, if it fails because another session created the path first, re-read that note and append under its `## Timeline` instead of taking a suffix. When it succeeds it leaves an empty file; read that file once with the Read tool, then write the content with the Write tool.
 - The Write tool refuses to overwrite a file this session has not read. That is a second guard, not the check: it does not cover a path chosen earlier that another session has since taken and this session then reads.
 - Context list: list `*.md` paths under each folder in `context` with Glob (or `find`), excluding `<area>`, `read_only`, `context_exclude` and hidden folders (names starting with `.`). Use Grep (or `rg`) inside `context` or `notes` when paths alone do not settle a subject or name.
