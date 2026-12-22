@@ -7,5 +7,5 @@ area = "Luminary"                     # folder under notes that Luminary writes:
 context = ["Projects", "Areas"]       # folders under notes holding active projects and ongoing areas; use ["."] when notes is small
 context_exclude = []                  # folders under context skipped when listing or filing, e.g. daily notes; area, read_only and hidden folders are always excluded
 read_only = []                        # folders under notes the agent may read but never write, e.g. a system you still run alongside
-language = "en"                       # language of the notes the agent writes; the repository itself stays in English
+language = "en"                       # language of the notes the agent writes and of its answers; the repository itself stays in English
 domains = ["work", "personal"]        # tags for runs and feedback; choose your own

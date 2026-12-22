@@ -7,7 +7,7 @@ The name is the flight software of the Apollo Lunar Module: a program, not a rol
 ## The practice in five lines
 
 1. Everything the agent knows about you lives in your notes. The repository is the same for everyone.
-2. Only one note is read in full every session, `self.md`, so it stays small. What a task learns about your world is appended under `## Timeline` in your own project and area notes under `context`; the next task lists those paths, reads the ones it touches, and searches for the rest.
+2. Only `self.md` and `principles.md` are read in full every session, so both stay small. What a task learns about your world is appended under `## Timeline` in your own project and area notes under `context`; the next task lists those paths, reads the ones it touches, and searches for the rest.
 3. Every task leaves a run record and every correction leaves a feedback note, in a fixed format, from day one.
 4. A mechanism is added only after a run record or a feedback note shows the need, with an expected effect and a date to observe it.
 5. A principle is adopted only after the same choice repeats, written with the observation that would refute it. You decide; the agent proposes.
