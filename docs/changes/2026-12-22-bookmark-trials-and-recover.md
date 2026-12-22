@@ -9,7 +9,7 @@ This serves the principle of keeping the general and minimal form.
 
 ## Goals
 
-- An ordinary run reads only what it can use.
+- An ordinary run does not read the trials.
 - A trial finds the same instructions as before.
 - An interrupted X item passes both checks and then gets the case for its step.
 
@@ -35,3 +35,7 @@ This serves the principle of keeping the general and minimal form.
 ## Risks
 
 - A run that is a trial must open one more file. The section names the moments, and the policy already asks for the records of accepted trials.
+
+## Verification
+
+On 2026-12-22 a script compared the changed files with the version before the change. The trials are identical apart from the new heading and introduction. In Recover, every check and case is identical, and only the two checks moved. Outside Trials and Recover, the procedure is identical. The links in the new file resolve. No bookmark run was made, so the effect on a run is still to be observed.
