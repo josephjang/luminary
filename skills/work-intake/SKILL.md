@@ -310,14 +310,15 @@ The user can answer, or change an answer, at any time and in any session, in con
 
 ## Review
 
-When the user asks for the list, show it with numbers and without reading any material: first what looks closed, then the other undecided entries with the earliest last `seen` date first, then the accepted entries. Each takes one line with the title, why now and the newest point of `latest`. Show declined and closed entries only when the user asks for them.
+When the user asks for the list, show it with numbers and without reading any material: first what looks closed, then the other undecided entries with the earliest last `seen` date first, then the accepted entries. Each takes one line with the title, why now and the newest point of `latest`. The line of an entry that has `looks closed` also says that the work seems closed, gives the reason, and says whether the work is accepted, as in "5. Present". The line of every accepted entry says that it is accepted, with the day of the answer. Show declined and closed entries only when the user asks for them.
 
 An entry without `shown` is marked as not seen before, and is shown with everything that the user has not seen:
 
 - Undecided work takes the three lines of "New" in "5. Present". Its basis tells every point of `latest`, in one short sentence for each when there are more than two.
 - Accepted work gives every point of `latest` in its line.
 - Declined or closed work is not listed unless the user asks for it. Say how many of these entries the user has not seen, and leave them without `shown`, so that the next run tells them. When the user asks for them, each gives the answer or the close with its day and reason, and every point of `latest`.
-- Any of them that has `looks closed` also gives its reason.
+
+When you ask for answers, "Ask" in "5. Present" says what to offer: for undecided work `accept`, `snooze` and `decline`, with `close` when it looks closed, and for accepted work that looks closed `close` and `keep`. Never offer `snooze` for accepted work. When the user names accepted work for `snooze` all the same, "Answers" applies.
 
 Then set `shown` for the entries that were listed and have not changed since, and for no others. Take the answers as "Later answers" says. A review is not a run, and its record has an empty `skill`. In the session of a run it has no record of its own, and the answers go into the record of that run.
 
