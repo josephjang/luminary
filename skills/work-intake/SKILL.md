@@ -13,7 +13,7 @@ A run takes one material and answers with the task candidates it holds. It has s
 
 - Material: what the run reads for work. The user gives it (a note, a file, text in the request) or names a row of the policy's Materials. Several notes or files given together are one material, read in the order given.
 - Scope: the part of the material to read. The whole, unless the Materials row or the user names a part.
-- As-of date: the day the material describes. The date in the request, else the material's own date, else today in the user's time zone. "Today", "overdue" and wait lengths are counted from it.
+- As-of date: the day the material describes. The date in the request, else the material's own date, else today in the user's time zone. When the parts of the material have different dates, as several notes or the messages of a thread do, the material's own date is the latest of them. "Today", "overdue" and wait lengths are counted from it.
 - Entry: one top-level structural part of the scope: a list bullet with the bullets under it; a paragraph; a table row; a message in a thread. A line that only groups other entries is a heading, not an entry.
 - Class: what an entry holds for the user's work: `signal`, `context`, or `no work` with its reason (`done`, `scheduled`, `another's`, `information`) (see "2. Account").
 - Signal: an entry that shows somebody has to act. There are three: a request, a commitment, a gap.
