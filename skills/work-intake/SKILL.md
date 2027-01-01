@@ -88,7 +88,6 @@ Make the task candidates from the `signal` entries. Every `signal` entry ends up
      - one session or one sitting would handle them together in the same way, as a batch of like requests.
    - Every request, commitment or gap of the user's in a `signal` entry must be covered by at least one task candidate. When part of an entry joins another task candidate, any remaining request or matter in that entry still gets its own task candidate.
    - When the basis holds both an ask and the larger work the ask is about, the title states the outcome that was asked.
-   - When a task candidate holds more than one open point, the most pressing open point leads it: the one that stage 4 would put first, else the first in the material's order that is the user's. Why now comes from it.
 2. **Kind.** `request` when the basis holds somebody's ask of the user, an assignment by another person included. Else `commitment` when it holds the user's own word or plan, an action item in the user's name, or work the material gives as the user's. Else `gap`: its basis then holds a gap the material states. When an entry only flags a matter for action without an ask, it is `commitment` if the material already names the user as its owner, and `gap` if an owner or next step is missing. An improvement the agent thought of is not a task candidate.
 3. **Origin.** The place where the work, or the matter it belongs to, is kept.
    - Copy the link the material gives. Without a link, copy the shortest text of the material that identifies the place, such as the sender and the date of a mail, or the title and the time of an event. A word such as "today" in it is written as its date.
@@ -104,11 +103,13 @@ Make the task candidates from the `signal` entries. Every `signal` entry ends up
    - `snooze`, `none`, or no such row: form it like any other.
 
    When all pieces come out the same (left out, accepted work, or formed like any other), the task candidate stays whole, also when their answers are not the same word. When they come out differently, split it into one part for each outcome, also when the material puts all of it under one matter. Each part is a task candidate with its own title, kind, basis, origin and why now; where two would share an origin, add each part's own words to it. So a request that joins an answered batch is asked about apart from it, and the members already answered keep their answer.
-5. **Why now.** From the basis, the first of these that holds.
+5. **Why now.** From the basis, the first of these that holds for an open point of the user's.
    - `due <date>`: the last day on which the outcome is still in time. It is the due date the material gives for this work, or, for work that must happen before an event, the date of the event when the event is later on that day and the day before when the work must finish before that date begins. A date that belongs to another matter in the basis stays in the basis.
    - `<who> waits, since <date>`: a person waits for the user's answer or act. The date is the day they asked; leave `, since <date>` out when the material gives none.
    - `blocks <what>`: other work that the material says cannot go on until this is done.
    - `-`: none of these.
+
+   When a task candidate holds more than one open point, work this out for each and take the most pressing: the earliest due date, else the longest wait (one with a date before one without), else what it blocks, else `-`. Where two are equal, take the first in the material's order.
 
 ## 4. Order
 
