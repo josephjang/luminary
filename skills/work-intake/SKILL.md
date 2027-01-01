@@ -155,7 +155,7 @@ The user can answer, or change an answer, at any time and in any session: after 
 - When the user answers the parts of a named row differently, replace the row with one row per part, as "5. Present" says, from what that run listed. A part the user does not name keeps the row's answer.
 - Work that no row holds gets an `added` row at the end of the newest run's ledger.
 - Tell the user which rows changed, each with its old and its new answer.
-- The record of the session that took the answer links the changed record and leaves its own `skill` empty, so that it is not read as a run.
+- When the answer comes in the session of the run itself, edit that run's record: it keeps `skill: work-intake`, and no second record is written. When another session takes the answer, its own record links the changed record. It leaves its `skill` empty, so that it is not read as a run, unless that session made a run of its own.
 
 ## 6. Record
 
