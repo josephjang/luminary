@@ -49,7 +49,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `kind`: `request`, `commitment` or `gap` (see "3. Match and form").
 - `why now`: `due <date>`, `<who> waits, since <date>`, `blocks <what>`, or `-`: the most pressing value among the open points.
 - `waiting`: every person who waits for the user, and since when, also when `why now` holds a due date. A person stays until the material or the user says that they have the answer.
-- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place.
+- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place. After a merge it can hold dates for different open points, separated by `; `, each followed by the words of its point in brackets.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
@@ -134,7 +134,16 @@ First compare every entry of the material, whatever its class, with the candidat
 - Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: an entry that already has `looks closed` for the same reason has no news.
 - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and has news.
 
-**Two entries for the same work** are merged: all links, the earliest and the latest `seen` date, the newest `latest`, everything in `said`, the title of the one first seen, and the state of the one whose `answered` is later. An entry with an answer counts over one that a run closed. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge.
+**Two entries for the same work** are merged into one. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge. The merged entry gets:
+
+- the state of the one whose `answered` is later, with its `answered` and `closed`. An entry with an answer counts over one that a run closed;
+- the title of the one first seen, all links, the earliest and the latest `seen` date, and everything in `said`;
+- as `kind`, the first of `request`, `commitment` and `gap` that one of the two has;
+- in `latest`, every point of both, with the newest statement for a point that both hold;
+- every person in `waiting`, except one whom the newest statement about their question shows to have the answer;
+- `why now`, worked out again from the open points of the merged entry, as "Form" says;
+- `looks closed` only when both have it;
+- `user due`. When only one of the two has a date, it stays. Dates for different open points both stay. When both have a date for the same point, the date of the entry with the later `answered` counts, or of the one with an answer when a run closed the other. Without an answer in either, the earlier date counts. The line that names the merge gives both dates, so that the user can correct it.
 
 ### Form
 
@@ -188,7 +197,7 @@ Put each entry of the list into the first group that fits it.
 | Declined, Closed | Closed in this run | This run closed it |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
-A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
+A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is each date in `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
 
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
@@ -201,7 +210,7 @@ Answer in the configured language, with the numbers running through all lines, i
 - **Looks closed**: one line each: the title, the reason, and whether the work is accepted.
 - **Old**: one line each: the title, the last `seen` date, and the due date when one is still to come.
 - **Unchanged**: no line for each, only the count, how many of them are past their due date, how many have `looks closed`, and the oldest first `seen` date among them.
-- The merges, and what could not be read in the list.
+- The merges, with both dates when two dates of the user met for the same point, and what could not be read in the list.
 - The account: the number of entries, and how many are `signal`, `context` and `no work` by reason.
 - The question for the answers.
 
