@@ -121,8 +121,10 @@ This serves five principles: needs are recorded before adopting a mechanism; rep
 
 ## Verification
 
-- Offline repository unit and contract tests (`python3 -B -m unittest discover -s tests -v`) and whitespace/diff check (`git diff --check HEAD`).
-- Live verification (outside the repository, in the user's vault after rollout) on three representative context note types: a mixed area/research note, a long-lived system/device note, and a large project note with pre-existing user-authored prose above `## Timeline`.
+- `git diff --check HEAD`: passed with zero whitespace or conflict-marker issues.
+- `python3 -B -m unittest discover -s tests -v`: 141 tests ran and passed (135 existing tests plus 6 contract tests in `tests/test_context_prune_contracts.py` covering optional `reference`/`archive` config keys, procedure/adapter trigger parity and `.agents/skills` symlink resolution, concurrency/path-boundary/archive-before-shrink/single-pass-split invariants, recall exclusion symmetry, and zero user-specific leaks).
+- Architecture figure (`docs/superpowers/specs/figures/2027-01-01-context-prune-flow.svg`): passed offline self-check, geometry verification (0 findings), and rasterized visual inspection.
+- Not yet verified in the repository: live rollout on real vault notes (mixed area/research note, long-lived system/device note, and large project note with pre-existing user-authored prose above `## Timeline`), which runs outside the repository against the user's vault.
 
 ## References
 
