@@ -47,6 +47,7 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `.agents/skills` | A link to `skills/`, for runtimes that look for skills there, such as Codex and the Antigravity CLI |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
+| `docs/2027-01-01-work-automation-vision.md` | The vision note for work automation: the process that work goes through, its concepts and the design principles |
 | `docs/changes/` | This repository's change proposals |
 
 Your notes hold the rest: `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/` under the configured area, your own project and area notes under `context`, and any direction document you keep for yourself.
