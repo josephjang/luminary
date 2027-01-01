@@ -56,7 +56,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, and every entry that `related` names, in the list they answer or in a list this session showed. A move or a change of `latest` that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
 - `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. A point that has ended keeps what the material said about its end, or that the user said it is answered or done, with the day on which they said it (see "Answers"). At most two sentences, or one short sentence for each point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it. It stays after an answer that leaves the work open, so that the user is not asked again for the same reason (see "Answers").
-- `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
+- `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`. When the user closes work without saying which of the three it is, the word is left out, as in `2027-03-02 by the user`.
 - `answered`: the day and the word of the user's answer, `accept`, `decline` or `close`, as in `2027-03-01 accept`. Work the user added has `accept`.
 - `said`: what the user added in their own words.
 
@@ -282,7 +282,7 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 |---|---|
 | `accept` | It moves to `## Accepted`, and `answered` gets the day of the answer and `accept`. It does not say on which day the work is done |
 | `decline` | It moves to `## Declined`, and `answered` gets the day of the answer and `decline` |
-| `close` | It moves to `## Closed`. `answered` gets the day of the answer and `close`, and `closed` gets that day |
+| `close` | It moves to `## Closed`. `answered` gets the day of the answer and `close`, and `closed` is written as "The candidate list" says, with `by the user` |
 | `snooze`, for an entry the user names | It moves to `## Undecided`, or stays there, and `answered` is removed. This is how the user takes back an answer, or a close by a run |
 | `snooze all`, `keep`, or no answer | It stays in its section |
 | `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen` and `shown` get the day of the answer, and `answered` gets that day and `accept`. Its kind is the one the user's words give, else `commitment` |
