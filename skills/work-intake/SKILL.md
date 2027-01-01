@@ -178,7 +178,7 @@ What no entry of the list covers in the `signal` entries becomes new task candid
 Write the result into the candidate list before anything is shown, so that an interruption loses nothing.
 
 - New task candidates go under `## Undecided`, without `shown`.
-- Each matched entry gets its new `seen` date and, also without news, each moved date in `latest`. With news it also gets the new values of its other fields.
+- Each matched entry gets its new `seen` date and, also without news, every new link or place name about the work in `links` and each moved date in `latest`. With news it also gets the new values of its other fields. A new link alone is not news and does not remove `shown`.
 - An entry that has news, was closed or merged, or got `looks closed` in this run loses its `shown` line. News that shows the work open removes `looks closed`, and an entry that leaves `## Closed` loses `closed`.
 
 ## 5. Present
