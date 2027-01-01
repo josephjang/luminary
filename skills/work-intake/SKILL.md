@@ -43,7 +43,7 @@ A run that stops here says why, has `outcome: blocked` in its run record, and le
 
 1. The configuration, `self.md` and `principles.md` have been read, as in every session. Do not recall the context notes the request touches: the material is the only source of task candidates, so that a run stays fast and depends on nothing that changed after the material was written. This is an exception to step 4 of "Every session" in `AGENTS.md`, for the reasons in D2 of the change proposal.
 2. The policy note exists at `<area>/policies/work-intake.md`. If not, stop: say that it is missing and point at `templates/work-intake-policy.md`.
-3. The policy's Me names the user. While it still holds the template's placeholder, stop and say so: without it a run cannot tell whose work an entry is.
+3. The policy's Me names the user. While a list item in it still holds the template's placeholder, stop and say so: without the name a run cannot tell whose work an entry is. Only the list items count: the comment above them can quote the placeholder, also after the user has filled in the name.
 4. The material can be read in this session, whole within its scope. If it cannot, stop and say what could not be read. Never work from a material remembered from an earlier session.
 
 ## 1. Read
