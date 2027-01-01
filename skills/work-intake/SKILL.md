@@ -31,7 +31,7 @@ The user can also answer without a run, or ask for the list. Then go straight to
 
 ## The candidate list
 
-The note has four sections, and the section is the state of the work in it: `## Undecided`, `## Accepted`, `## Declined` and `## Closed`. Closed means that nothing is left to decide. Each task candidate is a level-3 heading with its title, and one line for each field. Headings, field names and the fixed words of `kind`, `why now` and `closed` are in English; the other values are in the configured language. A field without a value is left out. This example is invented:
+The note has four sections, and the section is the state of the work in it: `## Undecided`, `## Accepted`, `## Declined` and `## Closed`. Closed means that nothing is left to decide. Each task candidate is a level-3 heading with its title, and one line for each field. Headings, field names and the fixed words of `kind`, `why now`, `closed` and `answered` are in English; the other values are in the configured language. A field without a value is left out. This example is invented:
 
 ```markdown
 ## Undecided
@@ -56,10 +56,19 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. A point that has ended keeps what the material said about its end. At most two sentences, or one short sentence for each point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
-- `answered`: the day of the user's `accept`, `decline` or `close`.
+- `answered`: the day and the word of the user's answer, `accept`, `decline` or `close`, as in `2027-03-01 accept`. Work the user added has `accept`.
 - `said`: what the user added in their own words.
 
-The user may write or change an entry by hand, and only the title is required. Read what can be read, leave the rest as it is, and name in the answer what could not be read. An accepted, declined or closed entry with neither `answered` nor `closed` was moved by the user: it counts as the user's answer, with an unknown date. An entry without `seen` gets the as-of date of this run for both dates.
+The user may write or change an entry by hand, and only the title is required. Read what can be read, leave the rest as it is, and name in the answer what could not be read. An entry without `seen` gets the as-of date of this run for both dates.
+
+When the section of an entry does not agree with `answered` and `closed`, the user moved the entry by hand. Check this whenever the list is read, before the fields are used. It is so in these cases:
+
+- an entry under `## Accepted`, `## Declined` or `## Closed` has neither field;
+- its `answered` names the answer of another section, such as `accept` under `## Closed`. An `answered` without a word agrees with each of these three sections;
+- `closed` stands outside `## Closed`;
+- `answered` stands under `## Undecided`.
+
+The section counts. The next write removes each field that disagrees. Under `## Undecided` the entry is then undecided. In the other sections it has the user's answer that the section stands for, with an unknown date.
 
 Other sessions write this note too. Read it again immediately before each write, and change only the lines of the entries the write is about. All changes of one step are one write: the save, the answers with their `shown` dates, or the `shown` dates of a review. Compare a new entry with those that another session added in the meantime. When an entry has moved in the meantime, the move stands unless the user's present answer is about that entry. No entry is deleted, except in a merge.
 
@@ -136,7 +145,7 @@ First compare every entry of the material, whatever its class, with the candidat
 
 **Two entries for the same work** are merged into one. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge. The merged entry gets:
 
-- the state of the one whose `answered` is later, with its `answered` and `closed`. An entry with an answer counts over one that a run closed;
+- the state of the one whose `answered` is later, with its `answered` and `closed`. An entry with an answer, a move by hand included, counts over one that a run closed. An unknown date counts as later than a known one, and the line that names the merge says so;
 - the title of the one first seen, all links, the earliest and the latest `seen` date, and everything in `said`;
 - as `kind`, the first of `request`, `commitment` and `gap` that one of the two has;
 - in `latest`, every point of both, with the newest statement for a point that both hold;
@@ -197,7 +206,7 @@ Put each entry of the list into the first group that fits it.
 | Declined, Closed | Closed by a run | This run closed it. Or an earlier run did and the user has not seen it: `closed` says `by the run`, the entry had no `shown` when this run read the list, and it has no news in this run |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
-A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is each date in `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
+A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is each date in `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line. Where a line gives the day of an answer, an unknown date is `-`.
 
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
@@ -244,7 +253,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 | task candidate | kind | why now | origin | answer |
 |---|---|---|---|---|
 
-  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a row has no table and says so.
+  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it, and `-` for an unknown date. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a row has no table and says so.
 
   Two lines follow the table:
   - `account: <n> entries; <n> signal, <n> context, <n> no work (done <n>, information <n>, scheduled <n>, another's <n>)`
@@ -261,12 +270,12 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 
 | Answer | What happens to the entry |
 |---|---|
-| `accept` | It moves to `## Accepted`, and `answered` gets the day of the answer. It does not say on which day the work is done |
-| `decline` | It moves to `## Declined`, and `answered` gets the day of the answer |
-| `close` | It moves to `## Closed`, and `answered` and `closed` get the day of the answer |
+| `accept` | It moves to `## Accepted`, and `answered` gets the day of the answer and `accept`. It does not say on which day the work is done |
+| `decline` | It moves to `## Declined`, and `answered` gets the day of the answer and `decline` |
+| `close` | It moves to `## Closed`. `answered` gets the day of the answer and `close`, and `closed` gets that day |
 | `snooze`, for an entry the user names | It moves to `## Undecided`, or stays there, and `answered` is removed. This is how the user takes back an answer, or a close by a run |
 | `snooze all`, `keep`, or no answer | It stays in its section |
-| `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen`, `shown` and `answered` get the day of the answer. Its kind is the one the user's words give, else `commitment` |
+| `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen` and `shown` get the day of the answer, and `answered` gets that day and `accept`. Its kind is the one the user's words give, else `commitment` |
 
 - With any answer, a due date the user gives goes to `user due`, and a reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
 - Every answer sets `shown`, except for an entry that changed after its list was shown. An entry that the user answers from memory, without its present content having been shown, keeps its `shown` as it is: without one, it stays without, so that the next run still tells the news.
