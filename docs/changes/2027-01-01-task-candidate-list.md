@@ -306,6 +306,6 @@ After the review, two runs in one session followed the changed procedure on a se
 
 A fresh reviewer then compared the text with each finding of the review. The corrections that followed are single sentences, and they were not tried again.
 
-Not tried: answers through a question tool, a run that nobody attends followed by an answer, news about work that the user closed, a review, and two sessions that write at the same time.
+Not tried: answers through a question tool, a run that nobody attends followed by an answer, the first notice of a pair of entries of which one is undecided, news about work that the user closed, a review, and two sessions that write at the same time.
 
 The procedure did not become shorter, as this proposal first expected. It grew from about 5,100 to about 7,400 words. The search of earlier runs is gone, but the form of the list, the groups of lines, the answers and the review are new.
