@@ -27,10 +27,3 @@ updated: YYYY-MM-DD
 
 | name | place | scope |
 |---|---|---|
-
-## Look back
-
-<!-- How many days of earlier runs a run checks for your answers. Within them, declined work is not proposed again
-     without a newer entry, and accepted work is shown apart and not asked about again. -->
-
-- 14

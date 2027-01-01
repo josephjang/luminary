@@ -43,11 +43,11 @@ Started 2026-11-17. An `AGENTS.md`, templates, a configuration example, and the 
 | `skills/weather/kma.py` | Its script for places in Korea: Python standard library, no key |
 | `skills/bookmark-actions/SKILL.md` | The bookmark-actions skill: takes a bounded batch of recent and older bookmarks, summarizes or reviews each, keeps the result and the ledger in the notes, and marks the outcome and keeps verified summaries’ bookmarks in place by default. A separately authorized policy may move a newly verified item to a private archive or Trash; its policy template is `templates/bookmark-actions-policy.md` |
 | `skills/meeting-room/SKILL.md` | The meeting-room skill: books a free room from the user's list on an event the user organizes, without notifying anyone, checks that the room accepted, replaces a room that declines, and appends the rooms it looks up to the list; its policy template is `templates/meeting-room-policy.md` |
-| `skills/work-intake/SKILL.md` | The work-intake skill: finds the task candidates in any material the user gives, such as a report, minutes or a thread, accounts for every entry, asks which task candidates the user accepts, snoozes or declines, and starts nothing; its policy template is `templates/work-intake-policy.md` |
+| `skills/work-intake/SKILL.md` | The work-intake skill: finds the task candidates in any material the user gives, such as a report, minutes or a thread, accounts for every entry, keeps the task candidates in one list until the user decides, shows what is new or changed, asks which ones the user accepts, snoozes or declines, and starts nothing; its policy template is `templates/work-intake-policy.md` |
 | `.claude/skills/` | Claude Code adapters that point at the procedures under `skills/` |
 | `.agents/skills` | A link to `skills/`, for runtimes that look for skills there, such as Codex and the Antigravity CLI |
 | `luminary.example.toml` | The configuration fields; copy to `luminary.local.toml` (git-ignored) |
 | `docs/2027-01-01-work-automation-vision.md` | The vision note for work automation: the process that work goes through, its concepts and the design principles |
 | `docs/changes/` | This repository's change proposals |
 
-Your notes hold the rest: `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/` under the configured area, your own project and area notes under `context`, and any direction document you keep for yourself.
+Your notes hold the rest: `self.md`, `principles.md`, `decisions.md`, `task-candidates.md`, `runs/`, `feedback/` and `policies/` under the configured area, your own project and area notes under `context`, and any direction document you keep for yourself.
