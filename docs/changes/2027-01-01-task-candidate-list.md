@@ -263,7 +263,7 @@ The user decided when this happens. When the trial in "Verification" passes, the
 These steps follow the merge, in the user's notes and on GitHub:
 
 - Move the state, as described above.
-- Change the adopted principle that the ledger of the run record is the state. The user decided the new scope: state that ends with one run is in the ledger of the run record, and state that changes over many runs is in one note of the user.
+- Bring the adopted principles in the user's notes in line with what `AGENTS.md`, "Skills", now says about where a skill keeps its state.
 - Write the adoption into `<area>/decisions.md`, with its expected effect and observation date.
 - Remove `Look back` from the user's policy note.
 - Close [luminary#35](https://github.com/josephjang/luminary/pull/35), which this change replaces (D13).
