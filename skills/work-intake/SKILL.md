@@ -79,14 +79,14 @@ The stage is done when every entry in the scope has one class and the classes ad
 
 ## 3. Form
 
-Make the task candidates from the `signal` entries. Every `signal` entry ends up in the basis of at least one task candidate, except for work that step 4 leaves out because the user declined it.
+Make the task candidates from the `signal` entries. Every `signal` entry ends up in the basis of at least one task candidate, and every request, commitment or gap of the user's in it is covered by at least one, except for work that step 4 leaves out because the user declined it.
 
 1. **Grouping and splitting.** Entries with the same origin, or about the same matter, make one task candidate together. Their entries and their `context` entries are its basis.
    - The open points of one matter stay in one task candidate, except as step 4 says: several actions, issues under one issue, several questions. The basis names each of them. A matter is not split because it holds more than one step, owner or date.
    - When one entry holds several requests or open obligations that are not the same matter, group them into one task candidate only when both hold; otherwise split them into separate task candidates, with the entry in the basis of each:
      - the user would give one answer (`accept`, `snooze` or `decline`) to all of them together, rather than answering differently because their scopes, events or contexts differ;
      - one session or one sitting would handle them together in the same way, as a batch of like requests.
-   - Every request, commitment or gap of the user's in a `signal` entry must be covered by at least one task candidate. When part of an entry joins another task candidate, any remaining request or matter in that entry still gets its own task candidate.
+   - When part of an entry joins another task candidate, any remaining request or matter in that entry still gets its own task candidate.
    - When the basis holds both an ask and the larger work the ask is about, the title states the outcome that was asked.
 2. **Kind.** `request` when the basis holds somebody's ask of the user, an assignment by another person included. Else `commitment` when it holds the user's own word or plan, an action item in the user's name, or work the material gives as the user's. Else `gap`: its basis then holds a gap the material states. When an entry only flags a matter for action without an ask, it is `commitment` if the material already names the user as its owner, and `gap` if an owner or next step is missing. An improvement the agent thought of is not a task candidate.
 3. **Origin.** The place where the work, or the matter it belongs to, is kept.
