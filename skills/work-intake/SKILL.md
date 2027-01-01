@@ -53,7 +53,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
-- `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. At most two sentences, or one short sentence for each open point when there are more.
+- `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. A point that has ended keeps what the material said about its end. At most two sentences, or one short sentence for each point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
 - `answered`: the day of the user's `accept`, `decline` or `close`.
@@ -128,8 +128,9 @@ First compare every entry of the material, whatever its class, with the candidat
 - When two statements of the same date conflict and nothing shows which is later, the state stays and the conflict is news.
 - A due date the material gives beside a `user due` is news the first time. The line gives both and says which one is the user's.
 
-**Closed work.** Close an undecided entry when the material states that the work is finished or cancelled, or that another person has taken it over, and this covers every open point. A person in `waiting` whose question it does not answer is an open point too. When only some points are closed, that is news.
+**Closed work.** Close an undecided entry only on news: a statement that is news says that the work is finished or cancelled, or that another person has taken it over, and with it every open point is covered. A person in `waiting` whose question is not answered is an open point too. When only some points are closed, that is news, and the entry stays undecided.
 
+- When a run closes an entry, `latest` keeps what the material said about the end of each point, and a `snooze` that takes the close back leaves `latest` as it is. Material that only repeats the same end, also with a later date, is then not news and does not close the entry again.
 - Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: an entry that already has `looks closed` for the same reason has no news.
 - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and has news.
 
@@ -187,7 +188,7 @@ Put each entry of the list into the first group that fits it.
 | Declined, Closed | Closed in this run | This run closed it |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
-A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is `user due`; without one, each due date in `why now` and `latest` is checked, never the date of a statement. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
+A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
 
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
@@ -260,7 +261,7 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 
 - With any answer, a due date the user gives goes to `user due`, and a reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
 - Every answer sets `shown`, except for an entry that changed after its list was shown. An entry that the user answers from memory, without its present content having been shown, keeps its `shown` as it is: without one, it stays without, so that the next run still tells the news.
-- Every answer removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back.
+- Every answer removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back; only a close by a run also writes the end of the work into `latest`, which stays there when the close is taken back.
 - When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy, and it keeps `seen`. A `user due` goes only to the part for which the user gave it. A part the user does not name stays in the section where the entry was.
 
 ## Later answers
