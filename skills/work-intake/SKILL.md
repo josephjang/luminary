@@ -9,6 +9,8 @@ This is the procedure. It is the same for every user and names no runtime, organ
 
 A run takes one material and answers with the task candidates it holds. It has six stages: read, account, form, order, present, record. A run only reads and proposes: it opens no link, starts no work and sends nothing. Stop at the first precondition that fails and say which one.
 
+The user can also answer a task candidate of an earlier run, or change such an answer. That is not a run and has none of the six stages: go straight to "Later answers".
+
 ## Vocabulary
 
 - Material: what the run reads for work. The user gives it (a note, a file, text in the request) or names a row of the policy's Materials. Several notes or files given together are one material, read in the order given.
@@ -34,6 +36,8 @@ A run takes one material and answers with the task candidates it holds. It has s
 - Accepted work: a task candidate whose answer in this run is `accepted <date>`.
 
 ## Preconditions
+
+These are the preconditions of a run. A later answer needs only the first one, and a run record that it can find and change; without such a record, change nothing and say so. It needs neither the policy note nor the material.
 
 A run that stops here says why, has `outcome: blocked` in its run record, and leaves no list and no ledger. Its record keeps `skill: work-intake`, and its Result says which precondition failed.
 
@@ -149,18 +153,6 @@ When the user accepts one part of a task candidate and declines or snoozes anoth
 
 This is for a run that has no question tool, and for one that nobody is there to answer, such as one another procedure or a schedule started. Do not wait. The answer of every task candidate that is not accepted work is `none` when the record is written. When a user reads the answer, end it with one sentence that asks which task candidates they accept or decline. A run that nobody is there to answer asks nothing. An answer that comes later is taken as "Later answers" says.
 
-### Later answers
-
-The user can answer, or change an answer, at any time and in any session: after a run that nobody answered, after the session of the run has ended, or when they change their mind. Taking such an answer is not a run. It reads no material and forms nothing.
-
-- The newest run is as "1. Read" says, without the runs that a precondition stopped: they have no list and no ledger. This holds for a number and for an `added` row.
-- Find the row: the newest ledger row for the work the user names. A number names the work that has it in the list of the newest run, or of another run when the user names one. The row to change is the newest one for that work, also when it is in a later run than the list. When more than one row fits, ask which one is meant. When two runs of one day cannot be ordered because a time is missing, ask which run is meant.
-- Re-read that run record immediately before changing it. Change only the answer of the rows the user names. The other rows keep theirs.
-- When the user answers the parts of a named row differently, replace the row with one row per part, as "5. Present" says, from what that run listed. A part the user does not name keeps the row's answer.
-- Work that no row holds gets an `added` row at the end of the newest run's ledger. When that run found no task candidate, add the ledger table to its record, above the account line and in place of the words that say it has no row. Its kind is as "5. Present" says. Its why now and its origin come from the user's words, else they are `-` and `none`. Add its line to Learned in the same record too: that the material held the work, or did not, when the user says so, else `not checked`. Do not read the material or ask for it.
-- Tell the user which rows changed, each with its old and its new answer.
-- When the answer comes in the session of the run itself, edit that run's record: it keeps `skill: work-intake`, and no second record is written. When another session takes the answer, its own record links the changed record. It leaves its `skill` empty, so that it is not read as a run, unless that session made a run of its own.
-
 ## 6. Record
 
 Write the run record as `skills/record/SKILL.md` says, in the format of `templates/run.md`, with these additions:
@@ -176,6 +168,18 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 - Recall: say that context notes were not read before this run, as precondition 1 says. Do not say that none exist.
 - Facts: what the material says is not a fact of this run, since it is kept where the material came from. What the user says while answering (a decision, a reason, a new commitment) is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
 - Learned: work left out because the user declined it earlier; every `added` row, with the entry of the material that held it, or that the material did not hold it (for a row that a later answer adds, as "Later answers" says); a task candidate where the user accepted one part and declined another; the same `decline` reason appearing in an earlier row too (a candidate rule for the policy, which the user decides); an entry that was hard to classify; anything that made the run harder.
+
+## Later answers
+
+The user can answer, or change an answer, at any time and in any session: after a run that nobody answered, after the session of the run has ended, or when they change their mind. Taking such an answer is not a run. It reads no material and forms nothing.
+
+- The newest run is as "1. Read" says, without the runs that a precondition stopped: they have no list and no ledger. This holds for a number and for an `added` row.
+- Find the row: the newest ledger row for the work the user names. A number names the work that has it in the list of the newest run, or of another run when the user names one. The row to change is the newest one for that work, also when it is in a later run than the list. When more than one row fits, ask which one is meant. When two runs of one day cannot be ordered because a time is missing, ask which run is meant.
+- Re-read that run record immediately before changing it. Change only the answer of the rows the user names. The other rows keep theirs.
+- When the user answers the parts of a named row differently, replace the row with one row per part, as "5. Present" says, from what that run listed. A part the user does not name keeps the row's answer.
+- Work that no row holds gets an `added` row at the end of the newest run's ledger. When that run found no task candidate, add the ledger table to its record, above the account line and in place of the words that say it has no row. The kind of the row is as "5. Present" says. Its why now and its origin come from the user's words, else they are `-` and `none`. Add its line to Learned in the same record too: that the material held the work, or did not, when the user says so, else `not checked`. Do not read the material or ask for it.
+- Tell the user which rows changed, each with its old and its new answer.
+- When the answer comes in the session of the run itself, edit that run's record: it keeps `skill: work-intake`, and no second record is written. When another session takes the answer, its own record links the changed record. It leaves its `skill` empty, so that it is not read as a run, unless that session made a run of its own.
 
 ## Tool scope
 
