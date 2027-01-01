@@ -269,7 +269,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
   Then name each `signal` entry that was matched to listed work without a line of its own, with the title of that work, so that a wrong match can be found.
 - Recall: say that context notes were not read before this run, as precondition 1 says. Do not say that none exist.
 - Facts: what the material says is not a fact of this run, since it is kept where the material came from. A due date or a reason that the user gives for a task candidate is kept in the list. Anything else the user says while answering is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
-- Learned: every `added` row, with the entry of the material that held it, or that the material did not hold it; a close by a run that the user took back; a task candidate where the user accepted one part and declined another; the same reason in `said` of more than one declined entry (a candidate rule for the policy, which the user decides); an entry that was hard to classify or to match; anything that made the run harder.
+- Learned: every `added` row, with the entry of the material that held it, or that the material did not hold it; a close by a run that the user took back; a task candidate where the user accepted one part and declined another; work that the user declined in this run with a reason that `said` of an earlier declined entry also gives (a candidate rule for the policy, which the user decides), unless the policy already holds the rule; an entry that was hard to classify or to match; anything that made the run harder.
 
 ## Answers
 
@@ -308,7 +308,8 @@ The user can answer, or change an answer, at any time and in any session, in con
 - The Learned of that other session's record also gets a line for each of these, when an answer produces it:
   - a close by a run that the user took back;
   - work that the user added: that the material held it, or did not, when the user says so, else `not checked`;
-  - a task candidate where the user accepted one part and declined another.
+  - a task candidate where the user accepted one part and declined another;
+  - work declined with a reason that `said` of an earlier declined entry also gives, as in "6. Apply and record". Read the policy note for this, when it exists.
 
   Each line links the record of the run it belongs to: for a close that was taken back, the run that made the close, found by the day in `closed` before that line is removed; for the others, the run whose list was answered. Without such a run, as for work added with no list in sight, the line has no link.
 
@@ -328,7 +329,7 @@ Then set `shown` for the entries that were listed and have not changed since, an
 
 ## Tool scope
 
-A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, but no new run record of this skill. In the session of the run itself, a later answer also changes the record of that run; in any other session, it changes no run record of this skill. A later answer also reads the run record that "Later answers" names, for the titles of its list, for a link, or to change it. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
+A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, but no new run record of this skill. In the session of the run itself, a later answer also changes the record of that run; in any other session, it changes no run record of this skill. A later answer also reads the run record that "Later answers" names, for the titles of its list, for a link, or to change it, and the policy note when a `decline` reason repeats. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
 
 ## Invariants
 
