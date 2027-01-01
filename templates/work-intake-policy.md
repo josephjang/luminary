@@ -13,7 +13,8 @@ updated: YYYY-MM-DD
 ## Me
 
 <!-- The names by which your materials mean you: your name, a handle, a word such as "me" or "owner" that a report
-     uses for you. A run decides whose work an entry is by these. A run stops while this still holds "<name>". -->
+     uses for you. A run decides whose work an entry is by these. A run stops until you replace the placeholder
+     below. -->
 
 - <name>
 

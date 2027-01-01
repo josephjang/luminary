@@ -40,7 +40,7 @@ This serves five principles of the author. A need is recorded before a mechanism
 - **R2: Material.** A run takes one material: a note or a file under the configured notes, text in the request, or a row of the policy's Materials. Several notes or files given together are one material.
   - The scope is the whole material, unless the Materials row or the user names a part. A run reads nothing of the material outside the scope.
   - The as-of date is the date in the request, else the material's own date, else today in the user's time zone. "Today", "overdue" and wait lengths are counted from it.
-- **R3: Preconditions.** The run stops and says why when one of these fails: the policy note exists; the policy's Me no longer holds the template's placeholder; the material can be read whole within its scope in this session.
+- **R3: Preconditions.** The run stops and says why when one of these fails: the policy note exists; no list item of the policy's Me still holds the template's placeholder; the material can be read whole within its scope in this session.
 - **R4: Account.** The run gives every entry in the scope one class, in the material's order, trying the classes in order and taking the first that fits. The classes add up to the number of entries.
   - An entry is one top-level structural part of the scope: a list bullet with the bullets under it, a paragraph, a table row, or a message in a thread. A line that only groups other entries is a heading, not an entry.
   - `signal`: the entry shows a request to the user, a commitment of the user, or a gap in work that is the user's. Two entries that show the same work are both `signal`.
