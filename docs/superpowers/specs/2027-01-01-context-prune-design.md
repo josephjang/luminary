@@ -15,6 +15,7 @@ This design introduces a dedicated, human-approved consolidation and pruning wor
 ## Goals
 
 - Give pruned context notes a consistent, human-readable top view (`## Current`, `## Open`, `## References`) where newer facts supersede outdated ones and unconfirmed agent proposals are clearly distinguished from confirmed user decisions.
+- Optionally add or update diagrams, graphics, or charts in `## Current` when a visual meaningfully improves human comprehension over prose or a table, using the visual tool and attachment folder configured in the user's policy.
 - Support splitting mixed context notes into focused ongoing topic notes under `context`, and routing one-off reference research (no ongoing area or project standard) into topic notes under a configured `reference` folder outside `context`.
 - Move superseded or already-synthesized `## Timeline` lines non-destructively into per-note archive files under a configured `archive` folder (outside `context` listing), keeping active context notes lean.
 - Strictly preserve user-authored prose and custom sections above `## Timeline`; only designated synthesis sections are drafted and updated, and only after explicit user approval.
@@ -71,6 +72,8 @@ Document the `## Current` / `## Open` / `## References` headings and `reference`
 - **Trade-offs:** Minimal repository diff, but without fixed draft-approval, line-conservation, archive-before-shrink, and concurrent-append invariants, pruning quality and safety would drift across sessions and leave no comparable ledger.
 
 ## Design Decisions
+
+<img src="figures/2027-01-01-context-prune-flow.svg" width="960" alt="Architecture showing everyday append-only record and recall alongside user-approved context-prune synthesis, topic splitting, reference routing, and external archiving.">
 
 ### 1. Configuration (`luminary.example.toml` and `AGENTS.md`)
 
@@ -163,21 +166,23 @@ A run takes either user-named context note(s) or scans `context` for candidates,
    - **Single-pass synthesis and archiving for split targets (design call):** When `split-context` moves a large or superseded block of entries into a new or existing target context note, the same `context-prune` run may also draft `## Current`, `## Open`, and `## References` for that split target and archive its superseded lines directly into the split target's own archive file (`<archive>/<target-rel>-archive.md`), rather than forcing an immediate second prune run. Such a split target receives its own row in the Stage 4 draft and Stage 6 ledger so `Split/Moved` (on the source row) and `Kept`/`Archived` (on the split target row) remain transparent and non-double-counted.
    - **Reference notes remain lightweight (design call):** Notes under `reference` hold one-off research pointers (links to reports, run records, and brief factual summaries) and are not targets of `context-prune`; `move-reference` writes them as plain topic notes (frontmatter matching neighboring notes, `# <Title>`, `## Timeline` with moved lines) without creating archive files for them.
    - Draft the proposed `## Current`, `## Open`, and `## References` for the source note (and any split context target where helpful). Preserve every user-authored section above `## Timeline` verbatim, and carry forward existing synthesis bullets per Section 2a.
+   - **Optional visuals (diagrams, graphics, charts):** When the policy's `## Visuals` section is configured (naming a visual skill/tool and attachment folder) and a diagram, graphic, or chart would genuinely make `## Current` easier to understand than prose or a table (for example an architecture map, workflow, or comparative chart), include a visual proposal in the draft (type, what it shows, target asset path, and embed location). If an existing embedded visual in `## Current` has become stale due to newer timeline entries, propose updating or removing it.
    - Check that every unconfirmed agent recommendation is labeled as unconfirmed, and that every statement in `## Current` and `## Open` traces back to carried-forward synthesis bullets or the note's actual entries (no invented facts).
 
 4. **Approve (Hard Gate)**
    - Present the concrete draft to the user before writing any note:
      - Target note path and confirmation that user-authored sections are untouched.
      - Full text of the proposed `## Current`, `## Open`, and `## References`.
+     - Proposed visuals (if any): visual type, what it clarifies, asset path under the attachment folder, and any stale visual updates/removals.
      - Proposed splits (target paths, marking new files/folders as new, and line counts/summaries).
      - Proposed `reference` moves (target paths, marking new files as new, and line counts/summaries).
      - Archive destination path and summary of how many lines move to archive vs stay in active `## Timeline`.
-   - Wait for explicit user approval. The user may approve all, approve selectively (per note or per action such as approving synthesis while declining a split), request edits, or decline.
-   - Without an approval (or if the user declines), write nothing to context, reference, or archive notes and still record the run (`outcome: done` or `cancelled` as appropriate).
+   - Wait for explicit user approval. The user may approve all, approve selectively (per note or per action such as approving synthesis while declining a split or visual), request edits, or decline.
+   - Without an approval (or if the user declines), write nothing to context, reference, archive, or visual asset paths and still record the run (`outcome: done` or `cancelled` as appropriate).
 
 5. **Apply (Crash-Safe and Concurrent-Safe)**
    Apply approved actions per note in strict order:
-   1. **Split and reference targets first:** For each approved `split-context` or `move-reference` destination, create new files with a create-only operation (following neighboring note frontmatter conventions, with no Luminary-specific keys or routing `aliases`; on create collision, re-read and append under `## Timeline`), or re-read existing files immediately before appending moved lines (deduplicating exact matches). If an approved `split-context` target also includes single-pass synthesis and archiving, write the target's own archive file (`<archive>/<target-rel>-archive.md`) before finalizing the target note's `## Current` / `## Open` / `## References` and trimmed `## Timeline`.
+   1. **Split, reference, and visual targets first:** For each approved `split-context` or `move-reference` destination, create new files with a create-only operation (following neighboring note frontmatter conventions, with no Luminary-specific keys or routing `aliases`; on create collision, re-read and append under `## Timeline`), or re-read existing files immediately before appending moved lines (deduplicating exact matches). If an approved `split-context` target also includes single-pass synthesis and archiving, write the target's own archive file (`<archive>/<target-rel>-archive.md`) before finalizing the target note's `## Current` / `## Open` / `## References` and trimmed `## Timeline`. For any approved visual, generate and visually verify the asset (using the policy's visual skill/tool) into the policy's attachment folder before embedding its link in `## Current`.
    2. **Archive file second (archive-before-shrink):** Create `<archive>/<rel>-archive.md` via create-only (or re-read if it exists) and append all approved `archive` lines under `## Archived Timeline` (deduplicating exact matches). Verify the write succeeded before editing the source note.
    3. **Source note last:** Re-read the source note immediately before editing. Compare its current `## Timeline` against the Stage 3 snapshot:
       - Any line added after the snapshot by a concurrent session is **preserved intact** at the end of `## Timeline` (never dropped or overwritten).
@@ -200,6 +205,7 @@ When absent, built-in defaults apply. When created at `<area>/policies/context-p
 - `## Thresholds`: `timeline lines` (default `20`), `file size KB` (default `15`), `recent keep days` (default `7`).
 - `## Protected notes`: note paths never suggested by Scan (still prunable if explicitly named by the user).
 - `## Link style`: `wikilink` (default) or `markdown`.
+- `## Visuals` (optional): when present, names the attachment folder under `notes` for generated assets (e.g., `Files`), the preferred output format (default `svg`), and the visual skill or tool to invoke when a diagram, graphic, or chart improves comprehension over prose or a table. When omitted, `context-prune` does not propose generated visuals.
 
 ### 6. Targeted Updates to `record`, `AGENTS.md`, and `README.md`
 
