@@ -54,7 +54,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `seen`: the first and the last as-of date of material that held the work.
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
 - `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. A point that has ended keeps what the material said about its end. At most two sentences, or one short sentence for each point when there are more.
-- `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
+- `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it. It stays after an answer that leaves the work open, so that the user is not asked again for the same reason (see "Answers").
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
 - `answered`: the day and the word of the user's answer, `accept`, `decline` or `close`, as in `2027-03-01 accept`. Work the user added has `accept`.
 - `said`: what the user added in their own words.
@@ -142,7 +142,7 @@ First compare every entry of the material, whatever its class, with the candidat
 **Closed work.** Close an undecided entry only on news: a statement that is news says that the work is finished or cancelled, or that another person has taken it over, and with it every open point is covered. A person in `waiting` whose question is not answered is an open point too. When only some points are closed, that is news, and the entry stays undecided.
 
 - When a run closes an entry, `latest` keeps what the material said about the end of each point, and a `snooze` that takes the close back leaves `latest` as it is. Material that only repeats the same end, also with a later date, is then not news and does not close the entry again.
-- Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: an entry that already has `looks closed` for the same reason has no news.
+- Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: when an entry already has `looks closed` for the same reason, that reason is no news, also when the material repeats it with a later date. A different reason replaces the earlier one and is told.
 - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and has news.
 
 **Two entries for the same work** are merged into one. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge. The merged entry gets:
@@ -190,7 +190,7 @@ Write the result into the candidate list before anything is shown, so that an in
 
 - New task candidates go under `## Undecided`, without `shown`.
 - Each matched entry gets its new `seen` date and, also without news, every new link or place name about the work in `links` and each moved date in `latest`. With news it also gets the new values of its other fields. A new link alone is not news and does not remove `shown`.
-- An entry that has news, was closed or merged, or got `looks closed` in this run loses its `shown` line. News that shows the work open removes `looks closed`, and an entry that leaves `## Closed` loses `closed`.
+- An entry that has news, was closed or merged, or got `looks closed` in this run loses its `shown` line. News that shows the work open removes `looks closed`, and so does a close by the run. An entry that leaves `## Closed` loses `closed`.
 
 ## 5. Present
 
@@ -234,7 +234,7 @@ Ask with the question tool, or follow "Without a question tool". Lines under Acc
 - With at most four lines to ask about and no old work, ask one question for each line in one call, in order.
   - New and changed work: `accept`, `snooze`, `decline`. Undecided work with `looks closed`, also when it is new: `close`, `accept`, `snooze`, `decline`.
   - Accepted work that looks closed: `close`, `keep`. Answered work with news: `accept`, `keep`. Never offer `snooze` for these, because it takes the earlier answer back.
-- Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section, and has `snooze` in the ledger when its work is undecided. `accept all` covers only the new and the changed work. When something looks closed, also offer to snooze all and close what looks closed.
+- Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section, and has `snooze` in the ledger when its work is undecided. `accept all` covers only the new and the changed work. When a line that this question asks about looks closed, also offer to snooze all and close those lines.
 - Old work gets one question of its own in the same call, which offers to decline all of it or to leave it.
 
 Ask nothing else, except what the record skill asks when it files facts.
@@ -281,7 +281,7 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 
 - With any answer, a due date the user gives goes to `user due`, with its point when the user names one of several. It replaces the user's earlier date for that point, or every earlier one when the user names no point. A reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
 - Every answer sets `shown`, except for an entry that changed after its list was shown. An entry that the user answers from memory, without its present content having been shown, keeps its `shown` as it is: without one, it stays without, so that the next run still tells the news.
-- Every answer removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back; only a close by a run also writes the end of the work into `latest`, which stays there when the close is taken back.
+- `close` and `decline` remove `looks closed`. An answer that leaves the work open (`accept`, `snooze`, `snooze all` or `keep`) leaves it in place, because it records that the user has been told this reason. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back; only a close by a run also writes the end of the work into `latest`, which stays there when the close is taken back.
 - When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy. A person in `waiting` goes to the part whose question they wait on, or to each part when the entry does not show which. Each date in `user due` goes to the part that holds the point it names, and a date without a point to each part. A date that the user gives for one part with this answer goes only to that part. Every other field of the entry, such as `seen`, `shown`, `answered` and `said`, goes to each part as it was, and the answer then changes only the fields of the part it is about. A part the user does not name stays in the section where the entry was.
 
 ## Later answers
