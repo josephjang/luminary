@@ -9,7 +9,7 @@ This is the procedure. It is the same for every user and names no runtime, organ
 
 A run takes one material and answers with the task candidates it holds. It has six stages: read, account, form, order, present, record. A run only reads and proposes: it opens no link, starts no work and sends nothing. Stop at the first precondition that fails and say which one.
 
-The user can also answer a task candidate of an earlier run, or change such an answer. That is not a run and has none of the six stages: go straight to "Later answers".
+The user can also answer a task candidate of an earlier run, or change such an answer. Then go straight to "Later answers".
 
 ## Vocabulary
 
@@ -42,7 +42,7 @@ These are the preconditions of a run. A later answer needs only the first one, a
 
 A run that stops here says why, has `outcome: blocked` in its run record, and leaves no list and no ledger. Its record keeps `skill: work-intake`, and its Result says which precondition failed.
 
-1. The configuration, `self.md` and `principles.md` have been read, as in every session. Do not recall the context notes the request touches: the material is the only source of task candidates, so that a run stays fast and depends on nothing that changed after the material was written. This is an exception to step 4 of "Every session" in `AGENTS.md`, for the reasons in D2 of the change proposal.
+1. The configuration, `self.md` and `principles.md` have been read, as in every session. Do not recall the context notes the request touches: the material is the only source of task candidates, so that a run stays fast and depends on nothing that changed after the material was written. This is an exception to step 4 of "Every session" in `AGENTS.md`.
 2. The policy note exists at `<area>/policies/work-intake.md`. If not, stop: say that it is missing and point at `templates/work-intake-policy.md`.
 3. The policy's Me names the user. While a list item in it still holds the template's placeholder, stop and say so: without the name a run cannot tell whose work an entry is. Only the list items count: the comment above them can quote the placeholder, also after the user has filled in the name.
 4. The material can be read in this session, whole within its scope. If it cannot, stop and say what could not be read. Never work from a material remembered from an earlier session.
@@ -101,7 +101,7 @@ Make the task candidates from the `signal` entries. Every `signal` entry ends up
 3. **Origin.** The place where the work, or the matter it belongs to, is kept.
    - Copy the link the material gives. Without a link, copy the shortest text of the material that identifies the place, such as the sender and the date of a mail, or the title and the time of an event. A word such as "today" in it is written as its date.
    - With several places, take the first of these that the basis holds: a tracker issue, an action item, the message that asks, a document. With two of the same sort, take the first in the material, which for a matter with issues under it is the issue of the matter.
-   - For a batch of like requests with separate links, take the links of all its members, in the material's order and separated by `; `. Later runs find each member's answer by its own link.
+   - For a batch of like requests with separate links, take the links of all its members, in the material's order and separated by `; `.
    - Where one place holds several matters, as minutes hold several action items, add the matter's own words to the link, so that two matters never share an origin.
    - For a `gap` task candidate, take the place of the matter the gap belongs to.
    - A link that is relative to the material's own place is written as the path of its target from the notes root, so that it points at the same note from the run record.
@@ -153,7 +153,7 @@ When the user accepts one part of a task candidate and declines or snoozes anoth
 
 ### Without a question tool
 
-This is for a run that has no question tool, and for one that nobody is there to answer, such as one another procedure or a schedule started. Do not wait. The answer of every task candidate that is not accepted work is `none` when the record is written. When a user reads the answer, end it with one sentence that asks which task candidates they accept or decline. A run that nobody is there to answer asks nothing. An answer that comes later is taken as "Later answers" says.
+Do not wait, also when nobody is there to answer because another procedure or a schedule started the run. The answer of every task candidate that is not accepted work is `none` when the record is written. When a user reads the answer, end it with one sentence that asks which task candidates they accept or decline. A run that nobody is there to answer asks nothing. An answer that comes later is taken as "Later answers" says.
 
 ## 6. Record
 
@@ -179,13 +179,13 @@ The user can answer, or change an answer, at any time and in any session: after 
 - Find the row: the newest ledger row for the work the user names. A number names the work that has it in the list of this session's own run, else of the newest run, or of another run when the user names one. The row to change is the newest one for that work, also when it is in a later run than the list. When more than one row fits, ask which one is meant.
 - Re-read that run record immediately before changing it. Change only the answer of the rows the user names. The other rows keep theirs.
 - When the user answers the parts of a named row differently, replace the row with one row per part, as "5. Present" says, from what that run listed. A part the user does not name keeps the row's answer. Add the split to Learned in the same record, when one part is accepted and another declined.
-- Work that no row holds gets an `added` row at the end of the newest run's ledger. When that run found no task candidate, add the ledger table to its record, above the account line and in place of the words that say it has no row. The kind of the row is as "5. Present" says. Its why now and its origin come from the user's words, else they are `-` and `none`. Add its line to Learned in the same record too: that the material held the work, or did not, when the user says so, else `not checked`. Do not read the material or ask for it.
+- Work that no row holds gets an `added` row at the end of the newest run's ledger. When that run found no task candidate, add the ledger table to its record, above the account line and in place of the words that say it has no row. The kind of the row is as "5. Present" says. Its why now and its origin come from the user's words, else they are `-` and `none`. Add its line to Learned in the same record too: that the material held the work, or did not, when the user says so, else `not checked`.
 - Tell the user which rows changed, each with its old and its new answer.
 - When the answer comes in the session of the run itself, that run's record keeps `skill: work-intake`, and no second record is written. When another session takes the answer, its own record links the changed record. It leaves its `skill` empty, so that it is not read as a run, unless that session made a run of its own.
 
 ## Tool scope
 
-A run reads the material, the policy, `self.md`, `principles.md`, the earlier run records, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Apart from the material, it reads context notes only for the record, never to form, drop or change a task candidate. It writes only what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer changes the ledger of the run it answers, and adds to its Learned the line of an `added` row or of a split. Nothing else: it opens no link of the material, writes no message, issue, document or event, and starts no session or task. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
+A run reads the material, the policy, `self.md`, `principles.md`, the earlier run records, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. It writes only what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer changes the ledger of the run it answers, and adds to its Learned the line of an `added` row or of a split. Nothing else: it opens no link of the material, writes no message, issue, document or event, and starts no session or task. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
 
 ## Invariants
 
