@@ -237,6 +237,8 @@ The numbers run through all lines, so that the user can name any of them in the 
 
 This change is in the stages Clarify and Reflect of `docs/2027-01-01-work-automation-vision.md`. In that note, Reflect sends snoozed work back to Clarify. Today only new material does that. With this change, a due date or a review does it too.
 
+The note gives a task candidate three answers: `accept`, `snooze` and `decline`. They keep their meaning here. This change adds `close`, for work on which nothing is left to decide, and `keep`, which changes nothing. Neither decides whether to take work on. `close` is needed because accepted work has no completion condition before the task is designed (D6), and because a run may not close work that only seems finished (R6).
+
 - Principle 2 (found work is not accepted work): undecided and accepted work are in separate sections, and only the user accepts work.
 - Principle 3 (no role is assumed to belong to a person): the run closes undecided work. The user accepts and declines, because there is no record yet that the agent's judgment matches the user's. The user closes accepted work, because its completion condition is not designed yet (D6).
 - Principle 5 (the same question is not asked twice): unchanged work is not asked about again, and an answer has no time limit.
