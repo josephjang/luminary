@@ -48,4 +48,8 @@ This is in the stage Clarify of `docs/2027-01-01-work-automation-vision.md`. It 
 ## Verification
 
 - The repository's tests pass. The skill has no script, so they do not cover this change.
-- Not yet verified: a run with the new rule.
+- One trial with Opus on an invented report of seven entries and an invented earlier run (96 seconds and 73k tokens). The earlier row said `accept, due 2027-01-08`, and the report had moved the date of that work to 2027-01-12.
+  - The run showed the work as due 2027-01-08, named the date of the report beside it, and wrote `accepted 2027-01-04, due 2027-01-08`.
+  - A reply in the same session accepted one task candidate with a date and moved the date of the accepted work. Only those two answers changed.
+  - Changed because of the trial, and not run again: the text now says that the date in the answer counts over the `why now` of the same row.
+- Not yet verified: a run on real material with the new rule, pieces of work with different dates of the user, and a date that the user drops.

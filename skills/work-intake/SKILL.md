@@ -27,12 +27,13 @@ The user can also answer a task candidate of an earlier run, or change such an a
 - Basis: the entries a task candidate comes from, told in the agent's own sentences, with their place in the material.
 - Origin: the place where the work, or the matter it belongs to, is already kept, as the link or the name the material gives for it: a tracker issue, an action item in minutes, the message that asks. A batch of like requests has the places of all its members. `none` when the material gives no such place.
 - Answer: what the user decided about a task candidate. The next runs read it (see "3. Form", step 4).
-  - `accept`: the user takes the work on as a task. It does not say on which day the work is done.
+  - `accept`: the user takes the work on as a task. Alone, it does not say on which day the work is done.
   - `snooze`: the user does not decide now.
   - `decline`, or `decline: <reason>`: the user does not take the work on.
   - `added`: the user named work that the list lacks, and takes it on as with `accept`.
   - `accepted <date>`: the user took the work on in an earlier run. The date is the as-of date of the run whose row says `accept` or `added`.
   - `none`: the user has not answered.
+  - `, due <date>` after `accept`, `added` or `accepted <date>`: the day by which the user said they will have the work done, as in `accept, due 2027-01-08`. Only a date the user gives is written here, never one from the material. It counts over the `why now` of the same row, which stays as the run gave it.
 - Piece of work: one open point of a matter, or one member of a batch. Answers of earlier runs are compared piece by piece (see "3. Form", step 4).
 - Accepted work: a task candidate whose answer in this run is `accepted <date>`.
 
@@ -108,11 +109,11 @@ Make the task candidates from the `signal` entries. Every `signal` entry ends up
    - With no place, `none`.
 4. **Earlier runs.** One task candidate can hold work that earlier runs listed in several rows, since each material is grouped anew. Compare each piece of work in it with the newest ledger row for that piece among the earlier runs, not the whole with one row. The work is the same when the origin is the same. It is also the same when the matter is the same and the origin is not, as when the work has got an issue since that run, or when an origin is `none`. Each member of a batch has its own link as its origin: a row whose origin holds that link names it, whichever other members the batch had then or has now. An answer covers only the work its row names, as that row's run listed it. A request, commitment or gap for an outcome that this work does not cover has no row, also when its matter or origin is the same. The answer of its row decides for each piece:
    - `decline`, with or without a reason: leave the work out, unless the material holds an entry about it that is newer than that run. Then form it like any other and say in the basis what is new.
-   - `accept`, `added` or `accepted <date>`: it is accepted work. Form it with the answer `accepted <date>`, and say in the basis what the material holds about it that is newer than that run, if anything. For pieces with different dates, give the latest. What repeats the work, reports on it, reminds of it or changes its date is still accepted work.
+   - `accept`, `added` or `accepted <date>`: it is accepted work. Form it with the answer `accepted <date>`, and say in the basis what the material holds about it that is newer than that run, if anything. For pieces with different dates, give the latest. When the row has `, due <date>`, carry it into the new answer (`accepted <date>, due <date>`); for pieces that differ in it, the earliest. What repeats the work, reports on it, reminds of it or changes its date is still accepted work.
    - `snooze`, `none`, or no such row: form it like any other. When it belongs to the matter of accepted work, name that work in the basis.
 
    When all pieces come out the same (left out, accepted work, or formed like any other), the task candidate stays whole, also when their answers are not the same word. When they come out differently, split it into one part for each outcome, also when the material puts all of it under one matter. Each part is a task candidate with its own title, kind, basis, origin and why now; where two would share an origin, a part that is left out included, add each part's own words to it.
-5. **Why now.** From the basis, the first of these that holds for an open point of the user's.
+5. **Why now.** For accepted work whose answer carries the user's `, due <date>`, it is that `due <date>`, whatever date the material gives. Otherwise, from the basis, the first of these that holds for an open point of the user's.
    - `due <date>`: the last day on which the outcome is still in time. It is the due date the material gives for this work, or, for work that must happen before an event, the date of the event when the event is later on that day and the day before when the work must finish before that date begins. A date that belongs to another matter in the basis stays in the basis.
    - `<who> waits, since <date>`: a person waits for the user's answer or act. The date is the day they asked; leave `, since <date>` out when the material gives none.
    - `blocks <what>`: other work that the material says cannot go on until this is done.
@@ -138,7 +139,7 @@ Answer in the configured language. The answer gives, in this order:
 
 - one line with the material as the user named it, its scope and the as-of date;
 - the task candidates that are not accepted work, numbered in order. Each has a title that states the outcome to reach, its kind and why now, and one line each for the basis and the origin. The basis line tells what the entries say in at most two sentences, and names their places;
-- the accepted work, under its own heading, with the numbers continued. Each takes one line: the title, why now, the date of `accepted <date>`, its place in the material, and what is new, if anything. Leave this part out when there is none;
+- the accepted work, under its own heading, with the numbers continued. Each takes one line: the title, why now, the date of `accepted <date>`, its place in the material, and what is new, if anything. When the due date is the user's and the material gives another, the line gives both and says which is which. Leave this part out when there is none;
 - the account: the number of entries, and how many are `signal`, `context` and `no work` by reason;
 - the question of which task candidates the user accepts, snoozes or declines.
 
@@ -147,7 +148,7 @@ Ask for the answers with the question tool, or follow "Without a question tool" 
 - With at most four task candidates, ask one question per task candidate in one call, in order, offering `accept`, `snooze` and `decline`.
 - With more than four task candidates, ask one question in one call that lists the numbered titles (with their kind and why now) and offers `snooze all` and `accept all`, so the user can name the numbers to `accept` and any to `decline`; every other listed task candidate gets `snooze`.
 
-A `decline` answer may carry the user's reason, in their words (`decline: <reason>`). Work the user names that the list lacks gets a row with `added`, and its kind is the one the user's words give, else `commitment`. When the user declines accepted work by its number, its answer becomes `decline`. Ask nothing else, except what the record skill asks when it files facts.
+A `decline` answer may carry the user's reason, in their words (`decline: <reason>`). An `accept` or `added` answer carries the due date when the user gives one (`accept, due <date>`); `why now` keeps what stage 3 gave it. Do not ask for a date. Work the user names that the list lacks gets a row with `added`, and its kind is the one the user's words give, else `commitment`. When the user declines accepted work by its number, its answer becomes `decline`. When they give it another due date, or drop the one they set, only the `, due <date>` of its answer changes. Ask nothing else, except what the record skill asks when it files facts.
 
 When the user accepts one part of a task candidate and declines or snoozes another, the ledger gets one row per part in place of the one row. Each row has a title that names its part, the part's own kind and why now, its own answer, and an origin that is the part's own link, or links when it is several members of a batch, or the shared one with the part's own words added. A part the user does not name gets `snooze`, or keeps `accepted <date>` when the task candidate is accepted work.
 
@@ -177,7 +178,7 @@ The user can answer, or change an answer, at any time and in any session: after 
 
 - The newest run is as "1. Read" says, without the runs that a precondition stopped: they have no list and no ledger.
 - Find the row: the newest ledger row for the work the user names. A number names the work that has it in the list of this session's own run, else of the newest run, or of another run when the user names one. The row to change is the newest one for that work, also when it is in a later run than the list. When more than one row fits, ask which one is meant.
-- Re-read that run record immediately before changing it. Change only the answer of the rows the user names. The other rows keep theirs.
+- Re-read that run record immediately before changing it. Change only the answer of the rows the user names; a due date they give, change or drop is part of the answer. The other rows keep theirs.
 - When the user answers the parts of a named row differently, replace the row with one row per part, as "5. Present" says, from what that run listed. A part the user does not name keeps the row's answer. Add the split to Learned in the same record, when one part is accepted and another declined.
 - Work that no row holds gets an `added` row at the end of the newest run's ledger. When that run found no task candidate, add the ledger table to its record, above the account line and in place of the words that say it has no row. The kind of the row is as "5. Present" says. Its why now and its origin come from the user's words, else they are `-` and `none`. Add its line to Learned in the same record too: that the material held the work, or did not, when the user says so, else `not checked`.
 - Tell the user which rows changed, each with its old and its new answer.
