@@ -52,7 +52,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
-- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen.
+- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen.
 - `latest`: the date of the newest statement that was news, then each open point with its due date and what the material last said about it. At most two sentences, or one short sentence for each open point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
@@ -224,7 +224,7 @@ Do not wait, also when nobody is there to answer because another procedure or a 
 
 ## 6. Apply and record
 
-Apply the answers to the candidate list as "Answers" says. Then set `shown` to the day of the run for every entry that had a line, answered or not. Leave it out for an entry whose section or `latest` another session changed after the answer was given: the user has not seen that change.
+Apply the answers to the candidate list as "Answers" says. Then set `shown` to the day of the run for every entry that had a line, answered or not. Do not set it for an entry whose section or `latest` another session changed after the list was shown: the user has not seen that change.
 
 Write the run record as `skills/record/SKILL.md` says, in the format of `templates/run.md`, with these additions:
 
@@ -259,7 +259,8 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 | `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen`, `shown` and `answered` get the day of the answer. Its kind is the one the user's words give, else `commitment` |
 
 - With any answer, a due date the user gives goes to `user due`, and a reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
-- Every answer sets `shown` and removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back.
+- Every answer sets `shown`, except for an entry that changed after its list was shown. An entry that the user answers from memory, without its present content having been shown, keeps its `shown` as it is: without one, it stays without, so that the next run still tells the news.
+- Every answer removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back.
 - When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy, and it keeps `seen`. A `user due` goes only to the part for which the user gave it. A part the user does not name stays in the section where the entry was.
 
 ## Later answers
@@ -269,13 +270,13 @@ The user can answer, or change an answer, at any time and in any session, in con
 - Change the entry in the candidate list as "Answers" says.
 - A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this, never for the state.
 - When more than one entry fits what the user says, ask which one is meant.
-- An answer to the list of a run that nobody read sets `shown` for every entry of that list whose section and `latest` are still what the list says.
+- An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says.
 - Tell the user which entries changed, by title, each with its old and its new answer.
 - In the session of the run itself, also change the answer in the ledger of that run, and write no second record. In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
 
 ## Review
 
-When the user asks for the list, show it with numbers and without reading any material: first what looks closed, then the other undecided entries with the earliest last `seen` date first, then the accepted entries. Each takes one line with the title, why now and the newest point of `latest`. Show declined and closed entries only when the user asks for them. Set `shown` for the entries that were shown, and take the answers as "Later answers" says. A review is not a run, and its record has an empty `skill`.
+When the user asks for the list, show it with numbers and without reading any material: first what looks closed, then the other undecided entries with the earliest last `seen` date first, then the accepted entries. Each takes one line with the title, why now and the newest point of `latest`. Show declined and closed entries only when the user asks for them. Set `shown` for the entries that were shown and have not changed since, and take the answers as "Later answers" says. A review is not a run, and its record has an empty `skill`.
 
 ## Tool scope
 
