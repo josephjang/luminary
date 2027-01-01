@@ -49,7 +49,7 @@ This serves five principles: needs are recorded before adopting a mechanism; rep
 - **R3: External mirrored archive file convention.**
   - Archived `## Timeline` lines move to `<archive>/<relative-path-without-ext>-archive.md`, mirroring the active note's path relative to `notes` so identical basenames in different folders never collide.
   - Each archive file is plain markdown with `# <Title> Archive`, a backlink to the active note, and `## Archived Timeline` holding dated entries with their original dates, wording, and run-record references.
-  - First creation uses a create-only operation; subsequent runs re-read the archive file immediately before appending newly archived lines (deduplicating exact matches). The active note's `## References` links to its archive file.
+  - First creation uses a create-only operation; if create-only fails because another writer created that path first, re-read it and verify it is this active note's archive file before appending under `## Archived Timeline` (stopping and asking the user if an unrelated file occupies the path). Subsequent runs re-read the archive file immediately before appending newly archived lines (deduplicating exact matches). The active note's `## References` links to its archive file; when `## Link style` is `wikilink`, use vault-root-relative paths (`[[<archive>/<rel>-archive]]` and `[[<rel>]]`) so mirrored basenames remain unambiguous.
 - **R4: `context-prune` procedure and adapter (`skills/context-prune/SKILL.md` and `.claude/skills/context-prune/SKILL.md`).**
   - Define preconditions (`context` non-empty, `archive` non-empty and valid per R1, optional policy read, forbidden target paths rejected; failed precondition stops with `outcome: blocked` and leaves no ledger) and five stages: `1. Select`, `2. Analyze and draft`, `3. Approve`, `4. Apply`, and `5. Record`.
   - Stage 1 (`Select`): accept user-named note(s) or scan `context` against policy/default thresholds (20 timeline lines, 15 KB file size, mixed distinct topics, or missing `## Current` on a long timeline), skipping `## Protected notes` and any note that has no `## Timeline` heading or zero timeline lines (if a user explicitly names such a note, report that it has no timeline entries to prune and make no edits). Ask the user to pick a bounded batch (1 to 3 notes). Without a question tool, present the candidate table in chat, write a run record with `outcome: partial` and no ledger rows, and stop until the user names target note(s) in a follow-up turn.
@@ -87,9 +87,10 @@ This serves five principles: needs are recorded before adopting a mechanism; rep
 - **R10: `README.md` and contract tests.**
   - List `skills/context-prune/SKILL.md` and `templates/context-prune-policy.md` in `README.md` Layout and note periodic user-approved consolidation in the practice overview.
   - Add stdlib `unittest` contract tests in `tests/test_context_prune_contracts.py` verifying configuration keys, adapter trigger parity, symlink resolution, key invariants, and repository generality.
-- **Metric:** line-conservation and user-prose violations across `context-prune` runs (target: 0).
-- **Metric:** recall misses (`in a context note` and `in an archive note` over-pruning signal) before vs after pruning, counted from run records.
-- **Metric:** approval rate of `context-prune` drafts and direct user reference to pruned notes without repeating prior research.
+- **Metric:** line-conservation and user-prose violations across `context-prune` runs (expected: 0).
+- **Metric:** recall misses (`in a context note` and `in an archive note` over-pruning signal) before vs after pruning, counted from run records (expected: 0 `in an archive note` misses and no increase in `in a context note` misses over baseline).
+- **Metric:** approval rate of `context-prune` drafts and direct user reference to pruned notes without repeating prior research (expected: majority of proposed drafts approved with at most minor edits).
+- **Metric:** when `## Visuals` is enabled, proposed visuals approved and verified embeds (expected: 0 broken or unverified embeds).
 - **Observation:** two weeks after merge, or after five `context-prune` runs, whichever comes first, the user's decision record gets the observed effect.
 
 ## Decisions
