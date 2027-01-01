@@ -192,9 +192,9 @@ Put each entry of the list into the first group that fits it.
 | | Changed | It has news, this run merged it, a due date has arrived, or it has `waiting` and `shown` is 7 days or more before the day of the run |
 | | Old | `shown` is 30 days or more before the day of the run, also when the material still repeats the work |
 | | Unchanged | The rest |
-| Accepted | Looks closed | This run wrote `looks closed` |
+| Accepted | Looks closed | This run wrote `looks closed`, or the entry has `looks closed` and had no `shown` when this run read the list |
 | | Accepted | It has news, this run merged it, a due date has arrived, or it had no `shown` |
-| Declined, Closed | Closed in this run | This run closed it |
+| Declined, Closed | Closed by a run | This run closed it. Or an earlier run did and the user has not seen it: `closed` says `by the run`, the entry had no `shown` when this run read the list, and it has no news in this run |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
 A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is each date in `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
@@ -205,9 +205,9 @@ Answer in the configured language, with the numbers running through all lines, i
 - **New**: three lines each: the title with its kind and why now; the basis, at most two sentences that tell what the entries say and name their places; the origin. Work that the material does not mention takes its basis from `latest`. What an entry written by hand lacks is given as `-`.
 - **Changed**: one line each: the title, why now, and what changed, the due date that has arrived, or the length of the wait.
 - **Accepted**: one line each: the title, why now, the day of the answer, and what is new.
-- **Answered, with news**: one line each: the title, the earlier answer with its day and reason, and what is new.
-- **Closed in this run**: one line each: the title, the reason and the place in the material.
-- **Looks closed**: one line each: the title, the reason, and whether the work is accepted.
+- **Answered, with news**: one line each: the title, the earlier answer with its day and reason, and what is new. Work that a run closed has no earlier answer: give that close with its day and reason in its place.
+- **Closed by a run**: one line each: the title, the reason, the place in the material, the day of the close, and any news since then that the user has not seen.
+- **Looks closed**: one line each: the title, the reason, whether the work is accepted, and any other news that the user has not seen.
 - **Old**: one line each: the title, the last `seen` date, and the due date when one is still to come.
 - **Unchanged**: no line for each, only the count, how many of them are past their due date, how many have `looks closed`, and the oldest first `seen` date among them.
 - The merges, with both dates when two dates of the user met for the same point, and what could not be read in the list.
@@ -218,7 +218,7 @@ Inside a group, the order is: a due date on or before the day of the run, the ol
 
 ### Ask
 
-Ask with the question tool, or follow "Without a question tool". Lines under Accepted and Closed in this run are not asked about, but the user can name their numbers. With no other line, ask nothing.
+Ask with the question tool, or follow "Without a question tool". Lines under Accepted and Closed by a run are not asked about, but the user can name their numbers. With no other line, ask nothing.
 
 - With at most four lines to ask about and no old work, ask one question for each line in one call, in order.
   - New and changed work: `accept`, `snooze`, `decline`. Undecided work with `looks closed`, also when it is new: `close`, `accept`, `snooze`, `decline`.
@@ -244,11 +244,11 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 | task candidate | kind | why now | origin | answer |
 |---|---|---|---|---|
 
-  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer. Work that this run closed has `closed: <reason>`. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a numbered line has no table and says so.
+  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a numbered line has no table and says so.
 
   Two lines follow the table:
   - `account: <n> entries; <n> signal, <n> context, <n> no work (done <n>, information <n>, scheduled <n>, another's <n>)`
-  - `list: <n> undecided (<n> new, <n> looks closed, <n> changed, <n> old, <n> unchanged), <n> accepted, <n> declined, <n> closed (<n> by this run)`, counted as stage 5 grouped the entries, before the answers are applied. The numbers in the first brackets add up to the number before them.
+  - `list: <n> undecided (<n> new, <n> looks closed, <n> changed, <n> old, <n> unchanged), <n> accepted, <n> declined, <n> closed (<n> by this run)`, counted as stage 5 grouped the entries, before the answers are applied. The numbers in the first brackets add up to the number before them. `<n> by this run` counts only the closes that this run made, not those of an earlier run that it tells.
 
   Then name each `signal` entry that was matched to listed work without a line of its own, with the title of that work, so that a wrong match can be found.
 - Recall: say that context notes were not read before this run, as precondition 1 says. Do not say that none exist.
