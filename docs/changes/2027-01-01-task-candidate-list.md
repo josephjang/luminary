@@ -74,6 +74,7 @@ This example is invented.
 
 ### Join the vendor's product survey
 - kind: request
+- why now: due 2027-03-12
 - links: Survey mail (2027-02-26)
 - seen: 2027-02-26 to 2027-02-26
 - shown: 2027-02-26
@@ -101,7 +102,7 @@ Each field is there because a step reads it.
 | `kind` | `request`, `commitment` or `gap` | The line that shows the work, and the ledger |
 | `why now` | The most pressing value among the open points, from the material. A due date stays until the material gives another one for the same point or shows that the point is closed, or until the user says that the point is answered or done | The order, and the check for a due date that has arrived |
 | `waiting` | Every person who waits for the user, and since when. A person stays until the material or the user says that they have the answer. `why now` can hold a due date instead, so the person has a field of their own | The check for a long wait |
-| `user due` | The due date the user gave. When they gave it for one open point of several, the words of that point follow the date in brackets, and the date counts only for that point. Several dates are separated by `; `, and one without a point covers all points that no other date names | The same as `why now`, and it counts over it for the points it covers |
+| `user due` | The due date the user gave. When they gave it for an open point, also the only one, the words of that point follow the date in brackets, and the date counts only for that point. Several dates are separated by `; `, and one without a point covers all points that no other date names | The same as `why now`, and it counts over it for the points it covers |
 | `links` | The origin first, then every other link or place name in the basis that is about this work | Matching |
 | `related` | Another entry that this one may belong to, whose matter it shares, or that is the same work and not merged: its section and title, with a few words on which of these it is | The lines that show the work, and the check whether the user was told of a pair (R5) |
 | `seen` | The first and the last as-of date of material that held the work | The age, and the check for news |
@@ -165,7 +166,7 @@ The numbers run through all lines, so that the user can name any of them in the 
   | `snooze all`, `keep`, or no answer | It stays in its section. A declined entry that was shown because of news stays declined |
   | `added` | A new entry goes to `## Accepted`, with what the user said. `seen` and `shown` get the day of the answer, and `answered` gets that day and `accept` |
 
-  Every answer sets `shown`. When the entry changed after its list was shown, the reply tells the change. The same holds for an entry that had no `shown`, so nothing counts as seen without having been told. With any answer, a due date goes to `user due`, with its point when the user names one of several. It replaces the user's earlier date for it. Other words of the user about the work go to `said`. An entry that leaves `## Closed` loses `closed`. No answer removes `related`.
+  Every answer sets `shown`. When the entry changed after its list was shown, the reply tells the change. The same holds for an entry that had no `shown`, so nothing counts as seen without having been told. With any answer, a due date goes to `user due`, with its point when the user names one. It replaces the user's earlier date for it. Other words of the user about the work go to `said`. An entry that leaves `## Closed` loses `closed`. No answer removes `related`.
 
   When the user says that a person has the reply, that person leaves `waiting`, and the point they waited on is no open point any more. The same holds for a point that the user says is done. `latest` keeps the point as answered or done, with the day of the answer and without its due date, and `why now` is worked out again from the points that are left.
 
@@ -200,7 +201,7 @@ The numbers run through all lines, so that the user can name any of them in the 
 - **R8: Later answers.** The user can answer at any time and in any session, in conversation. The note is for reading. A run accepts an entry that the user changed by hand, but the form is not designed for answers in the note. An answer changes the entry in the list. It changes the ledger of a run only in the session of that run.
   - In the session of the run, also after a review there, the record of the run gets the answer, and no second record is written. The row of the work gets the new answer, or one row for each part takes its place when the parts were answered differently. Work that the user adds, or that the run only counted, gets a row at the end.
   - In another session, that session's own record gives each changed entry with its old and its new answer. Its Learned also notes a close by a run that the user took back, work that the user added, a split where one part was accepted and another declined, and a `decline` with a reason that an earlier declined entry also has, unless the policy has that rule. Each of these links the record of its run, when there is one.
-  - A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, it means the list in the newest run record of the skill that has a ledger. The newest run is the one made last, whatever its as-of date. The `made` time in the first line of its Result shows this, and a record without it counts as the first run of its `date`.
+  - A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, it means the list in the newest run record of the skill that has a ledger. The newest run is the one made last, whatever its as-of date. The `made` time in the first line of its Result shows this.
   - A run record is never read for the state. A later answer reads it only to learn which title a number had, to link it from a line in Learned, and before the session of that run changes it.
   - When the number is looked up in the newest run record, the user may mean a review or a run of another session. The agent therefore confirms the titles before it changes anything.
   - The agent always names the changed entries by their titles. An entry of an unattended run that the user does not name in an answer stays without `shown`, so the next run shows it again.
@@ -291,7 +292,7 @@ These steps follow the merge, in the user's notes and on GitHub:
 
 ## Verification
 
-Seven trials ran before the merge, each in a fresh session of an agent that saw only the procedure and a copy of the notes. None wrote to the real notes. They ran before a review changed the procedure further, so they show the procedure as it was then.
+Seven trials ran before the merge, each in a fresh session of an agent that saw only the procedure and a copy of the notes. None wrote to the real notes. They ran before a review changed the procedure, so they show the procedure as it was then. Two more runs, described below, followed the changed procedure.
 
 - **Two consecutive real reports, with the answer the user gave.** The second run gave 4 new lines, 7 changed lines, 1 closed line and 3 unchanged, as D3 expected. It counted the two pieces of work that the second report does not mention, and it showed the user's due date. It matched the work whose tracker issue changed to its entry by a link.
 - **An invented report and an invented list.** The list held a declined entry with and one without news, a new request in an accepted matter, a due date of a second open point that arrived without a mention, an entry written by hand, two entries for the same work, a wait of 7 days and old work. The report finished one piece of work, handed one over, showed a closed one as open, and repeated an old line about another closed one. All of them came out as the requirements say, and the counts added up.
@@ -301,6 +302,10 @@ Seven trials ran before the merge, each in a fresh session of an agent that saw 
 
 The trials read twelve sentences of the procedure in two ways. They are corrected, and only some of the corrections were in place for the last trial. The repository's 135 tests pass. The skill has no script, so they do not cover this change.
 
-Not tried: answers through a question tool, a run that nobody attends followed by an answer, a pair of entries of which one is undecided, news about work that the user closed, a review, and two sessions that write at the same time.
+After the review, two runs in one session followed the changed procedure on a second invented list. The first one showed again work that every report repeats and that the user last saw 30 days ago. It told the due date of one open point while the user's date covered the other. It did not close again what the user had taken back, and it did not ask again about work that looks closed for the same reason. It told a close that an earlier run had left unseen, and it took an entry that stood in another section than its answer as moved by hand. The second run read older minutes. It ended the open point that the minutes finished, and it did not close work that a newer report shows as open. All results were as expected before the runs.
+
+A fresh reviewer then compared the text with each finding of the review. The corrections that followed are single sentences, and they were not tried again.
+
+Not tried: answers through a question tool, a run that nobody attends followed by an answer, news about work that the user closed, a review, and two sessions that write at the same time.
 
 The procedure did not become shorter, as this proposal first expected. It grew from about 5,100 to about 7,400 words. The search of earlier runs is gone, but the form of the list, the groups of lines, the answers and the review are new.
