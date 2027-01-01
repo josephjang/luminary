@@ -225,6 +225,8 @@ Answer in the configured language, with the numbers running through all lines, i
 - The account: the number of entries, and how many are `signal`, `context` and `no work` by reason.
 - The question for the answers.
 
+A line for an entry that has `looks closed`, in whatever group it stands, also says that the work seems closed and gives the reason.
+
 Inside a group, the order is: a due date on or before the day of the run, the oldest first; a later due date, the nearest first; a person who waits, the longest wait first and a wait without a date last; work that blocks other work; the rest. With several due dates of an entry, as counted above, the earliest decides. Where two are equal, the order of the material decides, then the order of the list.
 
 ### Ask
