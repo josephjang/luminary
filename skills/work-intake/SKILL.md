@@ -35,7 +35,7 @@ A run takes one material and answers with the task candidates it holds. It has s
 
 ## Preconditions
 
-1. The configuration, `self.md` and `principles.md` have been read, as in every session.
+1. The configuration, `self.md` and `principles.md` have been read, as in every session. Do not recall the context notes the request touches: the material is the only source of task candidates, so that a run stays fast and depends on nothing that changed after the material was written. This is an exception to step 4 of "Every session" in `AGENTS.md`, for the reasons in D2 of the change proposal.
 2. The policy note exists at `<area>/policies/work-intake.md`. If not, stop: say that it is missing and point at `templates/work-intake-policy.md`.
 3. The policy's Me names the user. While it still holds the template's placeholder, stop and say so: without it a run cannot tell whose work an entry is.
 4. The material can be read in this session, whole within its scope. If it cannot, stop and say what could not be read. Never work from a material remembered from an earlier session.
@@ -164,12 +164,13 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 
 `task candidate` is the title. `origin` is the link or the name as stage 3 gives it, or `none`. The cells for kind, why now and answer keep this procedure's words, whatever language the answer uses, so that the rows of different runs can be counted together. An empty cell is `-`. A `|` in a cell is written `\|`. A run that found no task candidate and had none added has no row and says so. Under the table, one line gives the account: `account: <n> entries; <n> signal, <n> context, <n> no work (done <n>, information <n>, scheduled <n>, another's <n>)`.
 
+- Recall: say that context notes were not read before this run, as precondition 1 says. Do not say that none exist.
 - Facts: what the material says is not a fact of this run, since it is kept where the material came from. What the user says while answering (a decision, a reason, a new commitment) is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
 - Learned: work left out because the user declined it earlier; every `added` row, with the entry of the material that held it, or that the material did not hold it; a task candidate where the user accepted one part and declined another; the same `decline` reason appearing in an earlier row too (a candidate rule for the policy, which the user decides); an entry that was hard to classify; anything that made the run harder.
 
 ## Tool scope
 
-A run reads the material, the policy, `self.md`, `principles.md`, the earlier run records, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. The notes it reads for the record are not a source of task candidates. It writes only what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer changes the ledger of the run it answers. Nothing else: it opens no link of the material, writes no message, issue, document or event, and starts no session or task. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
+A run reads the material, the policy, `self.md`, `principles.md`, the earlier run records, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Apart from the material, it reads context notes only for the record, never to form, drop or change a task candidate. It writes only what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer changes the ledger of the run it answers. Nothing else: it opens no link of the material, writes no message, issue, document or event, and starts no session or task. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
 
 ## Invariants
 
