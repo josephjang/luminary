@@ -180,7 +180,7 @@ Put each entry of the list into the first group that fits it.
 | Undecided | New | This run formed it, or it had no `shown` when this run read the list |
 | | Looks closed | This run wrote `looks closed` |
 | | Changed | It has news, this run merged it, a due date has arrived, or it has `waiting` and `shown` is 7 days or more before the day of the run |
-| | Old | The last `seen` date and `shown` are both 30 days or more before the day of the run, no due date is still to come, and nobody is in `waiting` |
+| | Old | `shown` is 30 days or more before the day of the run, also when the material still repeats the work |
 | | Unchanged | The rest |
 | Accepted | Looks closed | This run wrote `looks closed` |
 | | Accepted | It has news, this run merged it, a due date has arrived, or it had no `shown` |
@@ -198,7 +198,7 @@ Answer in the configured language, with the numbers running through all lines, i
 - **Answered, with news**: one line each: the title, the earlier answer with its day and reason, and what is new.
 - **Closed in this run**: one line each: the title, the reason and the place in the material.
 - **Looks closed**: one line each: the title, the reason, and whether the work is accepted.
-- **Old**: one line each with the title and the last `seen` date.
+- **Old**: one line each: the title, the last `seen` date, and the due date when one is still to come.
 - **Unchanged**: no line for each, only the count, how many of them are past their due date, how many have `looks closed`, and the oldest first `seen` date among them.
 - The merges, and what could not be read in the list.
 - The account: the number of entries, and how many are `signal`, `context` and `no work` by reason.
