@@ -113,9 +113,7 @@ This serves five principles of the author. A need is recorded before a mechanism
 ### Implementation choices
 
 - The template starts with a Look back of 14 days.
-- For work before an event, `due <date>` is the event's date when the event is later on that day, and the day before when the work must finish before that date begins.
 - `<who> waits, since <date>` names who waits on the user so later readers do not confuse it with waiting on another person.
-- One question-tool call is used per run: individual questions up to four task candidates, and one numbered-list question above four.
 - A scope named by a heading runs from that heading to the next heading of the same or a higher level.
 
 ## Risks
