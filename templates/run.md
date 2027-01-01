@@ -37,7 +37,7 @@ outcome: done
 
 ## Corrections
 
-- What the user corrected, each with its feedback note id (`feedback/<id>.md`). If the correcting information already existed in the notes at the time, mark it "recall miss" and say where it was: in a context note, or elsewhere in the notes.
+- What the user corrected, each with its feedback note id (`feedback/<id>.md`). If the correcting information already existed in the notes at the time, mark it "recall miss" and say where it was: in a context note, in an archive note, or elsewhere in the notes.
 
 ## Learned
 
