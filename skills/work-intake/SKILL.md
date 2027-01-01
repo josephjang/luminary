@@ -72,6 +72,8 @@ The section counts. The next write removes each field that disagrees. Under `## 
 
 Other sessions write this note too. Read it again immediately before each write, and change only the lines of the entries the write is about. All changes of one step are one write: the save, the answers with their `shown` dates, or the `shown` dates of a review. Compare a new entry with those that another session added in the meantime. When an entry has moved in the meantime, the move stands unless the user's present answer is about that entry. No entry is deleted, except in a merge.
 
+An entry that moves is first written in its new section, with its changed fields, and only then removed from the old one. A merge and a split work the same way: the new entries are written before the old ones are removed. An interruption can then leave an entry twice, but never lose it. Two entries left that way are treated as "Two entries for the same work" in "3. Match and form". When another session changed the old entry before it is removed, bring that change into the new one first.
+
 ## Preconditions
 
 These are the preconditions of a run. A later answer and a review need only the first one and the candidate list; when the list does not exist, say so.
