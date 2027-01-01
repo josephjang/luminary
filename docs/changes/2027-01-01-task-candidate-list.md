@@ -268,13 +268,16 @@ These steps follow the merge, in the user's notes and on GitHub:
 
 ## Verification
 
-Planned before the merge:
+Seven trials ran before the merge, each in a fresh session of an agent that saw only the procedure and a copy of the notes. None wrote to the real notes.
 
-- Run the new procedure on the two consecutive real reports, in a copy of the notes, with the answers the user gave. The second run has to count the work that the second report does not mention, and use the user's due date. It has to find the work whose tracker issue changed by a link.
-- Run it on an invented report and an invented list that hold: a declined entry with and without news, a new request in an accepted matter, a due date that arrives without a mention, an entry that the user changed by hand, two entries for the same work, work that is finished, handed over or past its date, a person who has waited for 7 days, and work that nothing has mentioned for 30 days.
-- Take a later answer in a separate session, by number and by title.
-- Interrupt a run after it has saved and before the user answers, and run again. The second run has to show everything the first one saved.
-- Run it on older material after newer material.
-- The repository's tests pass. The skill has no script, so they do not cover this change.
+- **Two consecutive real reports, with the answer the user gave.** The second run gave 4 new lines, 7 changed lines, 1 closed line and 3 unchanged, as D3 expected. It counted the two pieces of work that the second report does not mention, and it showed the user's due date. It matched the work whose tracker issue changed to its entry by a link.
+- **An invented report and an invented list.** The list held a declined entry with and one without news, a new request in an accepted matter, a due date of a second open point that arrived without a mention, an entry written by hand, two entries for the same work, a wait of 7 days and old work. The report finished one piece of work, handed one over, showed a closed one as open, and repeated an old line about another closed one. All of them came out as the requirements say, and the counts added up.
+- **An answer in another session.** An answer by title was applied. An answer by number was confirmed first. An entry whose two parts got different answers became two entries.
+- **An interruption after the save.** The next run showed all 12 entries that the first one had saved, 11 in full and 1 as closed.
+- **An older real report after newer ones.** No status and no date changed. Links, earlier dates and three open points were added.
 
-Left to the builder: the wording of the procedure and the adapter, the order of its sections, and which rules of the present step "Earlier runs" and section "Later answers" can be deleted. The procedure should become shorter than it is now.
+The trials read twelve sentences of the procedure in two ways. They are corrected, and only some of the corrections were in place for the last trial. The repository's 135 tests pass. The skill has no script, so they do not cover this change.
+
+Not tried: answers through a question tool, a run that nobody attends followed by an answer, a pair of entries of which one is undecided, news about work that the user closed, a review, and two sessions that write at the same time.
+
+The procedure did not become shorter, as this proposal first expected. It grew from about 5,100 to about 6,400 words. The search of earlier runs is gone, but the form of the list, the groups of lines, the answers and the review are new.
