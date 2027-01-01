@@ -268,11 +268,17 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 The user can answer, or change an answer, at any time and in any session, in conversation. Taking such an answer is not a run. It reads no material and forms nothing.
 
 - Change the entry in the candidate list as "Answers" says.
-- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this, never for the state.
+- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this and for the link that the last point asks for, never for the state.
 - When more than one entry fits what the user says, ask which one is meant.
 - An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says.
 - Tell the user which entries changed, by title, each with its old and its new answer.
-- In the session of the run itself, also change the answer in the ledger of that run, and write no second record. In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
+- In the session of the run itself, also change the answer in the ledger of that run, add to its Learned what "6. Apply and record" asks for, and write no second record. In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
+- The Learned of that other session's record also gets a line for each of these, when an answer produces it:
+  - a close by a run that the user took back;
+  - work that the user added: that the material held it, or did not, when the user says so, else `not checked`;
+  - a task candidate where the user accepted one part and declined another.
+
+  Each line links the record of the run it belongs to: for a close that was taken back, the run that made the close, found by the day in `closed` before that line is removed; for the others, the run whose list was answered. Without such a run, as for work added with no list in sight, the line has no link.
 
 ## Review
 
@@ -280,7 +286,7 @@ When the user asks for the list, show it with numbers and without reading any ma
 
 ## Tool scope
 
-A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, without a run record of this skill. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
+A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, without a run record of this skill. A later answer also reads the run record that "Later answers" names, for the titles of its list or for a link. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
 
 ## Invariants
 
