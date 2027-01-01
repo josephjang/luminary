@@ -131,7 +131,7 @@ This example is invented. The minutes of a meeting say that the user will send a
 
 ## Design principles
 
-Each principle has three parts: one sentence to compare a design with, its reason, and what it does not permit. A principle describes the automation as it must be, not as it is.
+Each principle has three parts: a short statement in bold to compare a design with, its reason, and what it does not permit. A principle describes the automation as it must be, not as it is.
 
 ### How work comes in
 
