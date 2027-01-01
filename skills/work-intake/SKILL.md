@@ -237,8 +237,8 @@ Ask with the question tool, or follow "Without a question tool". Lines under Acc
 - With at most four lines to ask about and no old work, ask one question for each line in one call, in order.
   - New and changed work: `accept`, `snooze`, `decline`. Undecided work with `looks closed`, also when it is new: `close`, `accept`, `snooze`, `decline`.
   - Accepted work that looks closed: `close`, `keep`. Answered work with news: `accept`, `keep`. Never offer `snooze` for these, because it takes the earlier answer back.
-- Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section, and has `snooze` in the ledger when its work is undecided. `accept all` covers only the new and the changed work. When a line that this question asks about looks closed, also offer to snooze all and close those lines.
-- Old work gets one question of its own in the same call, which offers to decline all of it or to leave it.
+- Otherwise, when there is a line to ask about other than old work, ask one question that lists the numbered titles of those lines and offers `snooze all`. It also offers `accept all` when new or changed work is among them. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section, and has `snooze` in the ledger when its work is undecided. `accept all` covers only the new and the changed work. When a line that this question asks about looks closed, also offer to snooze all and close those lines.
+- Old work gets one question of its own, which offers to decline all of it or to leave it. It goes into the same call as the question above, and is the only question when there is no other line to ask about.
 
 Ask nothing else, except what the record skill asks when it files facts.
 
