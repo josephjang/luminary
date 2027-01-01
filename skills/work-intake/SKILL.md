@@ -14,7 +14,7 @@ The user can also answer a task candidate of an earlier run, or change such an a
 ## Vocabulary
 
 - Material: what the run reads for work. The user gives it (a note, a file, text in the request) or names a row of the policy's Materials. Several notes or files given together are one material, read in the order given.
-- Scope: the part of the material to read. The whole, unless the Materials row or the user names a part.
+- Scope: the part of the material to read. The whole, unless the Materials row or the user names a part. A scope named by a heading runs from that heading to the next heading of the same or a higher level.
 - As-of date: the day the material describes. The date in the request, else the material's own date, else today in the user's time zone. When the parts of the material have different dates, as several notes or the messages of a thread do, the material's own date is the latest of them. For a row of the policy's Materials whose place holds a date, the as-of date is the date the place was looked up with (see "1. Read"), not a date read from the material. "Today", "overdue" and wait lengths are counted from it.
 - Entry: one top-level structural part of the scope: a list bullet with the bullets under it; a paragraph; a table row; a message in a thread. A line that only groups other entries is a heading, not an entry.
 - Class: what an entry holds for the user's work: `signal`, `context`, or `no work` with its reason (`done`, `scheduled`, `another's`, `information`) (see "2. Account").
