@@ -13,7 +13,7 @@ A run takes one material and answers with the task candidates it holds. It has s
 
 - Material: what the run reads for work. The user gives it (a note, a file, text in the request) or names a row of the policy's Materials. Several notes or files given together are one material, read in the order given.
 - Scope: the part of the material to read. The whole, unless the Materials row or the user names a part.
-- As-of date: the day the material describes. The date in the request, else the material's own date, else today in the user's time zone. When the parts of the material have different dates, as several notes or the messages of a thread do, the material's own date is the latest of them. "Today", "overdue" and wait lengths are counted from it.
+- As-of date: the day the material describes. The date in the request, else the material's own date, else today in the user's time zone. When the parts of the material have different dates, as several notes or the messages of a thread do, the material's own date is the latest of them. For a row of the policy's Materials whose place holds a date, the as-of date is the date the place was looked up with (see "1. Read"), not a date read from the material. "Today", "overdue" and wait lengths are counted from it.
 - Entry: one top-level structural part of the scope: a list bullet with the bullets under it; a paragraph; a table row; a message in a thread. A line that only groups other entries is a heading, not an entry.
 - Class: what an entry holds for the user's work: `signal`, `context`, or `no work` with its reason (`done`, `scheduled`, `another's`, `information`) (see "2. Account").
 - Signal: an entry that shows somebody has to act. There are three: a request, a commitment, a gap.
@@ -43,7 +43,7 @@ A run takes one material and answers with the task candidates it holds. It has s
 ## 1. Read
 
 - Read the policy.
-- Find the material. For a name in the policy's Materials, take the row's place with the as-of date filled in and the row's scope. For material the user gives, the scope is the whole unless the user names a part.
+- Find the material. For a name in the policy's Materials, take the row's place and the row's scope. When the place holds a date, fill in the date the request gives, else today in the user's time zone. When there is no such file, precondition 4 applies: stop, name the path that was looked for, and say that the user can name another date. Do not open another day's file instead. For material the user gives, the scope is the whole unless the user names a part.
 - Read the material now, whole within its scope, and nothing of it outside the scope.
 - Find the earlier runs: the run records with `skill: work-intake` whose as-of date is this run's own or within the policy's Look back days before it. Take their ledger rows, and what each run listed for the work its rows name.
 - The newest run is the one made last, whatever its as-of date, so that the user's last decision counts. The first line of its Result gives the date and the time at which it was made. A record without them counts by its `date`, which does not order it among the runs of that day. The newest row for a piece of work is the one in the newest run that has a row for it.
