@@ -341,7 +341,7 @@ These are the rules a check would enforce. A run that breaks one is a correction
 - Every entry in the scope has one class, and the account's numbers add up to the number of entries.
 - Every request, commitment or gap of the user's in a `signal` entry is covered by a new task candidate or by listed work. Every new task candidate's basis is in the scope.
 - The basis of a `gap` task candidate holds a gap the material states.
-- Every link and every origin comes from the material: copied as written, or, for a link relative to the material's place, written as the path of the same target, with the matter's or the part's own words added where the procedure says so. Those of added work can also come from the user's words. None is composed.
+- Every link and every origin comes from the material: copied as written, or, for a link relative to the material's place, written as the path of the same target, with the matter's own words added where stage 3 says so. Those of added work can also come from the user's words. None is composed.
 - No entry of the candidate list disappears, except in a merge that the answer names. No entry moves except by an answer of the user, a close by a run of undecided work, or the return of such a close.
 - The state of a task candidate is read only from the candidate list.
 - Everything new to the user has a line: a run never only counts an entry without `shown`. A review may count declined or closed work without it, and then leaves it without `shown`.
