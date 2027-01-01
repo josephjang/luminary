@@ -145,10 +145,16 @@ This serves five principles of the author. A need is recorded before a mechanism
   - Entries that hold only a count formed no task candidate.
   - Account integrity: the numbers added up in both runs, and every web link in the records was in the material.
   - Changed because of the trial: work is also the same when its origin changed (before the second run), and declined work is an exception to full coverage (after it).
+- Trial of the procedure after its review, on one invented daily report of seven entries and one invented earlier run, run once with Opus, Medium (78 seconds and 67k tokens).
+  - Earlier answers: the run asked about the four task candidates it should ask about, in the right order. It showed the three pieces of accepted work apart, and left the declined work out and named it in Learned. It split a new request from accepted work in the same thread, and a new member from an accepted batch.
+  - Later answer in the same session: "accept 1, and decline 2" changed those two answers in the run's own record, and no second record was written.
+  - Account integrity: the numbers added up.
+  - Changed because of the trial, and not run again: the date of an entry that gives none, the people who wait since the same day, the facts a later answer holds, and the words added to a shared origin.
 - Not yet verified:
   - interactive answering with the single-call question rule (R10), and a later answer taken by a separate session (the trial's answers were written by a script that followed the rule);
   - minutes, a thread or another material that is not a daily report;
-  - the rules changed after the two trials: comparing and splitting a task candidate by its earlier answers (R8), a row per part (R10, R11), the newest run by the time it was made (R8), and the lookup of a dated place (R2);
+  - on real material, comparing and splitting a task candidate by its earlier answers (R8);
+  - a row per part (R10, R11), the choice of the newest among several runs by the time they were made (R8), and the lookup of a dated place (R2);
   - a runtime other than Claude Code.
 
 ## References
