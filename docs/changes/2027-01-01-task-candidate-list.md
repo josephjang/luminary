@@ -51,11 +51,12 @@ This example is invented.
 
 ### Name an owner for the two login defects
 - kind: gap
-- why now: -
+- why now: the release manager waits, since 2027-02-27
+- waiting: the release manager, since 2027-02-27
 - links: https://tracker.example/APP-46; https://tracker.example/APP-47; https://tracker.example/APP-32
 - seen: 2027-03-01 to 2027-03-02
 - shown: 2027-03-01
-- latest: 2027-03-01 Neither defect has an owner, and the thread has no reply.
+- latest: 2027-03-01 Neither defect has an owner, and the release manager has no reply on who takes them.
 
 ## Accepted
 
@@ -85,7 +86,6 @@ This example is invented.
 ### Write a plan for the missed alerts
 - kind: request
 - why now: due 2027-03-02
-- waiting: the operations lead, since 2027-02-27
 - links: https://tracker.example/APP-22
 - seen: 2027-03-01 to 2027-03-02
 - shown: 2027-03-02
@@ -176,7 +176,8 @@ The numbers run through all lines, so that the user can name any of them in the 
   - When the material gives a due date other than `user due`, the line gives both and says which one is the user's. The user's date counts until the user changes or drops it.
 - **R5: Splitting and merging.** When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy. It keeps `seen` and `shown`. A `user due` goes only to the part for which the user gave it. When a run finds two entries for the same work, it merges them: all links, the earliest and the latest `seen` date, the newest `latest`, and everything in `said`. Between two entries with an answer, the later `answered` counts, with its `user due`. An entry with an answer counts over one that a run closed. The merged entry loses its `shown` line, and the answer names each merge. When exactly one of the two is undecided, the run does not merge them, because that would decide the work without the user. It names the other entry in `latest` of the undecided one and shows that as news, so the user can answer it once.
 - **R6: Closed work.** When the material states that the work of an undecided entry is finished or cancelled, or that another person has taken it over, the run moves the entry to `## Closed`. It tells the user in one line, with the place in the material.
-  - The material has to state it. When a date has passed and the work seems pointless now, the run does not close the entry. It writes `looks closed` and asks about it in one line.
+  - The material has to state it for every open point of the entry. A person in `waiting` whose question is not answered by it is an open point too. When only some points are closed, that is news, and the entry stays undecided.
+  - When a date has passed and the work seems pointless now, the run does not close the entry. It writes `looks closed` and asks about it in one line.
   - An accepted entry is the user's work, and what finishes it is decided with the task. The run writes `looks closed` and tells the user once. The entry moves when the user answers `close`.
   - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and is asked about like declined work with news.
 - **R7: Questions.** With at most four numbered lines that can be answered and no old work, the run asks one question for each. Otherwise it asks one question that offers `snooze all` and `accept all`, and the user can name numbers for `accept`, `decline` and `close`. When something looks closed, the question also offers to snooze all and close these. Old work gets a second question in the same call. `accept all` covers only the new and the changed undecided work. Declined or closed work with news is asked about, as today. Accepted work is not asked about, except whether it is closed. A question about one accepted, declined or closed entry offers `keep`, which changes nothing, and not `snooze`, which would take the earlier answer back. Work that this run closed is not asked about. The user can still name its number, for example to take the close back.
