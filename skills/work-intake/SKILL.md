@@ -51,8 +51,9 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `waiting`: every person who waits for the user, and since when, also when `why now` holds a due date. A person stays until the material or the user says that they have the answer.
 - `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. When the user gave it for one open point of several, the words of that point follow the date in brackets, and the date counts only over the material's date for that point. Several dates are separated by `; `, and one without a point then covers the points that no other date names. `why now` keeps the value of the material. When `user due` covers an open point, a line that gives `why now` shows in its place the earliest due date of the entry, as "5. Present" counts them.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
+- `related`: another entry that this one may belong to, whose matter it shares, or that is the same work and is not merged: the section and the title of that entry, then a few words on which of these it is. Several are separated by `; `. When the other entry moves, changes its title, or is merged or split, the same write brings each `related` that names it in line. A line that gives `related` names the section in which the other entry stands now. No answer removes it.
 - `seen`: the first and the last as-of date of material that held the work.
-- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move or a change of `latest` that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
+- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, and every entry that `related` names, in the list they answer or in a list this session showed. A move or a change of `latest` that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
 - `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. A point that has ended keeps what the material said about its end, or that the user said it is answered or done, with the day on which they said it (see "Answers"). At most two sentences, or one short sentence for each point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it. It stays after an answer that leaves the work open, so that the user is not asked again for the same reason (see "Answers").
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
@@ -130,8 +131,8 @@ First compare every entry of the material, whatever its class, with the candidat
 
 - **The same work.** Use the links and the names of places to find listed work, and the outcome to decide: an entry covers a piece of the material when it is about the same matter and the same outcome. A shared link alone is not enough, since different work can share the link of a whole project. Without a shared link, the same matter and outcome are enough. For an undecided entry the matter decides alone, as the next point says.
 - **A new open point** in the matter of an undecided entry joins that entry as news, also when the same matter has listed work in another section. The title may change with it; the line then also gives the earlier title, when the user has seen it.
-- **A new request, commitment or gap** in a matter that has only accepted, declined or closed entries, for an outcome they do not cover, becomes a new task candidate. Its basis names the earlier entry.
-- **In doubt**, form a new task candidate and name in its basis the entry it may belong to. Never count such work as unchanged.
+- **A new request, commitment or gap** in a matter that has only accepted, declined or closed entries, for an outcome they do not cover, becomes a new task candidate. Its basis names the earlier entry, and so does `related`, as one whose matter it shares.
+- **In doubt**, form a new task candidate and name in its basis and in `related` the entry it may belong to. Never count such work as unchanged.
 
 **News** is something the material says about listed work that `latest` does not: a reply, a new owner, a new date, a new request, a changed status. A person who asks again is news too, for declined work as well. The same content in other words is not news. But when a later statement gives the state of a point again, such as a newer report that still shows no owner, the date of that point in `latest` moves to the date of the statement. A passing mention that gives no state moves no date, and neither does a line repeated with its own old date.
 
@@ -146,7 +147,7 @@ First compare every entry of the material, whatever its class, with the candidat
 - Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: when an entry already has `looks closed` for the same reason, that reason is no news, also when the material repeats it with a later date. A different reason replaces the earlier one and is told.
 - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and has news.
 
-**Two entries for the same work** are merged into one. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge. The merged entry gets:
+**Two entries for the same work** are merged into one. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `related` of the undecided one, as the same work. This is news only when `related` does not say so yet. The answer names each merge. The merged entry gets:
 
 - the state of the one whose `answered` is later, with its `answered` and `closed`. An entry with an answer, a move by hand included, counts over one that a run closed. An unknown date counts as later than a known one, and the line that names the merge says so;
 - the title of the one first seen, all links, the earliest and the latest `seen` date, and everything in `said`;
@@ -155,6 +156,7 @@ First compare every entry of the material, whatever its class, with the candidat
 - every person in `waiting`, except one who has the answer, by the newest statement about their question or by the user's word as in `latest`;
 - `why now`, worked out again from the open points of the merged entry, as "Form" says;
 - `looks closed` only when both have it;
+- every entry in `related` of both, except the two themselves;
 - `user due`. When only one of the two has a date, it stays. Dates for different open points both stay. A date without a point gets the words of the points it covered, when the merged entry also has others. When both have a date for the same point, the date of the entry with the later `answered` counts, or of the one with an answer when a run closed the other. Without an answer in either, the earlier date counts. The line that names the merge gives both dates, so that the user can correct it.
 
 ### Form
@@ -214,7 +216,7 @@ A due date has arrived when it is on or before the day of the run and `shown` is
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
 - One line with the material as the user named it, its scope and the as-of date.
-- **New**: three lines each: the title with its kind and why now; the basis, at most two sentences that tell what the entries say and name their places; the origin. Work that the material does not mention takes its basis from `latest`. What an entry written by hand lacks is given as `-`.
+- **New**: three lines each: the title with its kind and why now; the basis, at most two sentences that tell what the entries say and name their places; the origin. Work that the material does not mention takes its basis from `latest`. The entry in `related` goes into the basis line. What an entry written by hand lacks is given as `-`.
 - **Changed**: one line each: the title, why now, and what changed, the due date that has arrived, or the length of the wait.
 - **Accepted**: one line each: the title, why now, the day of the answer, and what is new.
 - **Answered, with news**: one line each: the title, the earlier answer with its day and reason, and what is new. Work that a run closed has no earlier answer: give that close with its day and reason in its place.
@@ -226,7 +228,7 @@ Answer in the configured language, with the numbers running through all lines, i
 - The account: the number of entries, and how many are `signal`, `context` and `no work` by reason.
 - The question for the answers.
 
-A line for an entry that has `looks closed`, in whatever group it stands, also says that the work seems closed and gives the reason.
+A line for an entry that has `looks closed`, in whatever group it stands, also says that the work seems closed and gives the reason. A line for an entry that has `related` also gives the other entry with its section, and how the two belong together, also when the material does not mention the work.
 
 Inside a group, the order is: a due date on or before the day of the run, the oldest first; a later due date, the nearest first; a person who waits, the longest wait first and a wait without a date last; work that blocks other work; the rest. With several due dates of an entry, as counted above, the earliest decides. Where two are equal, the order of the material decides, then the order of the list.
 
@@ -248,7 +250,7 @@ Do not wait, also when nobody is there to answer because another procedure or a 
 
 ## 6. Apply and record
 
-Apply the answers to the candidate list as "Answers" says. Then set `shown` to the day of the run for every entry that had a line, answered or not. Do not set it for an entry whose section or `latest` another session changed after the list was shown: the user has not seen that change.
+Apply the answers to the candidate list as "Answers" says. Then set `shown` to the day of the run for every entry that had a line, answered or not. Do not set it for an entry whose section or `latest` another session changed after the list was shown, or to whose `related` it added an entry: the user has not seen that change.
 
 Write the run record as `skills/record/SKILL.md` says, in the format of `templates/run.md`, with these additions:
 
@@ -295,7 +297,7 @@ The user can answer, or change an answer, at any time and in any session, in con
 - Change the entry in the candidate list as "Answers" says.
 - A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this, for the link that the last point asks for, and before the session of that run changes it, never for the state.
 - When more than one entry fits what the user says, ask which one is meant.
-- An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says.
+- An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says and whose `related` names no entry that the list does not give.
 - Tell the user which entries changed, by title, each with its old and its new answer.
 - In the session of the run itself, also change the record of that run, and write no second record, also after a review in that session. Read the record again immediately before. It gets:
   - for work that has a row, the new answer in that row. When the user answers the list of the run, the other rows that still have `none` get `snooze`;
@@ -314,7 +316,7 @@ The user can answer, or change an answer, at any time and in any session, in con
 
 When the user asks for the list, show it with numbers and without reading any material: first what looks closed, then the other undecided entries with the earliest last `seen` date first, then the accepted entries. Each takes one line with the title, why now and the newest open point of `latest`, or the newest point when none is open. The line of an entry that has `looks closed` also says that the work seems closed, gives the reason, and says whether the work is accepted, as in "5. Present". The line of every accepted entry says that it is accepted, with the day of the answer. Show declined and closed entries only when the user asks for them.
 
-An entry without `shown` is marked as not seen before, and is shown with everything that the user has not seen:
+An entry without `shown` is marked as not seen before, and is shown with everything that the user has not seen, the entry in `related` included:
 
 - Undecided work takes the three lines of "New" in "5. Present". Its basis tells every point of `latest`, in one short sentence for each when there are more than two.
 - Accepted work gives every point of `latest` in its line.
