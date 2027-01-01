@@ -239,12 +239,12 @@ Apply the answers to the candidate list as "Answers" says. Then set `shown` to t
 Write the run record as `skills/record/SKILL.md` says, in the format of `templates/run.md`, with these additions:
 
 - frontmatter: `skill: work-intake`;
-- Result: the line with the material, its scope, the as-of date, and the date and the time at which the run was made, in the user's time zone (`made YYYY-MM-DD HH:MM`); then the numbered lines as presented; then the ledger, one row for each numbered line in the same order, or one for each part when the user answered its parts differently, followed by any `added` rows, with these columns in this order:
+- Result: the line with the material, its scope, the as-of date, and the date and the time at which the run was made, in the user's time zone (`made YYYY-MM-DD HH:MM`); then the numbered lines as presented; then the ledger, one row for each numbered line in the same order, or one for each part when the user answered its parts differently, followed by a row for each other task candidate that the user added or answered, with these columns in this order:
 
 | task candidate | kind | why now | origin | answer |
 |---|---|---|---|---|
 
-  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a numbered line has no table and says so.
+  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a row has no table and says so.
 
   Two lines follow the table:
   - `account: <n> entries; <n> signal, <n> context, <n> no work (done <n>, information <n>, scheduled <n>, another's <n>)`
@@ -278,11 +278,16 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 The user can answer, or change an answer, at any time and in any session, in conversation. Taking such an answer is not a run. It reads no material and forms nothing.
 
 - Change the entry in the candidate list as "Answers" says.
-- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this and for the link that the last point asks for, never for the state.
+- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this, for the link that the last point asks for, and before the session of that run changes it, never for the state.
 - When more than one entry fits what the user says, ask which one is meant.
 - An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says.
 - Tell the user which entries changed, by title, each with its old and its new answer.
-- In the session of the run itself, also change the answer in the ledger of that run, add to its Learned what "6. Apply and record" asks for, and write no second record. In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
+- In the session of the run itself, also change the record of that run, and write no second record, also after a review in that session. Read the record again immediately before. It gets:
+  - for work that has a row, the new answer in that row;
+  - for work whose parts were answered differently, one row for each part in place of its row. A part the user does not name keeps the answer of that row;
+  - for work without a row, such as an entry that the run only counted or work that the user adds, a row at the end of the ledger, or one for each part when its parts were answered differently. Work that the user adds has `added`, other work its answer. A part the user does not name has what "6. Apply and record" gives work that was not answered. When the run had no table, add it above the account line, in place of the words that say so;
+  - in Learned, what "6. Apply and record" asks for.
+- In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
 - The Learned of that other session's record also gets a line for each of these, when an answer produces it:
   - a close by a run that the user took back;
   - work that the user added: that the material held it, or did not, when the user says so, else `not checked`;
@@ -301,11 +306,11 @@ An entry without `shown` is marked as not seen before, and is shown with everyth
 - Declined or closed work is not listed unless the user asks for it. Say how many of these entries the user has not seen, and leave them without `shown`, so that the next run tells them. When the user asks for them, each gives the answer or the close with its day and reason, and every point of `latest`.
 - Any of them that has `looks closed` also gives its reason.
 
-Then set `shown` for the entries that were listed and have not changed since, and for no others. Take the answers as "Later answers" says. A review is not a run, and its record has an empty `skill`.
+Then set `shown` for the entries that were listed and have not changed since, and for no others. Take the answers as "Later answers" says. A review is not a run, and its record has an empty `skill`. In the session of a run it has no record of its own, and the answers go into the record of that run.
 
 ## Tool scope
 
-A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, without a run record of this skill. A later answer also reads the run record that "Later answers" names, for the titles of its list or for a link. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
+A run reads the material, the policy, `self.md`, `principles.md`, the candidate list, and what `skills/record/SKILL.md` reads to write the record, to search before an absence claim and to file facts. Context notes that are not the material never form, drop or change a task candidate. A run writes the candidate list and what the record skill writes: the run record, a feedback note after a correction, the facts, those that earlier run records left pending included, and the record policy's `Not recorded` list. A later answer and a review write the same, but no new run record of this skill. In the session of the run itself, a later answer also changes the record of that run; in any other session, it changes no run record of this skill. A later answer also reads the run record that "Later answers" names, for the titles of its list, for a link, or to change it. Nothing else: no link of the material is opened, no message, issue, document or event is written, and no session or task is started. A need for more, such as the present state of an issue, goes into Learned; it is not met on the spot.
 
 ## Invariants
 
