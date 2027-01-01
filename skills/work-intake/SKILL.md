@@ -49,7 +49,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `kind`: `request`, `commitment` or `gap` (see "3. Match and form").
 - `why now`: `due <date>`, `<who> waits, since <date>`, `blocks <what>`, or `-`: the most pressing value among the open points.
 - `waiting`: every person who waits for the user, and since when, also when `why now` holds a due date. A person stays until the material or the user says that they have the answer.
-- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place. After a merge it can hold dates for different open points, separated by `; `, each followed by the words of its point in brackets.
+- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. When the user gave it for one open point of several, the words of that point follow the date in brackets, and the date counts only over the material's date for that point. Several dates are separated by `; `, and one without a point then covers the points that no other date names. `why now` keeps the value of the material. When `user due` covers an open point, a line that gives `why now` shows in its place the earliest due date of the entry, as "5. Present" counts them.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
@@ -137,7 +137,7 @@ First compare every entry of the material, whatever its class, with the candidat
 
 - A statement older than the date of the point it is about changes no status and no date of that point, and does not count for closing or reopening the work. It can still add a link, an earlier first `seen` date, and an open point or a due date that the entry lacks; an added open point or due date is news. The added point gets the date of its statement, and the other points keep theirs.
 - When two statements of the same date conflict and nothing shows which is later, the state stays and the conflict is news.
-- A due date the material gives beside a `user due` is news the first time. The line gives both and says which one is the user's.
+- A due date the material gives for a point that `user due` covers is news the first time. The line gives both and says which one is the user's.
 
 **Closed work.** Close an undecided entry only on news: a statement that is news says that the work is finished or cancelled, or that another person has taken it over, and with it every open point is covered. A person in `waiting` whose question is not answered is an open point too. When only some points are closed, that is news, and the entry stays undecided.
 
@@ -154,7 +154,7 @@ First compare every entry of the material, whatever its class, with the candidat
 - every person in `waiting`, except one whom the newest statement about their question shows to have the answer;
 - `why now`, worked out again from the open points of the merged entry, as "Form" says;
 - `looks closed` only when both have it;
-- `user due`. When only one of the two has a date, it stays. Dates for different open points both stay. When both have a date for the same point, the date of the entry with the later `answered` counts, or of the one with an answer when a run closed the other. Without an answer in either, the earlier date counts. The line that names the merge gives both dates, so that the user can correct it.
+- `user due`. When only one of the two has a date, it stays. Dates for different open points both stay. A date without a point gets the words of the points it covered, when the merged entry also has others. When both have a date for the same point, the date of the entry with the later `answered` counts, or of the one with an answer when a run closed the other. Without an answer in either, the earlier date counts. The line that names the merge gives both dates, so that the user can correct it.
 
 ### Form
 
@@ -208,7 +208,7 @@ Put each entry of the list into the first group that fits it.
 | Declined, Closed | Closed by a run | This run closed it. Or an earlier run did and the user has not seen it: `closed` says `by the run`, the entry had no `shown` when this run read the list, and it has no news in this run |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
-A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is each date in `user due`; without one, each due date in `why now` and of an open point in `latest` is checked, never the date of a statement or the due date of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line. Where a line gives the day of an answer, an unknown date is `-`.
+A due date has arrived when it is on or before the day of the run and `shown` is before it. The due dates of an entry are the user's dates in `user due` and, for each open point they do not cover, the due date in `why now` and `latest`. Each of them is checked, never the date of a statement or a due date, the user's included, of a point that has ended. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line. Where a line gives the day of an answer, an unknown date is `-`.
 
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
@@ -225,7 +225,7 @@ Answer in the configured language, with the numbers running through all lines, i
 - The account: the number of entries, and how many are `signal`, `context` and `no work` by reason.
 - The question for the answers.
 
-Inside a group, the order is: a due date on or before the day of the run, the oldest first; a later due date, the nearest first; a person who waits, the longest wait first and a wait without a date last; work that blocks other work; the rest. `user due` counts over the other dates. Where two are equal, the order of the material decides, then the order of the list.
+Inside a group, the order is: a due date on or before the day of the run, the oldest first; a later due date, the nearest first; a person who waits, the longest wait first and a wait without a date last; work that blocks other work; the rest. With several due dates of an entry, as counted above, the earliest decides. Where two are equal, the order of the material decides, then the order of the list.
 
 ### Ask
 
@@ -279,10 +279,10 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 | `snooze all`, `keep`, or no answer | It stays in its section |
 | `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen` and `shown` get the day of the answer, and `answered` gets that day and `accept`. Its kind is the one the user's words give, else `commitment` |
 
-- With any answer, a due date the user gives goes to `user due`, and a reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
+- With any answer, a due date the user gives goes to `user due`, with its point when the user names one of several. It replaces the user's earlier date for that point, or every earlier one when the user names no point. A reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
 - Every answer sets `shown`, except for an entry that changed after its list was shown. An entry that the user answers from memory, without its present content having been shown, keeps its `shown` as it is: without one, it stays without, so that the next run still tells the news.
 - Every answer removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back; only a close by a run also writes the end of the work into `latest`, which stays there when the close is taken back.
-- When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy. A person in `waiting` goes to the part whose question they wait on, or to each part when the entry does not show which. A `user due` goes only to the part for which the user gave it. Every other field of the entry, such as `seen`, `shown`, `answered` and `said`, goes to each part as it was, and the answer then changes only the fields of the part it is about. A part the user does not name stays in the section where the entry was.
+- When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy. A person in `waiting` goes to the part whose question they wait on, or to each part when the entry does not show which. Each date in `user due` goes to the part that holds the point it names, and a date without a point to each part. A date that the user gives for one part with this answer goes only to that part. Every other field of the entry, such as `seen`, `shown`, `answered` and `said`, goes to each part as it was, and the answer then changes only the fields of the part it is about. A part the user does not name stays in the section where the entry was.
 
 ## Later answers
 
