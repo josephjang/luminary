@@ -104,7 +104,7 @@ Each field is there because a step reads it.
 | `user due` | The due date the user gave | The same as `why now`, and it counts over it |
 | `links` | The origin first, then every other link or place name in the basis that is about this work | Matching |
 | `seen` | The first and the last as-of date of material that held the work | The age, and the check for news |
-| `shown` | The as-of date of the last run that showed the entry to the user. An entry without it holds something the user has not seen | The check for what to show |
+| `shown` | The day on which a run or a review last showed the entry to the user. An entry without it holds something the user has not seen | The check for what to show |
 | `latest` | The date, and each open point with its due date and what the material last said about it. At most two sentences, or one short sentence for each point when there are more | The checks for news and for a due date that has arrived |
 | `looks closed` | The date and the reason why the entry seems closed, when the run may not close it (R6) | The count of unchanged work, and a review |
 | `closed` | The date, the reason (`finished`, `cancelled` or `handed over`), who closed it, and the place in the material | The line that shows the work, and the return of a closed entry (R6) |
@@ -112,6 +112,8 @@ Each field is there because a step reads it.
 | `said` | What the user added in their own words | The line that shows the work, and a rule proposed for the policy |
 
 A field without a value is left out. Only the title is required, so the user can write or change an entry by hand. A run shows such an entry once, and then it has `seen` and `shown` like any other. When an accepted, declined or closed entry has neither `answered` nor `closed`, the user moved it by hand: it counts as the user's answer, with an unknown date.
+
+Two dates are kept apart. The as-of date is the day that the material describes, and it dates what the material says: `seen`, `latest` and words such as "today". The day of the run is the day on which the run is made. `shown` holds it, and the checks for due dates, waits and old work count from it, as do the order and the lengths of waits. For a report of the same morning, the two are the same day.
 
 ![An entry starts as undecided. The user's answers move it to accepted, declined or closed. The run only closes undecided work that the material states is closed, and takes such a close back.](2027-01-01-task-candidate-list/states.svg)
 
@@ -168,7 +170,7 @@ The numbers run through all lines, so that the user can name any of them in the 
   - When the run is not sure that an entry covers the work, it shows the work as a new task candidate. The basis names the entry it may belong to. The run never counts such work as unchanged.
   - Every link of the basis that is about the work is added to `links`. No link is removed by a run.
 - **R4: News.** An entry has news when the material says something about the work that `latest` does not. Examples are a reply, a new owner, a new date, a new request and a changed status. A person who asks again is also news, for declined work too: nobody told them about the decline, so they may still need a reply. The same content in other words is not news. A statement has the date of its own line or message, else the as-of date of the material, and `latest` keeps that date. A mention that is not news leaves `latest` as it is. A statement that is older than `latest` cannot change a status or a date that the entry has. It can add links, an earlier first `seen` date, an open point or a due date that the entry lacks. An added open point or due date is news. When two statements of the same date conflict and nothing shows which is later, the state stays, and the conflict is news.
-  - A due date has arrived when it is on or before the as-of date of the run, and `shown` is before it. The due date is `user due`, else each date in `why now` and `latest`. An overdue entry is therefore shown once for its date, and after that it is counted as past its due date.
+  - A due date has arrived when it is on or before the day of the run, and `shown` is before it. The due date is `user due`, else each date in `why now` and `latest`. An overdue entry is therefore shown once for its date, and after that it is counted as past its due date.
   - Someone who waits is not forgotten. An undecided entry with `waiting` is shown again when 7 days have passed since `shown`, also without news. The line gives the length of the wait.
   - Both checks cover entries that the material does not mention. The check for a due date covers undecided and accepted entries.
   - When the material gives a due date other than `user due`, the line gives both and says which one is the user's. The user's date counts until the user changes or drops it.
@@ -187,7 +189,7 @@ The numbers run through all lines, so that the user can name any of them in the 
 - **R11: Coverage.** Every request, commitment or gap of the user's in a `signal` entry is covered by a new task candidate or by an entry of the list. This replaces the present exception for declined work.
 - **R12: Shared note.** The list is read again immediately before each write. A write changes only the lines of the entries it is about. Before new entries are added, they are compared with the entries that another session added in the meantime. When an entry has moved in the meantime, the move stands unless the user's present answer is about that entry.
 - **R13: Other documents.** `AGENTS.md` names the note in the description of `area`, and says where a skill keeps its state: in the ledger when it ends with the run, and in one note of the user when it changes over many runs. `README.md`, the Claude Code adapter and the policy template follow.
-- **R14: Old work.** An undecided entry is old when its last `seen` date and its `shown` date are both 30 days or more before the as-of date, no due date is still to come, and it has no `waiting`. A run puts all old entries into one question, which offers to decline them all. Nothing moves without an answer. Because `shown` is then set, the same entries are not asked about again for 30 days.
+- **R14: Old work.** An undecided entry is old when its last `seen` date and its `shown` date are both 30 days or more before the day of the run, no due date is still to come, and it has no `waiting`. A run puts all old entries into one question, which offers to decline them all. Nothing moves without an answer. Because `shown` is then set, the same entries are not asked about again for 30 days.
 - **Metric:** closes by a run that the user took back. Expected: zero in the first ten.
 - **Metric:** entries that disappeared, or moved for a reason not named in R2. Expected: zero.
 - **Metric:** work that was counted as unchanged although it was new or changed, found by the user or by a later run. Expected: zero.
