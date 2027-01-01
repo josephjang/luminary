@@ -234,7 +234,7 @@ Ask with the question tool, or follow "Without a question tool". Lines under Acc
 - With at most four lines to ask about and no old work, ask one question for each line in one call, in order.
   - New and changed work: `accept`, `snooze`, `decline`. Undecided work with `looks closed`, also when it is new: `close`, `accept`, `snooze`, `decline`.
   - Accepted work that looks closed: `close`, `keep`. Answered work with news: `accept`, `keep`. Never offer `snooze` for these, because it takes the earlier answer back.
-- Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section. `accept all` covers only the new and the changed work. When something looks closed, also offer to snooze all and close what looks closed.
+- Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section, and has `snooze` in the ledger when its work is undecided. `accept all` covers only the new and the changed work. When something looks closed, also offer to snooze all and close what looks closed.
 - Old work gets one question of its own in the same call, which offers to decline all of it or to leave it.
 
 Ask nothing else, except what the record skill asks when it files facts.
@@ -255,7 +255,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 | task candidate | kind | why now | origin | answer |
 |---|---|---|---|---|
 
-  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none` without an answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it, and `-` for an unknown date. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a row has no table and says so.
+  `task candidate` is the title, and `origin` is as stage 3 gives it. `answer` is what the user said in this run: `accept`, `snooze`, `decline`, `close`, the last two with `: <reason>` when the user gave one, `added`, or `none`. When the user answered the list, undecided work that they did not name has `snooze`, a part of an entry included, and so have all undecided work under `snooze all` and old work that they chose to leave. `none` stands only for undecided work in a list that the user did not answer. Work with an earlier answer that the user did not change has `accepted <date>`, `declined <date>` or `closed <date>`, with the day of that answer, or of the close when a run closed it, and `-` for an unknown date. Work under Closed by a run has `closed: <reason>`, also when an earlier run closed it. These words and those of kind and why now are in English, whatever language the answer uses. An empty cell is `-`. A `|` in a cell is written `\|`. A run without a row has no table and says so.
 
   Two lines follow the table:
   - `account: <n> entries; <n> signal, <n> context, <n> no work (done <n>, information <n>, scheduled <n>, another's <n>)`
@@ -294,9 +294,9 @@ The user can answer, or change an answer, at any time and in any session, in con
 - An answer to the list of a run that nobody read shows that the user has now seen that list. It sets `shown` for every entry of that list whose section and `latest` are still what the list says.
 - Tell the user which entries changed, by title, each with its old and its new answer.
 - In the session of the run itself, also change the record of that run, and write no second record, also after a review in that session. Read the record again immediately before. It gets:
-  - for work that has a row, the new answer in that row;
+  - for work that has a row, the new answer in that row. When the user answers the list of the run, the other rows that still have `none` get `snooze`;
   - for work whose parts were answered differently, one row for each part in place of its row. A part the user does not name keeps the answer of that row;
-  - for work without a row, such as an entry that the run only counted or work that the user adds, a row at the end of the ledger, or one for each part when its parts were answered differently. Work that the user adds has `added`, other work its answer. A part the user does not name has what "6. Apply and record" gives work that was not answered. When the run had no table, add it above the account line, in place of the words that say so;
+  - for work without a row, such as an entry that the run only counted or work that the user adds, a row at the end of the ledger, or one for each part when its parts were answered differently. Work that the user adds has `added`, other work its answer. A part the user does not name has what "6. Apply and record" gives work that the user did not name. When the run had no table, add it above the account line, in place of the words that say so;
   - in Learned, what "6. Apply and record" asks for.
 - In another session, leave every ledger as it is: that session's own record gives the changed entries with their old and new answers. Its `skill` is empty, so that it is not read as a run, unless that session made a run of its own.
 - The Learned of that other session's record also gets a line for each of these, when an answer produces it:
