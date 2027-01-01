@@ -133,7 +133,7 @@ Answer in the configured language. The answer gives, in this order:
 - the account: the number of entries, and how many are `signal`, `context` and `no work` by reason;
 - the question of which task candidates the user accepts, snoozes or declines.
 
-Ask for the answers with the question tool. Ask only about the task candidates that are not accepted work, and count only those below. With none, ask nothing.
+Ask for the answers with the question tool, or follow "Without a question tool" when there is none or nobody is there to answer. Ask only about the task candidates that are not accepted work, and count only those below. With none, ask nothing.
 
 - With at most four task candidates, ask one question per task candidate in one call, in order, offering `accept`, `snooze` and `decline`.
 - With more than four task candidates, ask one question in one call that lists the numbered titles (with their kind and why now) and offers `snooze all` and `accept all`, so the user can name the numbers to `accept` and any to `decline`; every other listed task candidate gets `snooze`.
@@ -142,11 +142,9 @@ A `decline` answer may carry the user's reason, in their words (`decline: <reaso
 
 When the user accepts one part of a task candidate and declines or snoozes another, the ledger gets one row per part in place of the one row. Each row has a title that names its part, the part's own kind and why now, its own answer, and an origin that is the part's own link, or links when it is several members of a batch, or the shared one with the part's own words added. A part the user does not name gets `snooze`, or keeps `accepted <date>` when the task candidate is accepted work.
 
-A run that nobody is there to answer, such as one another procedure or a schedule started, asks nothing: the answer of every task candidate that is not accepted work is `none`.
-
 ### Without a question tool
 
-Do not wait. End the answer with one sentence that asks which task candidates the user accepts or declines. The answer of every task candidate that is not accepted work is `none` when the record is written. An answer that comes later is taken as "Later answers" says.
+This is for a run that has no question tool, and for one that nobody is there to answer, such as one another procedure or a schedule started. Do not wait. The answer of every task candidate that is not accepted work is `none` when the record is written. When a user reads the answer, end it with one sentence that asks which task candidates they accept or decline. A run that nobody is there to answer asks nothing. An answer that comes later is taken as "Later answers" says.
 
 ### Later answers
 
