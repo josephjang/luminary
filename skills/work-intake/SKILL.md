@@ -59,7 +59,7 @@ Go through the scope entry by entry, in the material's order. Give every entry e
 - `signal`: it shows a request to the user, a commitment of the user, or a gap in work that is the user's.
 - `context`: it shows no request, commitment or gap of its own, and adds a detail, a status or a link to a signal entry.
 - `no work`, with the first of these reasons that fits:
-  - `done`: finished, decided, resolved or answered. A notice that repeats a matter the user has already answered is `done` too;
+  - `done`: finished, decided, resolved or replied to. A notice that repeats a matter is `done` too when the material shows that the user has already replied to it or dealt with it. What the user decided in an earlier run does not change the class: step 4 of "3. Form" handles it;
   - `scheduled`: an event to attend that asks for no preparation;
   - `another's`: another person's work that needs nothing from the user;
   - `information`: something to know, with nothing to do.
