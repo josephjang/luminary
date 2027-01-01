@@ -79,5 +79,6 @@ Any task that needs a forecast uses `weather`.
 ## Changing this repository
 
 - A change that alters what an agent does here carries a change proposal under `docs/changes/YYYY-MM-DD-<slug>.md`, written before the work and committed with it, following <https://github.com/josephjang/change-proposal>.
-- Nothing user-specific goes into the repository: no names, no paths, no direction documents, no personal rules. Those live in the user's notes.
+- A proposal that automates the user's work is compared with the latest vision note, `docs/2027-01-01-work-automation-vision.md`. It uses the note's stages and concepts, and gives a reason where it departs from a principle.
+- Nothing user-specific goes into the repository: no names, no paths, no user's direction document, no personal rules. Those live in the user's notes.
 - The repository is written in English. Commit messages follow Conventional Commits (`type(scope): Subject`, imperative mood, 72 characters or fewer), explain why in the body, and carry no tool signature or co-author line. Pull request descriptions carry none either.
