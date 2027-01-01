@@ -54,9 +54,8 @@
         <text x="344" y="327" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="end">or a wait of 7 days</text>
         <polygon points="384,368 408,392 384,416 360,392" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
         <text x="384" y="396" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">4</text>
-        <text x="344" y="379" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Is it old?</text>
-        <text x="344" y="397" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Not mentioned for 30 days, no date</text>
-        <text x="344" y="415" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="end">to come, and nobody waits</text>
+        <text x="344" y="388" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Is it old?</text>
+        <text x="344" y="406" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Not shown to the user for 30 days</text>
         <rect x="488" y="96" width="240" height="64" rx="6" fill="#f5f5f5"/>
         <rect x="488" y="96" width="240" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
         <text x="608" y="123" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">New</text>
