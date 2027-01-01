@@ -19,13 +19,15 @@ Read `luminary.local.toml` at the repository root before anything else. It is gi
 - `notes`: the root of the user's markdown notes. Read anything under it.
 - `area`: the folder under `notes` that belongs to Luminary. It holds `self.md`, `principles.md`, `decisions.md`, `runs/`, `feedback/` and `policies/`.
 - `context`: folders under `notes` whose markdown notes hold the user's active projects and ongoing areas (for example `["Projects", "Areas"]`, or `["."]` when `notes` is small).
-- `context_exclude`: folders under `context` left out of the context list and never chosen when filing facts (for example a daily-notes folder). `<area>`, `read_only`, and hidden folders (names starting with `.`) are always excluded without being listed here.
+- `context_exclude`: folders under `context` left out of the context list and never chosen when filing facts (for example a daily-notes folder). `<area>`, `read_only`, hidden folders (names starting with `.`), and when set `<archive>` and `<reference>` are always excluded without being listed here.
+- `reference`: optional relative folder under `notes` (never `.`, no `..`, outside `read_only` and `<area>`, non-overlapping with `archive`) holding topic notes for one-off user-world research pointers with no ongoing project or area standard.
+- `archive`: optional relative folder under `notes` (never `.`, no `..`, outside `read_only` and `<area>`, non-overlapping with `reference`) holding per-note archived timelines created by `context-prune`.
 - `read_only`: folders under `notes` the agent may read but must never write, such as another system the user still runs.
 - `language`: the language the agent writes notes in and answers the user in, questions and final reports included, even when the request or the files are in another language. The repository stays in English.
 - `domains`: the tags used in runs and feedback.
 - `machine`: the id of this machine, recorded in every run.
 
-When `context` or `context_exclude` is absent from an existing `luminary.local.toml`, tell the user and treat the missing key as `[]` until it is set; do not rewrite `luminary.local.toml` unasked.
+When `context` or `context_exclude` is absent from an existing `luminary.local.toml`, tell the user and treat the missing key as `[]` until it is set; when `reference` or `archive` is absent, treat it as unset (`""`) without rewriting `luminary.local.toml` unasked (`context-prune` requires `archive`).
 
 ## Every session
 
@@ -33,9 +35,9 @@ When `context` or `context_exclude` is absent from an existing `luminary.local.t
 2. Read `<area>/self.md`.
 3. Read `<area>/principles.md` if it exists. These two are the only notes read in full every session, so both stay small. Adopted principles are the criteria for every judgment below. Candidates are not yet.
 4. Before acting on a request, recall what is already known about it, in this order:
-   - list the markdown paths under `context`, excluding `<area>`, `read_only`, `context_exclude` and hidden folders (see "Context notes"); when `context` is `[]`, this list is empty;
-   - read the context notes the request touches, matched by folder or file name (in a project folder with many files, read its overview note first and then the files the request touches). Read a long `## Timeline` from its end;
-   - search the notes for what the paths alone do not settle, including any specific name in the request that no file path matches.
+   - list the markdown paths under `context`, excluding `<area>`, `read_only`, `context_exclude`, hidden folders, and when set `<archive>` and `<reference>` (see "Context notes"); when `context` is `[]`, this list is empty;
+   - read the context notes the request touches, matched by folder or file name (in a project folder with many files, read its overview note first and then the files the request touches). Read user-authored top prose, `## Current`, `## Open`, `## References`, and the active `## Timeline` (reading a long `## Timeline` from its end). Do not read files under `<archive>` during routine path-matched recall; follow an archive link only when older history is needed;
+   - search the notes for what the paths alone do not settle, including any specific name in the request that no file path matches (this fallback search covers `notes`, including `<reference>` and `<archive>` when needed).
 
    Keep track of what you read and of what you looked for and did not find, each subject without a note covering it among them; both go into the run record.
 5. Never write under a `read_only` path. If a task seems to require it, stop and say so.
@@ -51,12 +53,12 @@ When `context` or `context_exclude` is absent from an existing `luminary.local.t
 
 ## Context notes
 
-A context note is any ordinary markdown file under `context` outside the excluded paths (`<area>`, `read_only`, `context_exclude` and hidden folders). It is where a task leaves what it learned and where the next task finds it.
+A context note is any ordinary markdown file under `context` outside the excluded paths (`<area>`, `read_only`, `context_exclude`, hidden folders, and when set `<archive>` and `<reference>`). It is where a task leaves what it learned and where the next task finds it.
 
 - No Luminary-specific frontmatter key is required or written. Follow the vault's own conventions, and never write or edit `aliases` when filing facts.
 - The context list is the markdown paths under `context` outside the excluded paths. It is made when it is needed and stored nowhere.
-- Everything in a context note above `## Timeline` belongs to the user and is changed only on the user's answer.
-- The agent appends dated lines under `## Timeline` (appending the `## Timeline` heading at the end of an existing note when its first fact is filed) and creates a plain note in a fitting folder under `context` when no existing note fits an ongoing subject, reporting every write and new file in the answer (see `skills/record/SKILL.md`).
+- During normal tasks (`skills/record/SKILL.md`), everything in a context note above `## Timeline` is left untouched and facts are only appended as dated lines under `## Timeline` (appending the `## Timeline` heading at the end of an existing note when its first fact is filed), creating a plain note in a fitting folder under `context` when no existing note fits an ongoing subject (or under `reference` when configured for one-off user-world research pointers) and reporting every write and new file in the answer.
+- Periodic user-approved consolidation is governed by `skills/context-prune/SKILL.md`: it keeps user-authored prose untouched, drafts and (only after user approval) updates `## Current`, `## Open`, and `## References`, splits distinct ongoing topics, moves one-off research pointers to `reference`, and moves older or superseded `## Timeline` lines into mirrored per-note archive files under `archive`.
 
 ## Skills
 
@@ -66,7 +68,7 @@ A skill is a repeated task whose method is fixed in advance. It has up to three 
 - The policy, at `<area>/policies/<name>.md`, started from `templates/<name>-policy.md`: the user's rules for that skill, in the configured language. The procedure reads it, and writes to it only where it says an answer of the user is remembered, or an observation the run made is registered and reported in the answer. Any other rule changes there after the correction that showed the need is in a feedback note. A skill with no user rules has no policy note.
 - The ledger, in the run records the skill leaves: `skill: <name>` in the frontmatter and the rows the procedure defines in the Result section. The next run, the measurements, and the skill's autonomy are derived from it. `record` is used by every task, so it is never a value of `skill:`; its ledger is the `Record check:` line that every record carries. `weather` is also used by other tasks; its ledger is the `Weather:` line, in their records as well as in its own with `skill: weather`. `summary` is also used by `bookmark-actions`; its ledger table is then in that run's record, beside the bookmark ledger.
 
-A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. Runtimes that read `.agents/skills`, such as Codex and the Antigravity CLI, get the procedures themselves: `.agents/skills` is a link to `skills/`. Start a skill from the runtime's adapter when there is one: read the adapter and then the procedure it points to, each to its end. After the context has been compacted, read both again before the next write. The sentence in a skill's `description` that says when to use it is in the procedure and in the adapter; a change to one is made to the other in the same commit. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`, `docs/changes/2026-12-03-para-context-notes.md`), `email` (`docs/changes/2026-11-17-email-skill.md`, `docs/changes/2026-12-12-web-newsletter.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`), `weather` (`docs/changes/2026-12-03-weather-skill.md`), `bookmark-actions` (`docs/changes/2026-12-05-bookmark-actions.md`), `meeting-room` (`docs/changes/2026-12-19-meeting-room-skill.md`) and `work-intake` (`docs/changes/2026-12-31-work-intake-skill.md`).
+A runtime adapter points at the procedure and names the runtime's tools; for Claude Code it is `.claude/skills/<name>/SKILL.md`. Runtimes that read `.agents/skills`, such as Codex and the Antigravity CLI, get the procedures themselves: `.agents/skills` is a link to `skills/`. Start a skill from the runtime's adapter when there is one: read the adapter and then the procedure it points to, each to its end. After the context has been compacted, read both again before the next write. The sentence in a skill's `description` that says when to use it is in the procedure and in the adapter; a change to one is made to the other in the same commit. A skill is adopted like any mechanism: after a recorded need, with a change proposal. Skills that exist: `record` (`docs/changes/2026-11-23-record-skill.md`, `docs/changes/2026-11-23-file-facts.md`, `docs/changes/2026-12-03-para-context-notes.md`), `email` (`docs/changes/2026-11-17-email-skill.md`, `docs/changes/2026-12-12-web-newsletter.md`), `stylist` (`docs/changes/2026-11-24-stylist-skill.md`), `summary` (`docs/changes/2026-11-27-summary-skill.md`), `weather` (`docs/changes/2026-12-03-weather-skill.md`), `bookmark-actions` (`docs/changes/2026-12-05-bookmark-actions.md`), `meeting-room` (`docs/changes/2026-12-19-meeting-room-skill.md`), `work-intake` (`docs/changes/2026-12-31-work-intake-skill.md`) and `context-prune` (`docs/changes/2027-01-01-context-prune-skill.md`).
 
 Any task that needs a forecast uses `weather`.
 
