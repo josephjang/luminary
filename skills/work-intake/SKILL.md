@@ -61,7 +61,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 
 The user may write or change an entry by hand, and only the title is required. Read what can be read, leave the rest as it is, and name in the answer what could not be read. An accepted, declined or closed entry with neither `answered` nor `closed` was moved by the user: it counts as the user's answer, with an unknown date. An entry without `seen` gets the as-of date of this run for both dates.
 
-Other sessions write this note too. Read it again immediately before each write, and change only the lines of the entries the write is about. Compare a new entry with those that another session added in the meantime. When an entry has moved in the meantime, the move stands unless the user's present answer is about that entry. No entry is deleted, except in a merge.
+Other sessions write this note too. Read it again immediately before each write, and change only the lines of the entries the write is about. All changes of one step are one write: the save, the answers with their `shown` dates, or the `shown` dates of a review. Compare a new entry with those that another session added in the meantime. When an entry has moved in the meantime, the move stands unless the user's present answer is about that entry. No entry is deleted, except in a merge.
 
 ## Preconditions
 
