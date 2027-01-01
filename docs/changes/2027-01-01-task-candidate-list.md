@@ -98,13 +98,13 @@ Each field is there because a step reads it.
 |---|---|---|
 | title | The outcome to reach | Matching, and every list the user sees |
 | `kind` | `request`, `commitment` or `gap` | The line that shows the work, and the ledger |
-| `why now` | The newest value from the material. A due date stays until the material gives another one or shows that its point is closed | The order, and the check for a due date that has arrived |
-| `waiting` | The person who waits for the user, and since when. It stays until the material shows that the person has the answer. `why now` can hold a due date instead, so the person has a field of their own | The check for a long wait, and the check for old work |
+| `why now` | The most pressing value among the open points, from the material. A due date stays until the material gives another one for the same point or shows that the point is closed | The order, and the check for a due date that has arrived |
+| `waiting` | Every person who waits for the user, and since when. A person stays until the material or the user says that they have the answer. `why now` can hold a due date instead, so the person has a field of their own | The check for a long wait, and the check for old work |
 | `user due` | The due date the user gave | The same as `why now`, and it counts over it |
 | `links` | The origin first, then every other link or place name in the basis that is about this work | Matching |
 | `seen` | The first and the last as-of date of material that held the work | The age, and the check for news |
 | `shown` | The as-of date of the last run that showed the entry to the user. An entry without it holds something the user has not seen | The check for what to show |
-| `latest` | The date and at most two sentences: each open point, and what the material last said about it | The check for news |
+| `latest` | The date, and each open point with its due date and what the material last said about it. At most two sentences, or one short sentence for each point when there are more | The checks for news and for a due date that has arrived |
 | `looks closed` | The date and the reason why the entry seems closed, when the run may not close it (R6) | The count of unchanged work, and a review |
 | `closed` | The date, the reason (`finished`, `cancelled` or `handed over`), who closed it, and the place in the material | The line that shows the work, and the return of a closed entry (R6) |
 | `answered` | The date of the user's `accept`, `decline` or `close` | The line that shows the work, and the choice between two entries for the same work |
@@ -165,7 +165,7 @@ The numbers run through all lines, so that the user can name any of them in the 
   - When the run is not sure that an entry covers the work, it shows the work as a new task candidate. The basis names the entry it may belong to. The run never counts such work as unchanged.
   - Every link of the basis that is about the work is added to `links`. No link is removed by a run.
 - **R4: News.** An entry has news when the material says something about the work that `latest` does not. Examples are a reply, a new owner, a new date, a new request and a changed status. A person who asks again is also news, for declined work too: nobody told them about the decline, so they may still need a reply. The same content in other words is not news. When the as-of date of the material is before the last `seen` date, the material cannot change a status or a date that the entry has. It can add links, an earlier first `seen` date, an open point or a due date that the entry lacks. An added open point or due date is news.
-  - A due date has arrived when `user due`, else the date in `why now`, is on or before the as-of date of the run, and `shown` is before that due date. An overdue entry is therefore shown once for its date, and after that it is counted as past its due date.
+  - A due date has arrived when it is on or before the as-of date of the run, and `shown` is before it. The due date is `user due`, else each date in `why now` and `latest`. An overdue entry is therefore shown once for its date, and after that it is counted as past its due date.
   - Someone who waits is not forgotten. An undecided entry with `waiting` is shown again when 7 days have passed since `shown`, also without news. The line gives the length of the wait.
   - Both checks cover entries that the material does not mention. The check for a due date covers undecided and accepted entries.
   - When the material gives a due date other than `user due`, the line gives both and says which one is the user's. The user's date counts until the user changes or drops it.
