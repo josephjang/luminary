@@ -162,7 +162,7 @@ The numbers run through all lines, so that the user can name any of them in the 
   | `snooze all`, `keep`, or no answer | It stays in its section. A declined entry that was shown because of news stays declined |
   | `added` | A new entry goes to `## Accepted`, with what the user said. `seen`, `shown` and `answered` get the day of the answer |
 
-  Every answer sets `shown`, except for an entry that changed after its list was shown.
+  Every answer sets `shown`, except for an entry that changed after its list was shown. With any answer, a due date goes to `user due`, and other words of the user about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`. An entry that leaves `## Closed` loses `closed`. An answer, or news that shows the work open, removes `looks closed`.
 
 - **R3: The same work.** A shared link leads the run to an entry, and the entry covers the work when its outcome does. Without a shared link, the entry covers the work when the matter and the outcome are the same.
   - A new open point in the matter of an undecided entry joins that entry as news. This also holds when the same matter has an accepted, declined or closed entry. The run may then change the title, and the line shows the earlier title too.
