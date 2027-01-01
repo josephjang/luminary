@@ -49,13 +49,13 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `kind`: `request`, `commitment` or `gap` (see "3. Match and form").
 - `why now`: `due <date>`, `<who> waits, since <date>`, `blocks <what>`, or `-`: the most pressing value among the open points.
 - `waiting`: every person who waits for the user, and since when, also when `why now` holds a due date. A person stays until the material or the user says that they have the answer.
-- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it.
+- `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
 - `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen.
 - `latest`: the date of the newest statement that was news, then each open point with its due date and what the material last said about it. At most two sentences, or one short sentence for each open point when there are more.
-- `looks closed`: the date and the reason why the work seems closed, when the run may not close it.
-- `closed`: the date, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
+- `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
+- `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
 - `answered`: the day of the user's `accept`, `decline` or `close`.
 - `said`: what the user added in their own words.
 
@@ -117,14 +117,14 @@ The stage is done when every entry in the scope has one class and the classes ad
 
 First compare every entry of the material, whatever its class, with the candidate list. A reply, a new owner or a finished issue is often not a `signal`, and it can still be news about listed work.
 
-- **The same work.** Use the links and the names of places to find listed work, and the outcome to decide: an entry covers a piece of the material when it is about the same matter and the same outcome. A shared link alone is not enough, since different work can share the link of a whole project. Without a shared link, the same matter and outcome are enough.
-- **A new open point** in the matter of an undecided entry joins that entry as news, also when the same matter has listed work in another section. The title may change with it; the line then shows the earlier title too.
+- **The same work.** Use the links and the names of places to find listed work, and the outcome to decide: an entry covers a piece of the material when it is about the same matter and the same outcome. A shared link alone is not enough, since different work can share the link of a whole project. Without a shared link, the same matter and outcome are enough. For an undecided entry the matter decides alone, as the next point says.
+- **A new open point** in the matter of an undecided entry joins that entry as news, also when the same matter has listed work in another section. The title may change with it; the line then also gives the earlier title, when the user has seen it.
 - **A new request, commitment or gap** in a matter that has only accepted, declined or closed entries, for an outcome they do not cover, becomes a new task candidate. Its basis names the earlier entry.
 - **In doubt**, form a new task candidate and name in its basis the entry it may belong to. Never count such work as unchanged.
 
 **News** is something the material says about listed work that `latest` does not: a reply, a new owner, a new date, a new request, a changed status. A person who asks again is news too, for declined work as well. The same content in other words is not news.
 
-- A statement older than `latest` changes no status and no date of the entry. It can still add a link, an earlier first `seen` date, and an open point or a due date that the entry lacks; an added open point or due date is news.
+- A statement older than `latest` changes no status and no date of the entry. It can still add a link, an earlier first `seen` date, and an open point or a due date that the entry lacks; an added open point or due date is news. `latest` then keeps its date, and the added point gets its own.
 - When two statements of the same date conflict and nothing shows which is later, the state stays and the conflict is news.
 - A due date the material gives beside a `user due` is news the first time. The line gives both and says which one is the user's.
 
@@ -133,7 +133,7 @@ First compare every entry of the material, whatever its class, with the candidat
 - Write `looks closed` in place of a close in two cases: the work only seems pointless now, such as after a date has passed, or the entry is accepted. Accepted work is the user's, and only their `close` moves it. Do this once: an entry that already has `looks closed` for the same reason has no news.
 - When a later statement shows closed work as open, an entry that a run closed goes back to `## Undecided` as news. An entry that the user closed stays, and has news.
 
-**Two entries for the same work** are merged: all links, the earliest and the latest `seen` date, the newest `latest`, everything in `said`, and the state of the one whose `answered` is later. An entry with an answer counts over one that a run closed. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge.
+**Two entries for the same work** are merged: all links, the earliest and the latest `seen` date, the newest `latest`, everything in `said`, the title of the one first seen, and the state of the one whose `answered` is later. An entry with an answer counts over one that a run closed. When exactly one of the two is undecided, do not merge, because that would decide the work without the user: name the other entry in `latest` of the undecided one, as news, once. The answer names each merge.
 
 ### Form
 
@@ -192,8 +192,8 @@ A due date has arrived when it is on or before the day of the run and `shown` is
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
 - One line with the material as the user named it, its scope and the as-of date.
-- **New**: three lines each: the title with its kind and why now; the basis, at most two sentences that tell what the entries say and name their places; the origin. Work from an earlier run that the material does not mention takes its basis from `latest`.
-- **Changed**: one line each: the title, why now, and what changed, or the length of the wait.
+- **New**: three lines each: the title with its kind and why now; the basis, at most two sentences that tell what the entries say and name their places; the origin. Work that the material does not mention takes its basis from `latest`. What an entry written by hand lacks is given as `-`.
+- **Changed**: one line each: the title, why now, and what changed, the due date that has arrived, or the length of the wait.
 - **Accepted**: one line each: the title, why now, the day of the answer, and what is new.
 - **Answered, with news**: one line each: the title, the earlier answer with its day and reason, and what is new.
 - **Closed in this run**: one line each: the title, the reason and the place in the material.
@@ -211,7 +211,7 @@ Inside a group, the order is: a due date on or before the day of the run, the ol
 Ask with the question tool, or follow "Without a question tool". Lines under Accepted and Closed in this run are not asked about, but the user can name their numbers. With no other line, ask nothing.
 
 - With at most four lines to ask about and no old work, ask one question for each line in one call, in order.
-  - New and changed work: `accept`, `snooze`, `decline`. Undecided work that looks closed: `close`, `accept`, `snooze`, `decline`.
+  - New and changed work: `accept`, `snooze`, `decline`. Undecided work with `looks closed`, also when it is new: `close`, `accept`, `snooze`, `decline`.
   - Accepted work that looks closed: `close`, `keep`. Answered work with news: `accept`, `keep`. Never offer `snooze` for these, because it takes the earlier answer back.
 - Otherwise ask one question that lists the numbered titles and offers `snooze all` and `accept all`. The user can name numbers to `accept`, `decline` or `close`; a line they do not name stays in its section. `accept all` covers only the new and the changed work. When something looks closed, also offer to snooze all and close what looks closed.
 - Old work gets one question of its own in the same call, which offers to decline all of it or to leave it.
@@ -259,7 +259,7 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 | `added`: work the user names that the list lacks | A new entry goes to `## Accepted`. `seen`, `shown` and `answered` get the day of the answer. Its kind is the one the user's words give, else `commitment` |
 
 - With any answer, a due date the user gives goes to `user due`, and a reason or other words about the work go to `said`. When the user says that a person has the reply, that person leaves `waiting`, and `why now` follows.
-- Every answer sets `shown` and removes `looks closed`. An entry that leaves `## Closed` loses `closed`.
+- Every answer sets `shown` and removes `looks closed`. An entry that leaves `## Closed` loses `closed`. A close changes no other field, so that it can be taken back.
 - When the user answers the parts of an entry differently, each part becomes its own entry with its own title. It gets the links, the kind, the why now and the open points that are about it, as far as the entry shows them, else a copy, and it keeps `seen`. A `user due` goes only to the part for which the user gave it. A part the user does not name stays in the section where the entry was.
 
 ## Later answers
@@ -267,7 +267,7 @@ An answer of the user moves an entry. A run moves one only when it closes undeci
 The user can answer, or change an answer, at any time and in any session, in conversation. Taking such an answer is not a run. It reads no material and forms nothing.
 
 - Change the entry in the candidate list as "Answers" says.
-- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing anything: the user may mean a list that another session showed. A run record is read only for this, never for the state.
+- A number means the list of the run the user names, else the list that this session showed last, in a run or a review. Without either, take the titles from the newest run record of this skill that has a ledger, and confirm them with the user before changing those entries: the user may mean a list that another session showed. A run record is read only for this, never for the state.
 - When more than one entry fits what the user says, ask which one is meant.
 - An answer to the list of a run that nobody read sets `shown` for every entry of that list whose section and `latest` are still what the list says.
 - Tell the user which entries changed, by title, each with its old and its new answer.
