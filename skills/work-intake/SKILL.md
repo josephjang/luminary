@@ -43,7 +43,7 @@ The note has four sections, and the section is the state of the work in it: `## 
 - links: https://tracker.example/APP-46; https://tracker.example/APP-47
 - seen: 2027-03-01 to 2027-03-02
 - shown: 2027-03-01
-- latest: 2027-03-01 Neither defect has an owner, and the release manager has no reply on who takes them.
+- latest: 2027-03-02 Neither defect has an owner, and the release manager has no reply on who takes them.
 ```
 
 - `kind`: `request`, `commitment` or `gap` (see "3. Match and form").
@@ -52,8 +52,8 @@ The note has four sections, and the section is the state of the work in it: `## 
 - `user due`: the due date the user gave. It counts over every date of the material until the user changes or drops it. `why now` keeps the value of the material, and a line that gives `why now` shows the user's date in its place.
 - `links`: the origin first, then every other link or place name in the basis that is about this work, separated by `; `. A run removes none.
 - `seen`: the first and the last as-of date of material that held the work.
-- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen.
-- `latest`: the date of the newest statement that was news, then each open point with its due date and what the material last said about it. At most two sentences, or one short sentence for each open point when there are more.
+- `shown`: the day on which the entry was last shown to the user. An entry without it holds something the user has not seen. It is set only when the user has seen the entry's present section and `latest`, in the list they answer or in a list this session showed. A move that the user's own answer makes counts as seen. A moved date alone, without news, is no change of `latest` for `shown`: it does not remove the line or keep it from being set.
+- `latest`: a date, then each open point with its due date and what the material last said about it. The date is that of the newest statement that was news or that gave the state of the point again (see "News" in "3. Match and form"). When the points have different dates, the newest comes first, and each point with another date starts with its own. At most two sentences, or one short sentence for each open point when there are more.
 - `looks closed`: the day of the run and the reason why the work seems closed, when the run may not close it.
 - `closed`: the day of the run or the answer, then `finished`, `cancelled` or `handed over`, then `by the run` with the place in the material, or `by the user`.
 - `answered`: the day of the user's `accept`, `decline` or `close`.
@@ -122,9 +122,9 @@ First compare every entry of the material, whatever its class, with the candidat
 - **A new request, commitment or gap** in a matter that has only accepted, declined or closed entries, for an outcome they do not cover, becomes a new task candidate. Its basis names the earlier entry.
 - **In doubt**, form a new task candidate and name in its basis the entry it may belong to. Never count such work as unchanged.
 
-**News** is something the material says about listed work that `latest` does not: a reply, a new owner, a new date, a new request, a changed status. A person who asks again is news too, for declined work as well. The same content in other words is not news.
+**News** is something the material says about listed work that `latest` does not: a reply, a new owner, a new date, a new request, a changed status. A person who asks again is news too, for declined work as well. The same content in other words is not news. But when a later statement gives the state of a point again, such as a newer report that still shows no owner, the date of that point in `latest` moves to the date of the statement. A passing mention that gives no state moves no date, and neither does a line repeated with its own old date.
 
-- A statement older than `latest` changes no status and no date of the entry. It can still add a link, an earlier first `seen` date, and an open point or a due date that the entry lacks; an added open point or due date is news. `latest` then keeps its date, and the added point gets its own.
+- A statement older than the date of the point it is about changes no status and no date of that point, and does not count for closing or reopening the work. It can still add a link, an earlier first `seen` date, and an open point or a due date that the entry lacks; an added open point or due date is news. The added point gets the date of its statement, and the other points keep theirs.
 - When two statements of the same date conflict and nothing shows which is later, the state stays and the conflict is news.
 - A due date the material gives beside a `user due` is news the first time. The line gives both and says which one is the user's.
 
@@ -168,7 +168,7 @@ What no entry of the list covers in the `signal` entries becomes new task candid
 Write the result into the candidate list before anything is shown, so that an interruption loses nothing.
 
 - New task candidates go under `## Undecided`, without `shown`.
-- Each matched entry gets its new `seen` date. With news it also gets the new values of its other fields.
+- Each matched entry gets its new `seen` date and, also without news, each moved date in `latest`. With news it also gets the new values of its other fields.
 - An entry that has news, was closed or merged, or got `looks closed` in this run loses its `shown` line. News that shows the work open removes `looks closed`, and an entry that leaves `## Closed` loses `closed`.
 
 ## 5. Present
@@ -187,7 +187,7 @@ Put each entry of the list into the first group that fits it.
 | Declined, Closed | Closed in this run | This run closed it |
 | | Answered, with news | It has news, this run merged it, or it had no `shown` |
 
-A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is `user due`; without one, each date in `why now` and `latest` is checked. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
+A due date has arrived when it is on or before the day of the run and `shown` is before it. The due date is `user due`; without one, each due date in `why now` and `latest` is checked, never the date of a statement. An overdue entry is therefore shown once for its date. Listed work that the material does not mention is checked like the rest. An accepted, declined or closed entry that fits no group gets no line.
 
 Answer in the configured language, with the numbers running through all lines, in this order. Leave out a group that is empty.
 
