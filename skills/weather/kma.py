@@ -37,7 +37,9 @@ class CheckFailed(Exception):
 
 
 # Everything that a failed request, a failed check or a response that cannot be read raises here.
-FAILURES = (CheckFailed, OSError, http.client.HTTPException, ValueError, TypeError, KeyError, ET.ParseError)
+FAILURES = (
+    CheckFailed, OSError, http.client.HTTPException, ValueError, TypeError, KeyError, AttributeError, ET.ParseError,
+)
 
 
 def reason(failure):

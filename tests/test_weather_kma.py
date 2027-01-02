@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import re
 import sys
 import unittest
 from datetime import datetime
@@ -115,6 +116,12 @@ class CommandFailureTests(unittest.TestCase):
                 raise OSError("search timed out")
             return saved(path, **params)
         self.assert_fails("search timed out", "daily", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=without_search)
+
+    def test_search_result_without_an_address(self):
+        def null_address(path, **params):
+            return re.sub(r'"address" ?: ?"[^"]*"', '"address":null', saved(path, **params))
+        self.assert_fails("the response cannot be read (AttributeError: 'NoneType' object has no attribute 'split')",
+                          "daily", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=null_address)
 
     def test_malformed_response(self):
         self.assert_fails("the response cannot be read (ParseError: syntax error: line 1, column 0)",
