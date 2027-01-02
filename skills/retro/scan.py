@@ -8,7 +8,7 @@ using only the Python 3 standard library, with zero writes to disk.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import Enum
@@ -191,6 +191,45 @@ def _dedup_preserve(items: list[str]) -> list[str]:
     return result
 
 
+def _label_setting(raw: str) -> str | None:
+    return _strip_quotes(raw) or None
+
+
+def _heading_setting(raw: str) -> str | None:
+    heading = _strip_quotes(raw)
+    return heading + " " if heading else None
+
+
+def _list_setting(defaults: tuple[str, ...]) -> Callable[[str], list[str]]:
+    return lambda raw: _dedup_preserve([*defaults, *_split_csv(raw)])
+
+
+def _count_setting(raw: str) -> int:
+    num = int(_strip_quotes(raw))
+    if num < 0:
+        raise ValueError("negative")
+    return num
+
+
+# The settings that templates/retro-policy.md lists as "name: value", by section and name. The name is also the
+# PolicyConfig field. The converter returns None for a blank value that leaves the default.
+POLICY_SETTINGS: dict[tuple[str, str], Callable[[str], Any]] = {
+    ("decision fields", "entry_heading"): _heading_setting,
+    ("decision fields", "due_label"): _label_setting,
+    ("decision fields", "observed_label"): _label_setting,
+    ("decision fields", "empty_markers"): _list_setting(DEFAULT_EMPTY_MARKERS),
+    ("legacy candidate terms", "candidate_terms"): _list_setting(DEFAULT_CANDIDATE_TERMS),
+    ("legacy candidate terms", "negation_terms"): _list_setting(DEFAULT_NEGATION_TERMS),
+    ("batch limits", "initial_recent_days"): _count_setting,
+    ("batch limits", "overdue_decisions"): _count_setting,
+    ("batch limits", "older_feedback"): _count_setting,
+    ("batch limits", "older_runs"): _count_setting,
+    ("batch limits", "agenda_soft_cap"): _count_setting,
+    ("batch limits", "queued_revisit_days"): _count_setting,
+}
+KEYED_POLICY_SECTIONS = frozenset(section for section, _ in POLICY_SETTINGS)
+
+
 def parse_policy(policy_path: Path | None, warnings: list[str]) -> PolicyConfig:
     cfg = PolicyConfig()
     if policy_path is None or not policy_path.is_file():
@@ -228,53 +267,23 @@ def parse_policy(policy_path: Path | None, warnings: list[str]) -> PolicyConfig:
                 cfg.health_digest = False
             continue
 
-        if ":" not in content:
+        if section not in KEYED_POLICY_SECTIONS:
             continue
-        raw_key, raw_val = content.split(":", 1)
-        key = re.sub(r"[\s\-]+", "_", raw_key.strip().casefold())
-        val = _strip_quotes(raw_val)
-
-        if section == "decision fields":
-            if key in ("entry_heading", "heading", "entry_prefix"):
-                heading = val.rstrip()
-                if heading:
-                    cfg.entry_heading = heading + " "
-            elif key in ("due_label", "observation_date_label", "due"):
-                if val:
-                    cfg.due_label = val
-            elif key in ("observed_label", "observed_effect_label", "observed"):
-                if val:
-                    cfg.observed_label = val
-            elif key in ("empty_markers", "empty_none_markers", "none_markers"):
-                extra = _split_csv(raw_val)
-                cfg.empty_markers = _dedup_preserve(list(DEFAULT_EMPTY_MARKERS) + extra)
-        elif section == "legacy candidate terms":
-            if key in ("candidate_terms", "candidate_keywords", "candidates"):
-                extra = _split_csv(raw_val)
-                cfg.candidate_terms = _dedup_preserve(list(DEFAULT_CANDIDATE_TERMS) + extra)
-            elif key in ("negation_terms", "negation_phrases", "negations"):
-                extra = _split_csv(raw_val)
-                cfg.negation_terms = _dedup_preserve(list(DEFAULT_NEGATION_TERMS) + extra)
-        elif section == "batch limits":
-            try:
-                num = int(val)
-                if num < 0:
-                    raise ValueError("negative")
-            except ValueError:
-                warnings.append(f"Invalid integer for batch limit '{raw_key.strip()}': {raw_val.strip()}")
-                continue
-            if key in ("initial_recent_days", "first_run_days"):
-                cfg.initial_recent_days = num
-            elif key in ("overdue_decisions", "decisions"):
-                cfg.overdue_decisions = num
-            elif key in ("older_feedback", "older_prose_feedback", "feedback"):
-                cfg.older_feedback = num
-            elif key in ("older_runs", "runs"):
-                cfg.older_runs = num
-            elif key in ("agenda_soft_cap", "soft_cap"):
-                cfg.agenda_soft_cap = num
-            elif key in ("queued_revisit_days", "revisit_days"):
-                cfg.queued_revisit_days = num
+        raw_key, _, raw_val = (part.strip() for part in content.partition(":"))
+        key = re.sub(r"[\s\-]+", "_", raw_key.casefold())
+        convert = POLICY_SETTINGS.get((section, key))
+        if convert is None:
+            warnings.append(
+                f"Unknown setting '{raw_key}' in policy section '{section}'; templates/retro-policy.md lists the names."
+            )
+            continue
+        try:
+            value = convert(raw_val)
+        except ValueError:
+            warnings.append(f"Invalid integer for batch limit '{raw_key}': {raw_val}")
+            continue
+        if value is not None:
+            setattr(cfg, key, value)
 
     return cfg
 

@@ -7,8 +7,9 @@ updated: YYYY-MM-DD
 
 <!-- Your rules for the retro skill, at <area>/policies/retro.md, in the configured language.
      The procedure (skills/retro/SKILL.md) and scanner (skills/retro/scan.py) are the same for every user;
-     this note is yours. Keep the headings in English; adjust the values to match your vault's language
-     and preferred review size. -->
+     this note is yours. Keep the headings and the setting names before the colons as they are, in English;
+     adjust the values to match your vault's language and preferred review size. The scanner warns about a
+     setting name that is not listed here. -->
 
 ## Decision fields
 

@@ -8,6 +8,7 @@ import unittest
 from skills.retro import scan
 
 AS_OF = datetime.date(2027, 1, 2)
+POLICY_TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "retro-policy.md"
 
 
 class TestDecisionFieldLabels(unittest.TestCase):
@@ -119,6 +120,83 @@ class TestNumbersWithAttachedLetters(unittest.TestCase):
                         f"---\nid: note\ndate: 2026-12-01\nstatus: prose\nviolations: [{paths}]\n---\n",
                     )
                     self.assertEqual(len(result["feedback"]["recent_prose"]), resurfaced)
+
+
+class TestPolicySettings(unittest.TestCase):
+    def _parse(self, text: str) -> tuple[scan.PolicyConfig, list[str]]:
+        with tempfile.TemporaryDirectory() as td:
+            policy = Path(td) / "retro.md"
+            policy.write_text(text, encoding="utf-8")
+            warnings: list[str] = []
+            return scan.parse_policy(policy, warnings), warnings
+
+    def test_every_setting_of_the_template_is_accepted(self) -> None:
+        template = scan._strip_comments_and_fences(POLICY_TEMPLATE.read_text(encoding="utf-8"))
+        # Every keyed setting with the value it gets for "7".
+        settings = {
+            ("Decision fields", "entry heading"): "7 ",
+            ("Decision fields", "due label"): "7",
+            ("Decision fields", "observed label"): "7",
+            ("Decision fields", "empty markers"): [*scan.DEFAULT_EMPTY_MARKERS, "7"],
+            ("Legacy candidate terms", "candidate terms"): [*scan.DEFAULT_CANDIDATE_TERMS, "7"],
+            ("Legacy candidate terms", "negation terms"): [*scan.DEFAULT_NEGATION_TERMS, "7"],
+            ("Batch limits", "initial_recent_days"): 7,
+            ("Batch limits", "overdue_decisions"): 7,
+            ("Batch limits", "older_feedback"): 7,
+            ("Batch limits", "older_runs"): 7,
+            ("Batch limits", "agenda_soft_cap"): 7,
+            ("Batch limits", "queued_revisit_days"): 7,
+        }
+        listed = [
+            (section.splitlines()[0], line[2:].split(":", 1)[0])
+            for section in template.split("\n## ")[1:]
+            for line in section.splitlines()
+            if line.startswith("- ") and ":" in line
+        ]
+        self.assertEqual(listed, list(settings))
+        for (section, name), expected in settings.items():
+            with self.subTest(section=section, name=name):
+                cfg, warnings = self._parse(f"## {section}\n- {name}: 7\n")
+                self.assertEqual(getattr(cfg, name.replace(" ", "_")), expected)
+                self.assertEqual(warnings, [])
+
+    def test_the_unchanged_template_gives_the_defaults(self) -> None:
+        self.assertEqual(self._parse(POLICY_TEMPLATE.read_text(encoding="utf-8")), (scan.PolicyConfig(), []))
+
+    def test_an_unknown_setting_gives_one_warning(self) -> None:
+        for section, line in (
+            ("Decision fields", "heading: ##"),
+            ("Decision fields", "observed: Result:"),
+            ("Decision fields", "older_runs: 3"),  # a setting of another section
+            ("Legacy candidate terms", "candidates: rule idea"),
+            ("Batch limits", "soft_cap: 3"),
+            ("Batch limits", "older_rums: many"),
+            ("Batch limits", "older_runs 3"),
+        ):
+            with self.subTest(section=section, line=line):
+                cfg, warnings = self._parse(f"## {section}\n- {line}\n")
+                self.assertEqual(cfg, scan.PolicyConfig())
+                self.assertEqual(len(warnings), 1)
+                self.assertIn(f"Unknown setting '{line.split(':')[0]}'", warnings[0])
+
+    def test_spaces_hyphens_and_case_in_a_name_do_not_matter(self) -> None:
+        for name in ("older_runs", "older runs", "Older-Runs"):
+            with self.subTest(name=name):
+                cfg, warnings = self._parse(f"## Batch limits\n- {name}: 3\n")
+                self.assertEqual((cfg.older_runs, warnings), (3, []))
+
+    def test_a_blank_or_invalid_value_leaves_the_default(self) -> None:
+        cfg, warnings = self._parse("## Decision fields\n- entry heading:\n- due label:\n- empty markers:\n")
+        self.assertEqual((cfg, warnings), (scan.PolicyConfig(), []))
+        cfg, warnings = self._parse("## Batch limits\n- older_runs:\n- older_feedback: -1\n- agenda_soft_cap: 0\n")
+        self.assertEqual(cfg, scan.PolicyConfig(agenda_soft_cap=0))
+        self.assertEqual(
+            warnings,
+            ["Invalid integer for batch limit 'older_runs': ", "Invalid integer for batch limit 'older_feedback': -1"],
+        )
+
+    def test_bullets_of_other_sections_are_not_settings(self) -> None:
+        self.assertEqual(self._parse("## Notes\n- older_runs: 3\n- a remark\n"), (scan.PolicyConfig(), []))
 
 
 class TestCommaSeparatedTerms(unittest.TestCase):
