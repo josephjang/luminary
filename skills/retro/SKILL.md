@@ -1,0 +1,161 @@
+---
+name: retro
+description: Review accumulated Luminary learning records on demand and close user decisions cleanly. Scans overdue decision observations in decisions.md, open prose rules in feedback/, candidate principles and mechanisms in runs/, and deferred or queued items from earlier retro ledgers; presents a bounded agenda with evidence and recommendations; applies approved updates directly to vault learning records (including other skills' policy notes) while handing off repository code work; and records lossless continuity watermarks in the retro run ledger. Use when the user asks to run a retro, review accumulated learning records, check overdue decision observations, triage open feedback rules, or review candidate principles and mechanisms. Also use when the user answers or revises an item from an earlier retro.
+requires: file tools that can read and write under the configured notes, a search over them, and a shell with Python 3 for skills/retro/scan.py (with file-search fallback when shell is unavailable). A question tool is used when present (see "Without a question tool").
+---
+# retro: review and close accumulated learning records
+
+This is the procedure. It is the same for every user and names no runtime, person, language-specific vault label, or personal rule. The user's settings for this skill are in `<area>/policies/retro.md`, started from `templates/retro-policy.md`. Continuity state lives in completed `skill: retro` run records under `<area>/runs/`. The reasons behind this shape are in `docs/changes/2027-01-02-retro-skill.md`.
+
+A `retro` run implements the process-and-rules half of the `Reflect` stage (`docs/2027-01-01-work-automation-vision.md`). It runs only on demand when the user asks. It has six stages: preconditions, scan, synthesize and filter, present and decide, close learning records, and record. Stop at the first precondition that fails and state which one.
+
+When the user answers or revises an item from a previous retro, go straight to "Later answers".
+
+## Vocabulary
+
+- **As-of date**: the date the request gives, else today in the user's time zone. Overdue deadlines and revisit windows are counted from it.
+- **Cutoff (`cutoff`)**: the ISO date anchoring the boundary between recent and older run records. Set on the first retro to `as-of` minus `initial_recent_days` (default `7`) and carried forward verbatim in every later retro's `retro:` metadata line.
+- **Watermarks (`recent_up_to`, `older_down_to`)**: lossless run keys (`YYYY/YYYY-MM-DD-<slug>.md` relative to `<area>/runs/`) recording the exact runs actually inspected.
+  - `recent_up_to` seals only inspected recent runs with `date < as-of` (`none` if none). Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, so runs created later on the same day with earlier alphabetical slugs are never skipped.
+  - `older_down_to` tracks the oldest historical run (`date < cutoff`) inspected so far (`none` before any older batch is inspected, `exhausted` once all historical runs have been inspected). Older runs drain newest-first backward from `cutoff`.
+- **Item ID (`item_id`)**: canonical identifier shared between `skills/retro/scan.py` and ledger rows:
+  - `dec:<YYYY-MM-DD>-<unicode-slug>` (or `dec:undated-<slug>`, disambiguated with `#<n>`) for `<area>/decisions.md` entries.
+  - `fb:<id>` for `<area>/feedback/<id>.md` notes.
+  - `cand:<run-stem>#<n>` for candidate principles or mechanisms extracted from `<area>/runs/`.
+- **Kind**: `decision`, `feedback`, `candidate-principle`, or `candidate-mechanism`.
+- **Outcome**:
+  - For `decision`: `observed`, `extended`, `reversed`, `defer`.
+  - For `feedback`: `applied` (absorbed into `principles.md`, `AGENTS.md`, a skill procedure, or `<area>/policies/<skill>.md`), `queued-check` (approved to become a deterministic check in a follow-up session; file stays `status: prose`), `retired`, `kept` (remains `status: prose`; resurfaces automatically if `violations` grows), `defer`.
+  - For `candidate-principle` / `candidate-mechanism`: `adopted`, `queued-mechanism` (approved mechanism to build in a follow-up session), `rejected`, `retired`, `defer`.
+
+## Preconditions
+
+A run that stops here says why, writes a run record with `skill: retro` and `outcome: blocked`, and leaves no agenda and no retro ledger.
+
+1. The configuration (`luminary.local.toml`, or main checkout's in a linked worktree), `<area>/self.md`, and `<area>/principles.md` (if present) have been read. Routine `context` path recall (`AGENTS.md`, "Every session" step 4) is skipped so retro runs stay focused on `<area>` learning records.
+2. The policy note exists at `<area>/policies/retro.md`. If not, stop, say it is missing, and point to `templates/retro-policy.md`.
+
+## 1. Scan
+
+1. Determine the as-of date and the local timestamp (`made YYYY-MM-DD HH:MM` in the user's time zone).
+2. Run the read-only scanner:
+   `python3 skills/retro/scan.py --area "<area-abs-path>" --as-of <YYYY-MM-DD> --policy "<area-abs-path>/policies/retro.md" --json`
+   Add `--include-deferred` when the user explicitly asks to see all deferred or queued items regardless of revisit date.
+3. Read the JSON output: `watermarks`, `continuity_items`, `decisions`, `feedback`, `runs`, `health_digest`, and `warnings`. Never ignore `warnings` (such as a feedback file/ledger status mismatch); surface them briefly when relevant.
+
+### Fallback without shell
+
+When shell execution is unavailable or `scan.py` fails to run, do not abort:
+
+1. Find the newest non-blocked/non-cancelled `skill: retro` run record carrying a valid `retro:` metadata line to read `cutoff`, `recent_up_to`, `older_down_to`, and open `defer` / `queued-*` rows.
+2. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`.
+3. Search `<area>/feedback/` for `status: prose` files, prioritizing `violations` with 2 or more entries, recent files, and up to `older_feedback` older files.
+4. Search recent `<area>/runs/` since `recent_up_to` (or `initial_recent_days`) for `- candidate principle:` / `- candidate mechanism:` and legacy candidate terms.
+5. Record `scanner fallback` in the `retro:` metadata line and note the fallback in the answer.
+
+## 2. Synthesize and Filter
+
+Work strictly in memory before asking the user; make no edits yet.
+
+1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs so an already-implemented mechanism can be proposed for `adopted` closure in the ledger.
+2. **Decisions (`decisions.overdue_date`, `decisions.event_due`)**:
+   - For each `overdue_date` entry in the batch, read the run records and feedback notes it cites or relates to, and draft a concise proposed observed effect (`Observed` / localized equivalent), or recommend extending the deadline or reversing the decision.
+   - For `event_due` entries, inspect recent runs to see whether any entry's trigger event has already occurred; promote only triggered entries into the decision agenda. Never include `no_due` entries.
+3. **Feedback (`feedback.repeated_prose`, `recent_prose`, `older_prose_batch`)**:
+   - Read each selected feedback file in full to understand its rule, origin, and violations.
+   - Group closely related feedback notes into one agenda item when they require a single decision, keeping every member's `item_id` tracked.
+   - Propose a concrete disposition for each: `applied` (naming the exact destination: `principles.md` or `<area>/policies/<skill>.md`), `queued-check` (naming the check to build in a follow-up session), `kept`, `retired`, or `defer`.
+4. **Candidates (`runs.recent_runs_with_candidates`, `older_runs_with_candidates`)**:
+   - Discard legacy free-form false positives (statements that are not actual candidates). Discarded noise inside inspected runs needs no ledger rows because the run watermarks advance past inspected runs.
+   - Separate non-Luminary project candidates (explicit `[project: <name>]` tag or clearly targeting another project) according to policy `## Project candidates` (`separate` informational list vs `omit`).
+   - Cluster duplicate or recurring Luminary candidates across runs, keeping every member's `item_id` tracked.
+5. **Apply `agenda_soft_cap` atomically**:
+   - Order agenda items: (1) ready deferred items and elapsed `queued-*` reminders, (2) overdue and triggered `event_due` decisions, (3) repeated, resurfaced/recent, and older-batch `prose` feedback, (4) Luminary candidate principles and mechanisms.
+   - Cap the presented decision agenda at the policy's `agenda_soft_cap` (default `10`).
+   - When truncating recent or older runs for the soft cap, include or defer each run **atomically as a whole** (never split a run's candidates across watermarks). Compute final `recent_up_to` (sealing only inspected recent runs with `date < as-of`) and `older_down_to` (oldest inspected older run, or `exhausted` when none remain) strictly from runs actually inspected before truncation.
+
+## 3. Present and Decide
+
+1. Present the numbered decision agenda concisely in the configured language. Each item states:
+   - its number, `kind`, title, and `item_id`;
+   - concise evidence/situation (and prior context if carried forward);
+   - concrete options and an agent recommendation (clearly marked as a proposal).
+2. Show informational lines separately outside the questions:
+   - 1-line health digest (when policy `## Health digest` is `on`);
+   - remaining backlog counts (`decisions` / `feedback` / `runs`);
+   - separated non-Luminary project notes (when policy `## Project candidates` is `separate` and any exist);
+   - any scanner reconciliation warnings.
+3. Ask for the user's decisions using the runtime's question tool:
+   - Up to 4 agenda items: one self-contained question per item in one call, with the recommended option first.
+   - More than 4 agenda items: group cleanly into sequential calls (at most 4 questions per call) or one numbered decision prompt accepting per-item answers (`defer` for any omitted item).
+4. Partial answers are first-class: if the user answers some items and pauses or skips the rest, record unanswered items as `defer` with their context so the next retro resumes seamlessly.
+
+### Without a question tool
+
+When the runtime has no interactive question tool (or nobody is present to answer):
+
+- Present the numbered agenda and informational lines in chat text.
+- Write no learning-record edits yet (skip Stage 4).
+- Write the `skill: retro` run record with `outcome: partial`, recording every presented item as `defer` with its context and proposed options, and keeping the computed `cutoff`, `recent_up_to`, and `older_down_to`.
+- Handle the user's subsequent chat replies through "Later answers".
+
+## 4. Close Learning Records
+
+Apply **only** what the user explicitly approved. Re-read every shared vault file immediately before editing it (`AGENTS.md`, "Every session" step 6).
+
+- **`<area>/decisions.md`**:
+  - `observed`: fill the observed-effect section with the confirmed text.
+  - `extended`: replace the due line's primary ISO date with the new ISO date and put the previous deadline and reason in a trailing parenthetical note (so the effective due date advances cleanly without self-poisoning future scans).
+  - `reversed`: append a dated reversal entry.
+  - `adopted`: append a dated adoption entry (with expected effect and observation date) **only for immediately effective adoptions** (adopted principles written to `principles.md`, and policy changes that warrant a decision record). Do **not** append a `decisions.md` adoption entry for approved but unimplemented mechanisms or checks (`queued-check`, `queued-mechanism`); their adoption entry is written when the implementation session ships them so observation clocks do not start before code exists.
+- **`<area>/principles.md`**: add adopted principles (situation, scope, refutation condition, source records) or newly designated candidates on user approval.
+- **`<area>/policies/<skill>.md`**: on explicit user approval, apply skill-specific rules derived from `feedback/` directly to that skill's vault policy note, matching its existing heading and table/list structure, and close the source feedback note as `status: applied` in the same step.
+- **`<area>/feedback/<id>.md`**:
+  - `applied`: set `status: applied` and record the destination link in `Origin` or `Rule`.
+  - `retired`: set `status: retired` and record the reason.
+  - `check`: only when an actual check ID already exists; otherwise record `queued-check` in the ledger and keep `status: prose`.
+  - `kept` / `defer`: keep `status: prose`.
+- **Repository boundary**: never modify repository code, scripts, templates, `AGENTS.md`, or skill procedures (`skills/`, `.claude/`) during a retro run. Emit all accepted repository work (new deterministic checks, new skills, procedure edits) under **Follow-up implementation items** in both the answer and the run record.
+
+## 5. Record and Ledger
+
+Write the run record under `<area>/runs/YYYY/YYYY-MM-DD-<slug>.md` with `skill: retro` following `skills/record/SKILL.md`. Retro deliberations are not filed into `Facts` unless the user volunteers a new user-world fact while answering.
+
+The `## Result` section must include:
+
+1. **Metadata line** (exact token shape):
+   `retro: as-of YYYY-MM-DD | made YYYY-MM-DD HH:MM | cutoff YYYY-MM-DD | recent_up_to <run-key|none> | older_down_to <run-key|none|exhausted> | remaining <decisions>/<feedback>/<runs> | scanner <script|fallback|carry-forward>`
+2. **Health digest line** (when enabled):
+   `health: <n> recent runs, <n> missing Record check, <n> recall miss`
+3. **Ledger table**:
+
+   | item_id | kind | title | outcome | note |
+   | --- | --- | --- | --- | --- |
+
+   - Every clustered/deduplicated member gets its **own row** with its canonical `item_id`, the shared `outcome`, and a cross-reference in `note` so no member resurfaces unreviewed.
+   - For `kept`, include `violations=<n>` (current count on disk) in `note`.
+   - For `defer`, include the reason and optional `revisit YYYY-MM-DD` (or revisit condition) in `note`.
+   - For `queued-check` and `queued-mechanism`, include the follow-up summary and optional `revisit YYYY-MM-DD` in `note`.
+4. **Follow-up implementation items**: bulleted list of accepted repository work for a dedicated implementation session or `work-intake`, or `none`.
+5. **`Record check:` line** per `skills/record/SKILL.md`.
+
+## Later answers
+
+When the user answers deferred items or revises an earlier retro outcome:
+
+1. Read configuration, `self.md`, and `principles.md` (no full scan required). Locate the newest non-blocked/non-cancelled `skill: retro` run record with a valid `retro:` metadata line (or the run the user names).
+2. Apply any newly approved vault learning-record writes per Stage 4 (re-reading every shared file immediately before editing).
+3. Record the updated outcomes without violating `skills/record/SKILL.md` Invariant 1:
+   - **Same session** that created that retro run record: re-read that record immediately and update the affected ledger rows and follow-up list in place (and update `outcome: done` if all presented items were settled).
+   - **Later session**: never edit a run record created by another session. Reserve and write a new `skill: retro` run record carrying forward the newest valid retro's `cutoff`, `recent_up_to`, `older_down_to`, and `remaining` counts verbatim with `scanner carry-forward`, containing only the newly answered or revised ledger rows and any resulting follow-up items.
+
+## Invariants
+
+1. `skills/retro/scan.py` never writes to disk.
+2. Every vault write (`decisions.md`, `principles.md`, `feedback/<id>.md`, `<area>/policies/<skill>.md`) requires explicit user approval and an immediate re-read before editing.
+3. No repository code, script, template, `AGENTS.md`, or skill procedure is edited during a retro run.
+4. No standalone mutable retro-queue or index file is created in the vault; continuity lives solely in append-only `skill: retro` run records.
+5. Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
+6. Every member of a clustered agenda item receives its own canonical `item_id` row in the ledger.
+7. Cross-session later answers never edit a prior session's run record; they write a new carry-forward `skill: retro` run record.
+8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro.
