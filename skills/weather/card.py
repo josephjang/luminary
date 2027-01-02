@@ -600,7 +600,7 @@ def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
 
 
 def note(condition, chance_only=False):
-    chance = "-" if condition.chance is None else f"{condition.chance}%"
+    chance = kma.chance_text(condition.chance)
     return chance if chance_only else " ".join(filter(None, [condition.half, WET[condition.kind][1], chance]))
 
 
