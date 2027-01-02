@@ -272,7 +272,7 @@ def parse_frontmatter(text: str, source_name: str, warnings: list[str]) -> tuple
     for raw_line in fm_block.splitlines():
         if not raw_line.strip() or raw_line.lstrip().startswith("#"):
             continue
-        m_list_item = re.match(r"^\s+-\s+(.*)$", raw_line)
+        m_list_item = re.match(r"^\s*-\s+(.*)$", raw_line)
         if m_list_item and current_list_key is not None:
             item = _strip_quotes(m_list_item.group(1))
             if item:

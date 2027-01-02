@@ -249,6 +249,20 @@ class TestFeedbackFrontmatter(unittest.TestCase):
             ["Feedback fb:2026-12-30-note has check='C01' while status is 'prose'; treating as closed."],
         )
 
+    def test_a_block_list_needs_no_indentation(self) -> None:
+        for indent in ("", "  "):
+            with self.subTest(indent=indent):
+                result = self._scan_note(
+                    "date: 2026-12-01", "violations:", f"{indent}- a.md", f'{indent}- "b.md"', "rule: Ask first"
+                )
+                self.assertEqual(result["warnings"], [])
+                (note,) = result["feedback"]["repeated_prose"]
+                self.assertEqual((note["violations"], note["rule"]), (["a.md", "b.md"], "Ask first"))
+
+    def test_a_list_item_without_an_open_list_is_reported(self) -> None:
+        result = self._scan_note("date: 2026-12-01", "violations: [a.md]", "- b.md")
+        self.assertEqual(result["warnings"], ["Unparsed frontmatter line in 2026-12-30-note.md: - b.md"])
+
 
 class TestCodeBlocksAndComments(unittest.TestCase):
     OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
