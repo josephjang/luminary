@@ -78,7 +78,7 @@ Every card is built from the same blocks, in one of two shapes. The landscape sh
 
 The daily forecast gives two conditions for a day, one for the morning and one for the afternoon. A card shows one of them as the condition of the day:
 
-1. The half with rain or snow. When both halves have it, the half with the higher chance, and on a tie the morning. The week block then names no half.
+1. The half with rain or snow. When both halves have it, the half with the higher chance, and on a tie the morning. A chance of `-` ranks lowest. The week block then names no half. When the two halves differ in kind and one of them has snow, the condition is `비/눈` with the sleet icon. Rain in one half and a shower in the other is rain.
 2. Without rain or snow, the afternoon, or the morning when the afternoon is not given.
 
 ### The headline
@@ -105,7 +105,7 @@ On the two-day card and the week card, the hourly rows can end before the asked 
 
 Rain or snow has begun before the first row when that row is wet and the row before it is not dry. For the next hour the script knows no row before it, so a wet next hour has begun. On a card for a later day, the last hour of the day before decides. When that hour is dry, the headline takes the "from" form, such as `새벽 0시부터 눈이 옵니다`.
 
-The first wet row, or the condition of the day, gives the kind: `비가`, `눈이`, `비나 눈이` for sleet, and `소나기가` for a shower.
+The kind comes from all the wet rows and halves that the headline covers. For a "from" headline, these are the rows from the first wet one to the next dry stretch of six hours or more. One kind gives `비가`, `눈이`, `비나 눈이` for sleet, or `소나기가` for a shower. When they differ in kind and one of them has snow, the headline says `비나 눈이`. Rain with a shower gives `비가`. A point of the chart that stands for two hours follows the same rule.
 
 **Step 2: temperature, when step 1 has no result.**
 
