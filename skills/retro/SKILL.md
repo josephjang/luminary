@@ -21,7 +21,7 @@ When the user answers or revises an item from a previous retro, go straight to "
 - **Item ID (`item_id`)**: canonical identifier shared between `skills/retro/scan.py` and ledger rows:
   - `dec:<YYYY-MM-DD>-<unicode-slug>` (or `dec:undated-<slug>`, disambiguated with `#<n>`) for `<area>/decisions.md` entries.
   - `fb:<id>` for `<area>/feedback/<id>.md` notes.
-  - `cand:<run-stem>#<n>` for candidate principles or mechanisms extracted from `<area>/runs/`.
+  - `cand:<run-stem>#<n>` for candidate principles or mechanisms extracted from `<area>/runs/`, where `n` is the bullet's 1-based position among all bullets of the run's `## Learned` section.
 - **Kind**: `decision`, `feedback`, `candidate-principle`, or `candidate-mechanism`.
 - **Outcome**:
   - For `decision`: `observed`, `extended`, `reversed`, `defer`.
@@ -41,7 +41,7 @@ A run that stops here says why, writes a run record with `skill: retro` and `out
 2. Run the read-only scanner:
    `python3 skills/retro/scan.py --area '<area-abs-path>' --as-of <YYYY-MM-DD> --policy '<area-abs-path>/policies/retro.md' --json`
    Keep the paths in single quotes (escaping any `'` as `'\''`) so shell characters in folder names cannot expand. Add `--include-deferred` when the user explicitly asks to see all deferred or queued items regardless of revisit date.
-3. Read the JSON output: `watermarks`, `continuity_items`, `decisions`, `feedback`, `runs`, `health_digest`, and `warnings`. Never ignore `warnings` (such as a feedback file/ledger status mismatch); surface them briefly when relevant.
+3. Read the JSON output: `watermarks`, `continuity_items`, `decisions`, `feedback`, `runs`, `health_digest`, and `warnings`. Recent runs are returned in bounded whole-run batches of up to 50 open candidates (always at least one run with candidates), with any remainder counted in `runs.remaining_recent_runs`. Never ignore `warnings` (such as a feedback file/ledger status mismatch or an invalid due date in a decision); surface them briefly when relevant.
 
 ### Fallback without shell
 
@@ -51,7 +51,7 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
 2. Apply those rows, with the outcomes as the Vocabulary defines them, to everything the next steps collect, before any batch limit counts it:
    - Skip an item whose row is closed (`adopted`, `rejected`, `retired`, `reversed`). Judge an `observed` or `extended` decision by its entry as it now stands.
    - Skip a `kept` or `applied` feedback note unless it lists more `violations` than its row recorded. When the row gives no count, a `kept` note returns with 2 or more, and an `applied` one stays closed. A file with `status: applied` whose newest row is `defer` or `queued-*` is open, not closed, when it lists more `violations` than its newest `applied` row recorded.
-   - Hide a `defer` item until its `revisit` date, and a `queued-*` item until its `revisit` date or, without one, until `queued_revisit_days` have passed since its row. Then list it as a continuity item with the row's `note`, also when no later step collects it, unless its source is closed by now. A `defer` row without a date is ready at every run, and nothing is hidden when the user asked for all deferred or queued items.
+   - Hide a `defer` item until its `revisit` date, and a `queued-*` item until its `revisit` date or, without one, until `queued_revisit_days` have passed since its row. Then list it as a continuity item with the row's `note`, also when no later step collects it, unless its source is closed by now; if a due decision or feedback row's source entry was deleted or renamed (and the source file was readable), leave it out and emit a warning. A `defer` row without a date is ready at every run, and nothing is hidden when the user asked for all deferred or queued items.
    - Whatever the rules above say, list a feedback file that is still `status: prose` although its row says `applied`, `retired` or `check`, and name the mismatch.
 3. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`. Collect as well, outside that limit, the empty-observation entries whose due text names an event and no date that has passed; they are the `event_due` entries that Stage 2 checks.
 4. Search `<area>/feedback/` for `status: prose` files, prioritizing `violations` with 2 or more entries, recent files, and up to `older_feedback` older files. Search it also for `status: applied` files that have a ledger row and list `violations`, so step 2 can compare the count.
@@ -64,7 +64,7 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
 
 Work strictly in memory before asking the user; make no edits yet.
 
-1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs for whether the mechanism has shipped. Propose a shipped one for `adopted` only together with its adoption entry in `<area>/decisions.md`: when the entry exists, name it; when the mechanism shipped without one, draft the missing entry (the record of the need, the expected effect, and the observation date) and put it in the same agenda item. For an elapsed `queued-check`, check whether the work its `note` names has shipped: propose `check` when the check exists, naming its id, or `applied` when the rule stands in `AGENTS.md` or the skill procedure, naming the place. When it has not shipped, propose to keep it `queued-check`, or `retired` when the user no longer wants the rule.
+1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For a deferred decision, also show its current `due_text` and `effective_due_date` from `continuity_items`, since the deadline may have moved since the deferral. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs for whether the mechanism has shipped. Propose a shipped one for `adopted` only together with its adoption entry in `<area>/decisions.md`: when the entry exists, name it; when the mechanism shipped without one, draft the missing entry (the record of the need, the expected effect, and the observation date) and put it in the same agenda item. For an elapsed `queued-check`, check whether the work its `note` names has shipped: propose `check` when the check exists, naming its id, or `applied` when the rule stands in `AGENTS.md` or the skill procedure, naming the place. When it has not shipped, propose to keep it `queued-check`, or `retired` when the user no longer wants the rule.
 2. **Decisions (`decisions.overdue_date`, `decisions.event_due`)**:
    - For each `overdue_date` entry in the batch, read the run records and feedback notes it cites or relates to, and draft a concise proposed observed effect (`Observed` / localized equivalent), or recommend extending the deadline or reversing the decision.
    - For `event_due` entries, inspect recent runs to see whether any entry's trigger event has already occurred; promote only triggered entries into the decision agenda. Never include `no_due` entries.
@@ -97,7 +97,7 @@ Work strictly in memory before asking the user; make no edits yet.
    - concrete options and an agent recommendation (clearly marked as a proposal).
 2. Show informational lines separately outside the questions:
    - 1-line health digest (when policy `## Health digest` is `on`);
-   - remaining backlog counts (`decisions` / `feedback` / `runs`);
+   - remaining backlog counts (`decisions` / `feedback` / `runs`, where `<runs>` is `runs.remaining_recent_runs` plus `runs.remaining_older_runs` plus any runs cut for the soft cap);
    - separated non-Luminary project notes (when policy `## Project candidates` is `separate` and any exist);
    - any scanner reconciliation warnings.
 3. Ask for the user's decisions using the runtime's question tool:
@@ -149,10 +149,11 @@ The `## Result` section must include:
    | item_id | kind | title | outcome | note |
    | --- | --- | --- | --- | --- |
 
+   - Write any pipe character inside a cell as `\|` (including inside a wikilink alias such as `[[note\|alias]]`); the scanner reads escaped pipes as part of the cell and warns on surplus cells.
    - Every clustered/deduplicated member gets its **own row** with its canonical `item_id`, the shared `outcome`, and a cross-reference in `note` so no member resurfaces unreviewed.
    - For `kept` and `applied`, include `violations=<n>` (current count on disk) in `note`. Without it, an `applied` rule that is broken again never resurfaces.
    - For `defer`, include the reason and optional `revisit YYYY-MM-DD` (or revisit condition) in `note`.
-   - For `queued-check` and `queued-mechanism`, include the follow-up summary (for `queued-check`, whether it is a check or an edit, and of which file) and optional `revisit YYYY-MM-DD` in `note`.
+   - For `queued-check` and `queued-mechanism`, include the follow-up summary (for `queued-check`, whether it is a check or an edit, and of which file) and optional `revisit YYYY-MM-DD` in `note`; the item comes back on its `revisit` date and, only without one, after `queued_revisit_days`.
 4. **Follow-up implementation items**: bulleted list of accepted repository work for a dedicated implementation session or `work-intake`, or `none`.
 5. **`Record check:` line** per `skills/record/SKILL.md`.
 
