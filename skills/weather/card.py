@@ -564,6 +564,17 @@ def at_least(start, end, first, last, length=16):
     return min(max((start + end - length) / 2, first), last - length), length
 
 
+def highlight(drawing, plan, i, day, condition, box):
+    """The band of a wet day and the outline of an asked one, in both shapes of the week block. Returns whether the day is
+    wet, and whether its name is emphasized, as that of today also is."""
+    wet, marked = condition.kind in WET, day.date in plan.marked
+    if wet:
+        drawing.rect(*box, "band")
+    if marked:
+        drawing.rect(*box, "accent", outline=True)
+    return wet, wet or marked or i == 0
+
+
 def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
     days, x0, across = plan.view.days, 48, 1104
     _, highest, spread = scale_of(days)
@@ -574,13 +585,7 @@ def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
     top, bottom = y0 + (78 if icons else 40) + high_size, y0 + height - 32 - drop
     for i, day in enumerate(days):
         middle, condition = x0 + column * (i + 0.5), plan.view.condition(day)
-        wet, marked = condition.kind in WET, day.date in plan.marked
-        box = (middle - column / 2 + 5, y0, column - 10, height, 14)
-        if wet:
-            drawing.rect(*box, "band")
-        if marked:
-            drawing.rect(*box, "accent", outline=True)
-        strong = wet or marked or i == 0
+        wet, strong = highlight(drawing, plan, i, day, condition, (middle - column / 2 + 5, y0, column - 10, height, 14))
         drawing.text(middle, y0 + 26, f"{weekday(day.date)} {slash_date(day.date)}", day_size,
                      "ink" if strong else "mute", "middle", 800 if strong else 500, room=column - 14)
         if icons:
@@ -612,13 +617,7 @@ def week_in_rows(drawing, plan, y0, row):
     end_x = min(590, right - gap - widest([degrees(day.high) for day in days], 26))
     for i, (day, condition) in enumerate(zip(days, conditions)):
         top, middle = y0 + i * row, y0 + (i + 0.5) * row
-        wet, marked = condition.kind in WET, day.date in plan.marked
-        box = (24, top + 3, 672, row - 6, 14)
-        if wet:
-            drawing.rect(*box, "band")
-        if marked:
-            drawing.rect(*box, "accent", outline=True)
-        strong = wet or marked or i == 0
+        wet, strong = highlight(drawing, plan, i, day, condition, (24, top + 3, 672, row - 6, 14))
         drawing.text(left, middle + 9, names[i], 26, "ink" if strong else "mute", weight=800 if strong else 500)
         drawing.condition(condition, icon_x, middle, 40)
         if wet:

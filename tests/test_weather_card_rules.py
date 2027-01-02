@@ -245,6 +245,27 @@ class LargeDayTests(unittest.TestCase):
                     self.assertEqual(max(texts, key=lambda node: float(node.get("font-size"))).text, "4°")
 
 
+class WeekEmphasisTests(unittest.TestCase):
+    """Today, a wet day and an asked day stand out in the week block, in both shapes alike."""
+
+    def test_days_that_stand_out(self):
+        plan = card.plan(forecast(days={2: {"afternoon": "눈"}, 5: {"morning": "비"}}), [day(3), day(4), day(5)])
+        colours = card.THEMES["dark"]
+        for shape in card.SHAPES:
+            with self.subTest(shape=shape):
+                nodes = list(ET.fromstring(card.draw(plan, "명동", shape, "dark")))
+                names = [node for node in nodes if node.tag.endswith("}text") and node.text and node.text[1:4] == " 1/"]
+                self.assertEqual(len(names), 8)
+                self.assertEqual([node.text for node in names if node.get("font-weight") == "800" and node.get("fill") == colours["ink"]],
+                                 ["토 1/2", "월 1/4", "화 1/5", "수 1/6", "목 1/7"])
+                rects = [node for node in nodes if node.tag.endswith("}rect")]
+                holds = lambda box, name: all(0 < float(name.get(axis)) - float(box.get(axis)) < float(box.get(side))
+                                              for axis, side in (("x", "width"), ("y", "height")))
+                within = lambda paint, value: [name.text for box in rects if box.get(paint) == value for name in names if holds(box, name)]
+                self.assertEqual(within("fill", colours["band"]), ["월 1/4", "목 1/7"])
+                self.assertEqual(within("stroke", colours["accent"]), ["화 1/5", "수 1/6", "목 1/7"])
+
+
 class NextHourTests(unittest.TestCase):
     """It is 13:02 or later, so the forecast still holds hours that the card leaves out."""
 
