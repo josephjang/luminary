@@ -151,7 +151,7 @@ Keeps headings in English and user values in the user's configured language:
      - `prose` with latest outcome `defer`: suppressed until its revisit date/condition is met.
    - Returns three buckets for remaining open `status == prose` items:
      - `repeated_prose`: `len(violations) >= 2` (always prioritized).
-     - `recent_prose`: created since the last retro (`date >= last_retro_date`, excluding items already ledgered in that retro).
+     - `recent_prose`: created since the last retro (`date >= last_retro_date`, excluding items that already have a ledger row).
      - `older_prose_batch`: bounded batch of older unreviewed `prose` items (`len(violations) == 1` first, then oldest-first so the backlog drains steadily).
 4. **Runs (`<area>/runs/**/*.md`):**
    - **Recent increment:** runs chronologically after `recent_up_to` (excluding `skill: retro` runs). Extracts structured `- candidate principle:` / `- candidate mechanism:` bullets directly; every other bullet of the same section goes through legacy extraction using configurable candidate/negation terms (with English defaults such as `"not a candidate"` and optional localized terms in the policy). Returns whole runs oldest-first until they hold 50 open candidates (always at least one run with candidates), counts the runs left for a later scan, and suggests `recent_up_to` only from the returned runs.
