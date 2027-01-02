@@ -340,6 +340,27 @@ class TestRecallMissesInCorrections(unittest.TestCase):
                 self.assertEqual(self._count(f"- {text}", marker), count)
 
 
+class TestHealthDigest(unittest.TestCase):
+    def test_it_counts_from_the_record_bodies_alone(self) -> None:
+        bodies = (
+            "## Result\n- Record check: ok\n## Corrections\n- recall miss: none\n",
+            "## Result\n- done\n## Corrections\n- recall miss: in a context note\n",
+            # Each line counts only in its own section.
+            "## Result\n- recall miss: in a context note\n## Corrections\n- Record check: ok\n",
+            "",
+        )
+        self.assertEqual(
+            scan._health_digest([{"body": body} for body in bodies], scan.PolicyConfig()),
+            {"enabled": True, "recent_runs": 4, "missing_record_check": 3, "recall_miss_runs": 1},
+        )
+
+    def test_without_recent_runs(self) -> None:
+        self.assertEqual(
+            scan._health_digest([], scan.PolicyConfig(health_digest=False)),
+            {"enabled": False, "recent_runs": 0, "missing_record_check": 0, "recall_miss_runs": 0},
+        )
+
+
 class TestCodeBlocksAndComments(unittest.TestCase):
     OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
 
