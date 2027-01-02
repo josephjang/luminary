@@ -20,9 +20,10 @@ This change serves six principles: a need is recorded before a mechanism is adop
 Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements the **process-and-rules half of the `Reflect` stage** ("corrects the rules and the delegation on the basis of the record"). It honors:
 
 - **Principle 4 & 5 (Record-driven change; answers serve later work):** Proposals rest on recorded runs and feedback, and user answers persist in the retro ledger and updated learning files so settled or deferred matters are not asked from scratch.
+- **Principle 6 (Work outlives the session):** Deferred deliberations and watermarks persist in append-only retro run records so a paused review resumes in any later session.
 - **Principle 7 (Context-bearing questions):** Each agenda item presents its situation, evidence, options, and recommendation, and informational digests stay outside the questions.
 - **Principle 9 (Connect origins, do not replace them):** `decisions.md`, `principles.md`, `feedback/`, and `runs/` remain the single sources of truth; no standalone mutable queue file is created.
-- **Scope boundary (not a departure):** The other half of `Reflect` (restarting stopped operational tasks) belongs to task tracking, not `retro`. This proposal keeps `retro` focused on learning records and delegates accepted implementation work as follow-up items rather than starting repository edits mid-retro.
+- **Scope boundary and cadence departure:** The other half of `Reflect` (restarting stopped operational tasks) belongs to task tracking, not `retro`. Unlike the vision note's "at set times" `Reflect` cadence, `retro` starts as on-demand only to keep upkeep minimal while day-to-day pain is low; a scheduled trigger may be added later once a recorded need justifies it. Accepted implementation work is emitted as follow-up items rather than starting repository edits mid-retro.
 
 ## Goals
 
@@ -51,14 +52,15 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 
 - **R2: Policy template (`templates/retro-policy.md`).**
   - Policy lives at `<area>/policies/retro.md`, with English headings and user values in the configured language:
-    - `## Decision fields`: entry heading prefix (default `### `), due-date label (default `Observation date:`), observed-effect label (default `Observed:`), empty observation markers (default `(empty)`, `-`, `none`, `pending`), and optional localized legacy candidate/negation terms for older free-form `## Learned` prose.
+    - `## Decision fields`: entry heading prefix (default `### `), due-date label (default `Observation date:`), observed-effect label (default `Observed:`), empty/none markers (default `(empty)`, `-`, `none`, `pending`).
+    - `## Legacy candidate terms`: optional localized candidate keywords and negation phrases used when scanning older free-form `## Learned` prose (merged with built-in English defaults).
     - `## Batch limits`: `initial_recent_days` (default `7`), `overdue_decisions` (default `5`), `older_feedback` (default `5`), `older_runs` (default `20`), `agenda_soft_cap` (default `10`), `queued_revisit_days` (default `14`).
     - `## Project candidates`: `separate` (default; show non-Luminary project candidates briefly outside decision questions) or `omit`.
     - `## Health digest`: `on` (default) or `off`.
 
 - **R3: Read-only cross-platform scanner (`skills/retro/scan.py`).**
   - Uses Python 3 standard library only (compatible with Python 3.10+), explicit UTF-8 file reads (`encoding="utf-8", errors="replace"` for resilience), `pathlib`, and zero POSIX-only APIs (such as `os.getuid`). Performs zero writes on disk.
-  - CLI interface: `python3 skills/retro/scan.py --area <path> --as-of YYYY-MM-DD [--policy <path>] [--include-deferred] [--json]`.
+  - CLI interface: `python3 skills/retro/scan.py --area <path> --as-of YYYY-MM-DD [--policy <path>] [--include-deferred] [--json]`. When `--policy` is omitted, defaults to `<area>/policies/retro.md` if that file exists, otherwise uses built-in English defaults.
   - Validates `--as-of` as an ISO date and reports clear errors on missing `--area`. Missing optional files (`decisions.md`, `feedback/`, `runs/`, or `--policy`) are handled gracefully as empty/defaults rather than crashing.
   - Emits deterministic JSON (with `--json`) or a compact plain-text summary.
 
@@ -88,9 +90,10 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 - **R6: `feedback/` parsing, state resolution, and bucketing.**
   - Parses YAML frontmatter using a minimal stdlib parser (handling scalars, quoted strings, inline `[...]` lists, and block `- item` lists; resilient to malformed files by recording a parse warning without crashing).
   - Canonical `item_id`: `fb:<id>` (from frontmatter `id`, falling back to filename stem).
-  - Resolves open state directly from file `status` plus latest retro ledger row (no separate feedback cursor needed):
+  - Resolves open state directly from file `status` plus latest retro ledger row (no separate feedback cursor needed; file `status` takes precedence when closed):
     - `applied`, `check`, `retired`: closed; never surfaced.
-    - `prose` with latest outcome `kept`: suppressed unless current `len(violations)` is strictly greater than the `violations=<n>` count recorded in the ledger note (or if no count was recorded, resurfaces when `len(violations) >= 2`).
+    - `prose` with latest closed ledger outcome (`applied`, `retired`, `check`): emit a reconciliation warning in scanner output (indicating a ledger/file status mismatch) and surface for reconciliation rather than silently dropping it.
+    - `prose` with latest outcome `kept`: suppressed unless current `len(violations)` is strictly greater than the `violations=<n>` count recorded in the ledger note (or if no count was recorded, resurfaces when `len(violations) >= 2`), in which case it is routed into `recent_prose` as a priority resurfaced item rather than trapped in `older_prose_batch`.
     - `prose` with latest outcome `queued-check`: suppressed while `check` is still `none` until `queued_revisit_days` elapses, then surfaced in the `revisit_queued` / deferred-reminder list.
     - `prose` with latest outcome `defer`: suppressed until revisit date `<= as_of` (or non-date condition / `--include-deferred`).
   - Buckets remaining open `prose` items into:
@@ -105,10 +108,10 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
     - For runs with no structured candidate bullets, runs legacy fallback matching over `## Learned` bullets using default English terms (`candidate principle`, `candidate mechanism`, `candidate`) plus any policy-configured localized terms, excluding bullets matching default or policy-configured negation phrases (e.g., `not a candidate`, `no candidate`).
   - Canonical `item_id`: `cand:<run-stem>#<n>` (1-indexed among extracted candidates in that run).
   - Separates recent runs (`date >= cutoff` after `recent_up_to`, plus same-day runs on `as_of`, ordered oldest-first `(date, key)` ascending, suppressing already-ledgered `cand:` items) and older catch-up runs (`date < cutoff`, up to `older_runs` newest-first before `older_down_to`).
-  - Computes health digest counts over the recent increment: total non-retro runs, runs missing `Record check:`, and runs with a positive `recall miss` mention in `## Corrections` (filtering explicit negative phrases such as `recall miss: none`, `not a recall miss`).
+  - Computes health digest counts over the recent increment: total non-retro runs, runs missing a `Record check:` line (matching `Record check:` or `- Record check:` inside `## Result`), and runs with a positive `recall miss` mention in `## Corrections` (filtering explicit negative phrases such as `recall miss: none`, `not a recall miss`, and `recall miss:` followed by any configured empty/none marker).
 
 - **R8: Retro procedure stages, write boundaries, and ledger.**
-  - **Preconditions:** configuration, `self.md`, and `principles.md` read; `<area>/policies/retro.md` exists (if missing, stop with `outcome: blocked`, leave no ledger, and point to `templates/retro-policy.md`).
+  - **Preconditions:** configuration, `self.md`, and `principles.md` read; `<area>/policies/retro.md` exists (if missing, stop with `outcome: blocked`, leave no ledger, and point to `templates/retro-policy.md`). Routine `context` path recall (`AGENTS.md` Every session step 4) is skipped so retro runs stay focused on `<area>` learning records; retro deliberations are not filed into `Facts` unless the user volunteers a new user-world fact while answering.
   - **Scan:** run `skills/retro/scan.py ... --json`; on shell unavailability or script failure, fall back to file search tools over the same bounded window and record `scanner fallback`.
   - **Synthesize & Filter:** review ready `defer` and elapsed `queued-*` reminders with prior context plus new evidence (for an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs so already-shipped mechanisms can be closed as `adopted` in the ledger); filter legacy false positives; deduplicate/cluster related candidates or feedback rules; check whether any `event_due` decision's trigger condition was met in recent runs and promote only triggered ones; draft concise proposed observations for each `overdue_date` (and triggered `event_due`) decision by reading referenced `runs/` and `feedback/`; handle non-Luminary project candidates per policy (`separate` or `omit`); cap the numbered decision agenda at `agenda_soft_cap`, ordering: (1) ready deferred / elapsed queued reminders, (2) overdue and triggered event-due decisions, (3) repeated/recent/older feedback, (4) candidate principles and mechanisms.
   - **Present & Decide:** present the numbered agenda with basis, options, and recommendation per item, plus separate non-question informational lines (health digest, remaining backlog counts, separated project candidates). Ask with the question tool (following `work-intake` batching: up to 4 items as one question each in one call; more than 4 grouped cleanly or asked in one numbered decision prompt). Unanswered or paused items are recorded as `defer` with reasoning preserved.
@@ -134,7 +137,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
   - Update `templates/feedback.md` comment to add `applied` alongside `prose`, `check`, and `retired`.
 
 - **R10: Repository wiring (`AGENTS.md`, `README.md`).**
-  - Update `AGENTS.md` Skills section to note `retro` has a local read-only scanner script, note that `retro` may update another skill's policy note on explicit user approval when closing a feedback item, and add `retro` (`docs/changes/2027-01-02-retro-skill.md`) to the list of existing skills.
+  - Update `AGENTS.md` ("What Luminary is" local-readers sentence and "Skills" section) to note `retro` has a local read-only scanner script, note that `retro` may update another skill's policy note on explicit user approval when closing a feedback item, and add `retro` (`docs/changes/2027-01-02-retro-skill.md`) to the list of existing skills.
   - Update `README.md` practice overview and Layout table to list `skills/retro/SKILL.md`, `skills/retro/scan.py`, and `templates/retro-policy.md`.
 
 - **R11: Automated offline tests (`tests/test_retro_scan.py`).**
