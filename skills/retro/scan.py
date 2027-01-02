@@ -64,6 +64,10 @@ KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | OPEN_LEDGER_OUTCOMES | {"extend
 # clustered, but few enough for a session to read after a long gap between retros.
 RECENT_CANDIDATE_LIMIT = 50
 
+# A run record may arrive after the retro that read its neighbours, from a session that ended after midnight or a
+# machine that synced late. Runs of the as-of date and of this many days before it therefore stay open.
+LATE_RUN_DAYS = 3
+
 
 class LedgerState(Enum):
     """What an item's newest ledger row means for this scan."""
@@ -1100,7 +1104,6 @@ def scan_runs(
     recent_up_to = history.recent_up_to
     older_down_to = history.older_down_to
     latest_ledger = history.latest_ledger
-    as_of_str = as_of.isoformat()
 
     recent_records: list[dict[str, Any]] = []
     older_records: list[dict[str, Any]] = []
@@ -1157,9 +1160,16 @@ def scan_runs(
         by_run = [(rec, [c for c in candidates if not c["project"]]) for rec, candidates in batch]
         return [{"run_key": rec["run_key"], "date": rec["date"], "candidates": own} for rec, own in by_run if own]
 
-    # Suggested watermarks when all returned runs in this scan are inspected
-    past_day_recent = [rec["run_key"] for rec, _ in recent_batch if rec["date"] < as_of_str]
-    suggested_recent_up_to = past_day_recent[-1] if past_day_recent else (recent_up_to or "none")
+    # Suggested watermarks when all returned runs in this scan are inspected. The watermark hides every smaller run
+    # key, so a run may move it only when its key, not just its date, is before the days that stay open.
+    open_since = as_of - timedelta(days=LATE_RUN_DAYS)
+    open_since_key = f"{open_since:%Y}/{open_since.isoformat()}"
+    sealed = [
+        rec["run_key"]
+        for rec, _ in recent_batch
+        if rec["date"] < open_since.isoformat() and rec["run_key"] < open_since_key
+    ]
+    suggested_recent_up_to = sealed[-1] if sealed else (recent_up_to or "none")
 
     if older_down_to == "exhausted" or (remaining_older_runs == 0 and older_batch):
         suggested_older_down_to = "exhausted"

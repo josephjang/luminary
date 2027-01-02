@@ -3,6 +3,7 @@
 from pathlib import Path
 import unittest
 
+from skills.retro import scan
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,6 +87,16 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("in a later session or when a newer retro has such a row", new_record)
         self.assertIn("with `scanner carry-forward`", new_record)
         self.assertIn("and no newer retro has a row for an answered item", self.invariants)
+
+    def test_runs_of_the_last_days_stay_open_as_in_the_scanner(self) -> None:
+        days = f"{scan.LATE_RUN_DAYS} days"
+        watermark = _between(self.vocabulary, "  - `recent_up_to`", "\n")
+        self.assertIn(f"dated more than {days} before the as-of date", watermark)
+        self.assertIn("A record that arrives later than that, with a key before `recent_up_to`, is not picked up", watermark)
+        self.assertIn("The watermark never moves back", watermark)
+        self.assertIn(f"Runs of the last {days}", self.invariants)
+        # The rule it replaced
+        self.assertNotIn("date < as-of", self.proc)
 
     def test_absorbed_rule_can_resurface_when_it_is_broken_again(self) -> None:
         outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")

@@ -260,7 +260,8 @@ class TestRecentBatch(LedgerCase):
         )
 
     def test_batches_of_whole_runs_cover_every_run_once(self) -> None:
-        keys = [self.run_record(f"2026-12-{day}", 2) for day in range(26, 31)]
+        self.write("policies/retro.md", "## Batch limits\n- initial_recent_days: 8\n")
+        keys = [self.run_record(f"2026-12-{day}", 2) for day in range(25, 30)]
         batches = []
         for remaining in (3, 1, 0):
             result = self.scan()
@@ -318,7 +319,7 @@ class TestRecentBatch(LedgerCase):
 
     def test_a_date_that_differs_from_the_file_name_leaves_no_gap(self) -> None:
         self.write("policies/retro.md", "## Batch limits\n- older_runs: 1\n")
-        recent = [self.run_record("2026-12-27", 3, date="2026-12-30"), self.run_record("2026-12-28", 3)]
+        recent = [self.run_record("2026-12-27", 3, date="2026-12-29"), self.run_record("2026-12-28", 3)]
         older = [self.run_record("2026-12-02", 1, date="2026-12-04"), self.run_record("2026-12-03", 1)]
         found = []
         for _ in range(2):
@@ -333,6 +334,57 @@ class TestRecentBatch(LedgerCase):
         for day in range(26, 29):
             self.run_record(f"2026-12-{day}", 2)
         self.assertIn("recent scanned 2 (2 with candidates, remaining 1)", scan._format_text(self.scan()))
+
+
+class TestLateRuns(LedgerCase):
+    """Records that arrive after the retro that read the runs of their day."""
+
+    def run_record(self, day: str, slug: str, *, date: str = "") -> str:
+        key = f"{day[:4]}/{day}-{slug}.md"
+        self.write(f"runs/{key}", f"---\ndate: {date or day}\n---\n## Learned\n- candidate mechanism: {slug}\n")
+        return key
+
+    def accept(self, as_of: datetime.date, *rows: str) -> dict:
+        """Scan, write the retro that inspected everything, and return the scan's watermarks."""
+        watermarks = self.scan(as_of)["watermarks"]
+        self.retro(
+            as_of.isoformat(),
+            *rows,
+            positions=f"cutoff {watermarks['cutoff']} | recent_up_to {watermarks['suggested_recent_up_to']}"
+            f" | older_down_to {watermarks['suggested_older_down_to']}",
+        )
+        return watermarks
+
+    def recent(self, as_of: datetime.date) -> list[str]:
+        return [run["run_key"] for run in self.scan(as_of)["runs"]["recent_runs_with_candidates"]]
+
+    def test_a_record_for_an_earlier_day_with_an_earlier_slug_is_returned(self) -> None:
+        for day in ("2026-12-30", "2027-01-01", "2027-01-02"):
+            with self.subTest(day=day):
+                self.run_record(day, "past")
+                self.accept(AS_OF, f"cand:{day}-past#1 | candidate-mechanism | P | rejected | no")
+                late = self.run_record(day, "alpha")
+                self.assertIn(late, self.recent(datetime.date(2027, 1, 9)))
+                self.assertNotIn(f"{day[:4]}/{day}-past.md", self.recent(datetime.date(2027, 1, 9)))
+
+    def test_a_run_before_the_open_days_is_sealed(self) -> None:
+        sealed = self.run_record("2026-12-29", "past")
+        self.run_record("2026-12-30", "past")
+        self.assertEqual(self.accept(AS_OF)["suggested_recent_up_to"], sealed)
+        self.run_record("2026-12-29", "alpha")  # too late: the documented limit
+        self.assertEqual(self.recent(datetime.date(2027, 1, 9)), ["2026/2026-12-30-past.md"])
+
+    def test_the_watermark_does_not_move_back(self) -> None:
+        # Sealed by an earlier retro, and inside the open days of this scan
+        self.retro("2027-01-01", positions="cutoff 2026-12-08 | recent_up_to 2027/2027-01-01-m.md | older_down_to exhausted")
+        self.run_record("2027-01-01", "zeta")
+        self.assertEqual(self.scan()["watermarks"]["suggested_recent_up_to"], "2027/2027-01-01-m.md")
+
+    def test_an_early_date_in_a_record_named_for_an_open_day_seals_nothing(self) -> None:
+        self.run_record("2027-01-01", "past", date="2026-12-28")
+        self.assertEqual(self.accept(AS_OF)["suggested_recent_up_to"], "none")
+        late = self.run_record("2027-01-01", "alpha")
+        self.assertIn(late, self.recent(datetime.date(2027, 1, 9)))
 
 
 class TestLedgerTableCells(LedgerCase):

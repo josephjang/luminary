@@ -16,7 +16,7 @@ When the user answers or revises an item from a previous retro, go straight to "
 - **As-of date**: the date the request gives, else today in the user's time zone. Overdue deadlines and revisit windows are counted from it.
 - **Cutoff (`cutoff`)**: the ISO date anchoring the boundary between recent and older run records. Set on the first retro to `as-of` minus `initial_recent_days` (default `7`) and carried forward verbatim in every later retro's `retro:` metadata line.
 - **Watermarks (`recent_up_to`, `older_down_to`)**: lossless run keys (`YYYY/YYYY-MM-DD-<slug>.md` relative to `<area>/runs/`) recording the exact runs actually inspected.
-  - `recent_up_to` seals only inspected recent runs with `date < as-of` (`none` if none). Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, so runs created later on the same day with earlier alphabetical slugs are never skipped.
+  - `recent_up_to` seals only inspected recent runs dated more than 3 days before the as-of date (`none` if none). Runs of the last 3 days (the as-of date and the 3 days before it) stay open, so a record written later, or synced late from another machine, is not skipped when its key sorts earlier. Open runs come back at the next retro without the candidates that already have a ledger row. A record that arrives later than that, with a key before `recent_up_to`, is not picked up. The watermark never moves back: when no newer run may be sealed, keep its previous value.
   - `older_down_to` tracks the oldest historical run (`date < cutoff`) inspected so far (`none` before any older batch is inspected, `exhausted` once all historical runs have been inspected). Older runs drain newest-first backward from `cutoff`.
 - **Item ID (`item_id`)**: canonical identifier shared between `skills/retro/scan.py` and ledger rows:
   - `dec:<YYYY-MM-DD>-<unicode-slug>` (or `dec:undated-<slug>`, disambiguated with `#<n>`) for `<area>/decisions.md` entries.
@@ -75,13 +75,13 @@ Work strictly in memory before asking the user; make no edits yet.
    - Propose a concrete disposition for each: `applied` (naming the exact destination: `principles.md` or `<area>/policies/<skill>.md`), `queued-check` (naming the check to build, or the edit to `AGENTS.md` or a skill procedure to make, in a follow-up session), `kept`, `retired`, or `defer`.
    - Before proposing `<area>/policies/<skill>.md` as the destination, read `skills/<skill>/SKILL.md` and that skill's policy template (`templates/<skill>-policy.md`), and name the section which that procedure reads for such a rule. When no section it reads can hold the rule, propose another disposition, such as `queued-check` for the procedure change that would make room for it. Reading repository files is allowed; the repository boundary in Stage 4 forbids only edits.
 4. **Candidates (`runs.recent_runs_with_candidates`, `older_runs_with_candidates`)**:
-   - Discard legacy free-form false positives (statements that are not actual candidates). Discarded noise inside inspected runs needs no ledger rows because the run watermarks advance past inspected runs.
+   - Discard legacy free-form false positives (statements that are not actual candidates). Discarded noise inside inspected runs needs no ledger rows because the run watermarks advance past inspected runs; noise in a run of the last 3 days may come back until that run is sealed, and is discarded again.
    - Separate non-Luminary project candidates (explicit `[project: <name>]` tag or clearly targeting another project) according to policy `## Project candidates` (`separate` informational list vs `omit`).
    - Cluster duplicate or recurring Luminary candidates across runs, keeping every member's `item_id` tracked.
 5. **Apply `agenda_soft_cap` atomically**:
    - Order agenda items: (1) ready deferred items and elapsed `queued-*` reminders, (2) overdue and triggered `event_due` decisions, (3) repeated, resurfaced/recent, and older-batch `prose` feedback, (4) Luminary candidate principles and mechanisms.
    - Cap the presented decision agenda at the policy's `agenda_soft_cap` (default `10`).
-   - When truncating recent or older runs for the soft cap, include or defer each run **atomically as a whole** (never split a run's candidates across watermarks). Compute final `recent_up_to` (sealing only inspected recent runs with `date < as-of`) and `older_down_to` (oldest inspected older run, or `exhausted` when none remain) strictly from runs actually inspected before truncation.
+   - When truncating recent or older runs for the soft cap, include or defer each run **atomically as a whole** (never split a run's candidates across watermarks). Compute final `recent_up_to` (sealing only inspected recent runs dated more than 3 days before the as-of date, else the previous value) and `older_down_to` (oldest inspected older run, or `exhausted` when none remain) strictly from runs actually inspected before truncation.
 
 ## 3. Present and Decide
 
@@ -166,7 +166,7 @@ When the user answers deferred items or revises an earlier retro outcome:
 2. Every vault write (`decisions.md`, `principles.md`, `feedback/<id>.md`, `<area>/policies/<skill>.md`) requires explicit user approval and an immediate re-read before editing.
 3. No repository code, script, template, `AGENTS.md`, or skill procedure is edited during a retro run.
 4. No standalone mutable retro-queue or index file is created in the vault; continuity lives solely in append-only `skill: retro` run records.
-5. Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
+5. Runs of the last 3 days (the as-of date and the 3 days before it) are never sealed behind `recent_up_to`, `recent_up_to` never moves back, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
 6. Every member of a clustered agenda item receives its own canonical `item_id` row in the ledger.
 7. Later answers edit a retro run record in place only when this session created it and no newer retro has a row for an answered item; otherwise they write a new carry-forward `skill: retro` run record, and never edit another session's.
 8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro, and a shipped mechanism is not closed as `adopted` while its entry is missing.
