@@ -19,7 +19,9 @@ import sys
 from typing import Any
 import unicodedata
 
-ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+# Numbers are bounded by "no further digit", not by \b: a CJK letter is a word character, so \b fails
+# before a particle attached to the number.
+ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)")
 STRUCTURED_CANDIDATE_RE = re.compile(
     r"^\s*[-*]\s+candidate\s+(principle|mechanism)\s*:\s*(?:\[project\s*:\s*([^\]]+)\]\s*)?(.+?)\s*$",
     re.IGNORECASE,
@@ -31,8 +33,8 @@ QUOTED_ITEM_RE = re.compile(r"""\s*(['"])(.*?)\1\s*(?:,|\Z)""", re.DOTALL)
 RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
 RETRO_META_RE = re.compile(r"^\s*(?:-\s+)?retro\s*:\s*(.+)$", re.MULTILINE)
 MADE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})")
-VIOLATIONS_COUNT_RE = re.compile(r"\bviolations\s*=\s*(\d+)\b", re.IGNORECASE)
-REVISIT_DATE_RE = re.compile(r"\brevisit(?:\s*[:=]\s*|\s+)(\d{4}-\d{2}-\d{2})\b", re.IGNORECASE)
+VIOLATIONS_COUNT_RE = re.compile(r"\bviolations\s*=\s*(\d+)(?!\d)", re.IGNORECASE)
+REVISIT_DATE_RE = re.compile(r"\brevisit(?:\s*[:=]\s*|\s+)(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
 
 DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
 DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candidate")

@@ -1,4 +1,4 @@
-"""The retro scanner: how it reads localized labels and comma-separated policy terms. No network."""
+"""The retro scanner: how it reads localized labels, attached particles and comma-separated policy terms. No network."""
 
 import datetime
 from pathlib import Path
@@ -68,6 +68,57 @@ class TestDecisionFieldLabels(unittest.TestCase):
         for line in ("- Due (note: 5", "- Due\uff08note\uff1a5", "- Due (note) 5", "- Due 5"):
             with self.subTest(line=line):
                 self.assertIsNone(scan._match_field_line(line, "Due:"))
+
+
+class TestNumbersWithAttachedLetters(unittest.TestCase):
+    # Korean and Japanese "until", attached to the date without a space.
+    UNTIL = ("", "\uae4c\uc9c0", "\u307e\u3067")
+
+    def test_due_date(self) -> None:
+        due_texts = [f"2026-12-10{suffix}" for suffix in self.UNTIL] + ["\u671f\u96502026-12-10"]
+        for due_text in due_texts:
+            with self.subTest(due_text=due_text):
+                self.assertEqual(scan._classify_due_text(due_text, AS_OF, set()), ("overdue_date", "2026-12-10"))
+
+    def test_a_longer_number_is_not_a_date(self) -> None:
+        for text in ("12026-12-10", "2026-12-101"):
+            with self.subTest(text=text):
+                self.assertIsNone(scan._parse_iso_date(text))
+        self.assertEqual(scan._parse_iso_date("2026-12-10-sample"), datetime.date(2026, 12, 10))
+
+    def _scan_with_ledger(self, row: str, feedback: str = "") -> dict:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "runs").mkdir()
+            (area / "feedback").mkdir()
+            (area / "runs" / "2026-12-15-retro.md").write_text(
+                "---\ndate: 2026-12-15\nskill: retro\n---\n## Result\n"
+                "- retro: as-of 2026-12-15 | made 2026-12-15 10:00 | cutoff 2026-12-08 | scanner script\n\n"
+                f"| item_id | kind | title | outcome | note |\n| --- | --- | --- | --- | --- |\n| {row} |\n",
+                encoding="utf-8",
+            )
+            if feedback:
+                (area / "feedback" / "note.md").write_text(feedback, encoding="utf-8")
+            return scan.scan_area(area, AS_OF)
+
+    def test_revisit_date_in_a_ledger_note(self) -> None:
+        for suffix in self.UNTIL:
+            for day, ready in (("2027-02-01", 0), ("2027-01-02", 1)):
+                with self.subTest(suffix=suffix, day=day):
+                    result = self._scan_with_ledger(
+                        f"cand:x#1 | candidate-mechanism | X | defer | revisit {day}{suffix}"
+                    )
+                    self.assertEqual(len(result["continuity_items"]), ready)
+
+    def test_violations_count_in_a_ledger_note(self) -> None:
+        for suffix in ("", "\uac74"):
+            for paths, recorded, resurfaced in (("a.md", 0, 1), ("a.md, b.md", 2, 0), ("a.md, b.md", 10, 0)):
+                with self.subTest(suffix=suffix, paths=paths, recorded=recorded):
+                    result = self._scan_with_ledger(
+                        f"fb:note | feedback | X | kept | violations={recorded}{suffix}",
+                        f"---\nid: note\ndate: 2026-12-01\nstatus: prose\nviolations: [{paths}]\n---\n",
+                    )
+                    self.assertEqual(len(result["feedback"]["recent_prose"]), resurfaced)
 
 
 class TestCommaSeparatedTerms(unittest.TestCase):
