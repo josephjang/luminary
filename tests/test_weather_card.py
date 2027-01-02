@@ -357,6 +357,12 @@ def boxes(svg):
     return found
 
 
+def sized_texts(svg):
+    """Each text of a drawing with its font size, in drawing order."""
+    return [("".join(item.itertext()), float(item.get("font-size")))
+            for item in ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")]
+
+
 EXTREMES = {
     "cold": ("-30", "-30", -30.0), "hot": ("45", "45", 45.0), "wide range": ("-30", "45", -30.0),
 }
@@ -407,7 +413,7 @@ class DrawingTests(unittest.TestCase):
 
     def test_text_stays_large_enough_to_read(self):
         for plan, shape, svg in self.cards():
-            sizes = {"".join(t.itertext()): float(t.get("font-size")) for t in ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")}
+            sizes = dict(sized_texts(svg))
             self.assertGreaterEqual(min(sizes.values()), 11)
             self.assertGreaterEqual(sizes[plan.headline_text], 24)
 
@@ -415,7 +421,7 @@ class DrawingTests(unittest.TestCase):
         return card.draw(card.plan(view, days, week=week), place, shape, theme)
 
     def texts(self, svg):
-        return ["".join(t.itertext()) for t in ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")]
+        return [text for text, _ in sized_texts(svg)]
 
     def test_same_forecast_gives_the_same_card(self):
         self.assertEqual(self.draw(forecast()), self.draw(forecast()))
@@ -432,8 +438,8 @@ class DrawingTests(unittest.TestCase):
 
     def test_today_shows_the_next_hour_large(self):
         svg = self.draw(forecast(temperature={(0, 13): -7.0}))
-        largest = max(ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text"), key=lambda t: float(t.get("font-size")))
-        self.assertEqual(largest.text, "-7°")
+        largest, _ = max(sized_texts(svg), key=lambda pair: pair[1])
+        self.assertEqual(largest, "-7°")
 
     def test_clear_has_a_night_form_by_the_hour(self):
         for now, icon in (((2, 17, 30), "clear"), ((2, 18, 30), "clear-night")):
@@ -481,7 +487,7 @@ class DrawingTests(unittest.TestCase):
     def test_long_word_leaves_the_high_of_a_portrait_panel_large(self):
         view = forecast(span(0, 13, 15, "소나기"), days={n: {"low": "21", "high": "28", "afternoon": "소나기"} for n in range(8)})
         svg = self.draw(view, day(0), day(1), shape="portrait")
-        sizes = {"".join(t.itertext()): float(t.get("font-size")) for t in reversed(list(ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")))}
+        sizes = dict(reversed(sized_texts(svg)))  # the first of equal texts wins: the panels come before the week block
         self.assertGreaterEqual(sizes["28°"], 2 * sizes["최저 21°"])
         self.assertGreaterEqual(sizes["오후까지 소나기"], 20)
 
