@@ -514,6 +514,43 @@ class TestDateInADueNote(unittest.TestCase):
         self.assertEqual(result["warnings"], [])
 
 
+class TestEntryParsing(unittest.TestCase):
+    def test_split_entries(self) -> None:
+        for text, expected in (
+            ("", []),
+            ("# Decisions\n\nNo entry yet.\n", []),
+            ("### A\n### B \n", [("A", []), ("B", [])]),
+            ("intro\n### A\none\n\n#### Notes\ntwo\n### B\nthree", [("A", ["one", "", "#### Notes", "two"]), ("B", ["three"])]),
+            ("### A\r\none\r\n", [("A", ["one"])]),
+            ("### A\n```\n### Example\n```\nlast\n", [("A", ["", "", "", "last"])]),
+            ("###A\n ### B\n", []),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(scan._split_entries(text, "### "), expected)
+
+    def test_split_entries_at_a_configured_prefix(self) -> None:
+        self.assertEqual(scan._split_entries("## A\n### Part\n* B\n", "## "), [("A", ["### Part", "* B"])])
+        self.assertEqual(scan._split_entries("## A\n### Part\n* B\n", "* "), [("B", [])])
+
+    def test_read_entry_fields(self) -> None:
+        for lines, expected in (
+            ([], ("", "")),
+            (["Some text."], ("", "")),
+            (["- Observation date: 2026-12-01"], ("2026-12-01", "")),
+            (["- Observed: works", "- Observation date: 2026-12-01"], ("2026-12-01", "works")),
+            (["- Observed: works", "  - in 10 runs", "", "  and later", "", "Other text."], ("", "works\nin 10 runs\nand later")),
+            (["- Observed:", "", "Other text."], ("", "")),
+            (["- Observation date: 2026-12-01", "- Observation date: 2027-02-01"], ("2027-02-01", "")),
+        ):
+            with self.subTest(lines=lines):
+                self.assertEqual(scan._read_entry_fields(lines, scan.PolicyConfig()), expected)
+
+    def test_read_entry_fields_with_configured_labels(self) -> None:
+        cfg = scan.PolicyConfig(due_label="Due:", observed_label="Result:")
+        lines = ["- Observation date: 2026-12-01", "- **Due**: 5 runs", "- Result: works"]
+        self.assertEqual(scan._read_entry_fields(lines, cfg), ("5 runs", "works"))
+
+
 class TestInvalidDueDate(unittest.TestCase):
     def _scan_due(self, due: str, observed: str = "(empty)") -> dict:
         return scan_decisions(f"### 2026-11-01 Sample\n- Observation date: {due}\n- Observed: {observed}\n")
