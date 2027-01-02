@@ -409,14 +409,17 @@ def load_retro_history(
 
     latest_valid_meta_run: dict[str, Any] | None = None
     earliest_valid_meta_run: dict[str, Any] | None = None
+    # A carry-forward record only holds later answers: it scanned nothing, so it is not the last review.
+    last_scanned_run: dict[str, Any] | None = None
     latest_ledger: dict[str, dict[str, Any]] = {}
-    last_retro_item_ids: set[str] = set()
 
     for r in retro_runs:
         if r["meta"] is not None:
             if earliest_valid_meta_run is None:
                 earliest_valid_meta_run = r
             latest_valid_meta_run = r
+            if r["meta"].get("scanner", "").casefold() != "carry-forward":
+                last_scanned_run = r
 
         row_as_of = (
             r["meta"]["as-of"]
@@ -440,12 +443,17 @@ def load_retro_history(
                 "recorded_violations": int(viol_m.group(1)) if viol_m else None,
             }
 
+    if last_scanned_run is not None:
+        last_retro_as_of = last_scanned_run["meta"]["as-of"]
+        last_retro_run_key = last_scanned_run["run_key"]
+        last_retro_item_ids = {row["item_id"].strip() for row in last_scanned_run["rows"]}
+    else:
+        last_retro_as_of = None
+        last_retro_run_key = None
+        last_retro_item_ids = set()
+
     if latest_valid_meta_run is not None:
         meta = latest_valid_meta_run["meta"]
-        last_retro_as_of = meta["as-of"]
-        last_retro_run_key = latest_valid_meta_run["run_key"]
-        last_retro_item_ids = {row["item_id"].strip() for row in latest_valid_meta_run["rows"]}
-
         cutoff_val = meta.get("cutoff")
         if _parse_iso_date(cutoff_val) is None:
             earliest_as_of = _parse_iso_date(earliest_valid_meta_run["meta"]["as-of"])
@@ -463,8 +471,6 @@ def load_retro_history(
         else:
             older_down_to = raw_older
     else:
-        last_retro_as_of = None
-        last_retro_run_key = None
         cutoff_val = (as_of - timedelta(days=cfg.initial_recent_days)).isoformat()
         recent_up_to = None
         older_down_to = None
