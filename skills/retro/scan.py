@@ -299,6 +299,13 @@ def parse_frontmatter(text: str, source_name: str, warnings: list[str]) -> tuple
     return data, body
 
 
+def _frontmatter_text(fm: dict[str, Any], key: str, default: str = "") -> str:
+    """Return a value as stripped text, or the default when it is missing, blank or a list."""
+    # parse_frontmatter stores a blank value as an empty list, since a block list may follow it.
+    value = fm.get(key)
+    return (value.strip() if isinstance(value, str) else "") or default
+
+
 def _extract_section(body: str, heading: str) -> str:
     target = heading.strip().casefold()
     in_section = False
@@ -431,10 +438,9 @@ def load_retro_history(
                 warnings.append(f"Could not read run record {run_key}: {exc}")
                 continue
             fm, body = parse_frontmatter(text, run_key, warnings)
-            skill = str(fm.get("skill", "")).strip().casefold()
-            if skill != "retro":
+            if _frontmatter_text(fm, "skill").casefold() != "retro":
                 continue
-            outcome = str(fm.get("outcome", "")).strip().casefold()
+            outcome = _frontmatter_text(fm, "outcome").casefold()
             if outcome in ("blocked", "cancelled"):
                 continue
             result_sec = _extract_section(body, "Result")
@@ -865,10 +871,10 @@ def scan_feedback(
             warnings.append(f"Could not read feedback file {rel_name}: {exc}")
             continue
         fm, _body = parse_frontmatter(text, rel_name, warnings)
-        fb_id = str(fm.get("id") or path.stem).strip()
+        fb_id = _frontmatter_text(fm, "id", path.stem)
         item_id = f"fb:{fb_id}"
-        status = str(fm.get("status", "prose")).strip().casefold()
-        check_val = str(fm.get("check", "none")).strip()
+        status = _frontmatter_text(fm, "status", "prose").casefold()
+        check_val = _frontmatter_text(fm, "check", "none")
         violations_raw = fm.get("violations", [])
         if isinstance(violations_raw, list):
             violations = [str(v).strip() for v in violations_raw if str(v).strip()]
@@ -881,14 +887,14 @@ def scan_feedback(
             closed_ids.add(item_id)
             continue
 
-        if check_val and check_val.casefold() not in ("none", "-", ""):
+        if check_val.casefold() not in ("none", "-"):
             closed_ids.add(item_id)
             warnings.append(
                 f"Feedback {item_id} has check='{check_val}' while status is '{status}'; treating as closed."
             )
             continue
 
-        fb_date = str(fm.get("date", "")).strip()
+        fb_date = _frontmatter_text(fm, "date")
         parsed_d = _parse_iso_date(fb_date) or _parse_iso_date(path.stem)
         fb_date_str = parsed_d.isoformat() if parsed_d else "0000-00-00"
 
@@ -899,10 +905,10 @@ def scan_feedback(
             "file": rel_name,
             "date": fb_date_str,
             "domains": fm.get("domains", []) if isinstance(fm.get("domains"), list) else [],
-            "target": str(fm.get("target", "")).strip(),
-            "rule": str(fm.get("rule", "")).strip(),
+            "target": _frontmatter_text(fm, "target"),
+            "rule": _frontmatter_text(fm, "rule"),
             "status": status,
-            "check": check_val or "none",
+            "check": check_val,
             "violations": violations,
             "violations_count": len(violations),
         }
@@ -1047,7 +1053,7 @@ def scan_runs(
                 warnings.append(f"Could not read run record {run_key}: {exc}")
                 continue
             fm, body = parse_frontmatter(text, run_key, warnings)
-            if str(fm.get("skill", "")).strip().casefold() == "retro":
+            if _frontmatter_text(fm, "skill").casefold() == "retro":
                 continue
             run_date = _normalize_run_date(fm, path)
             rec = {

@@ -210,6 +210,46 @@ class TestByteOrderMark(unittest.TestCase):
         self.assertEqual(result, self._scan("utf-8"))
 
 
+class TestFeedbackFrontmatter(unittest.TestCase):
+    def _scan_note(self, *fields: str) -> dict:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "feedback").mkdir()
+            (area / "feedback" / "2026-12-30-note.md").write_text(
+                "---\n" + "".join(f"{field}\n" for field in fields) + "---\n", encoding="utf-8"
+            )
+            return scan.scan_area(area, AS_OF)
+
+    def test_a_blank_value_reads_as_a_missing_one(self) -> None:
+        fields = {
+            "id": "2026-12-30-note",
+            "date": "2026-12-30",
+            "target": "note",
+            "rule": "Ask first",
+            "status": "prose",
+            "check": "none",
+        }
+        defaults = {"target": "", "rule": ""}
+        for blank in fields:
+            for value in ("", '""', "[]"):
+                with self.subTest(blank=blank, value=value):
+                    result = self._scan_note(
+                        *(f"{key}: {value if key == blank else text}".rstrip() for key, text in fields.items())
+                    )
+                    self.assertEqual(result["warnings"], [])
+                    (note,) = result["feedback"]["recent_prose"]
+                    expected = {**fields, blank: defaults.get(blank, fields[blank])}
+                    self.assertEqual({key: note[key] for key in fields}, expected)
+
+    def test_a_filled_check_still_closes_the_note(self) -> None:
+        result = self._scan_note("date: 2026-12-30", "status:", "check: C01")
+        self.assertEqual(result["feedback"]["recent_prose"], [])
+        self.assertEqual(
+            result["warnings"],
+            ["Feedback fb:2026-12-30-note has check='C01' while status is 'prose'; treating as closed."],
+        )
+
+
 class TestCodeBlocksAndComments(unittest.TestCase):
     OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
 
