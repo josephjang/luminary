@@ -769,9 +769,7 @@ def write(path, text):
 
 
 def main(arguments=None):
-    # As in kma.py, the encoding of the console may not hold Korean.
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors=stream.errors)
+    kma.utf8_output()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("code")
     for name in ("--expect", "--place", "--output"):
