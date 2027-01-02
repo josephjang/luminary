@@ -253,7 +253,7 @@ def read_daily(code, expect, now):
     if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in found):
         try:
             read_feed(code, expect)
-        except (CheckFailed, OSError, http.client.HTTPException, ValueError, ET.ParseError) as error:
+        except FAILURES as error:
             raise CheckFailed(
                 f"neither a search nor the hourly feed confirms '{expect}' with the code {code}: {error}"
             ) from None
