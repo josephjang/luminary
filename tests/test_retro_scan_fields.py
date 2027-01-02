@@ -291,9 +291,13 @@ class TestRecordDate(unittest.TestCase):
 
 
 class TestRecallMissesInCorrections(unittest.TestCase):
-    def _count(self, corrections: str) -> int:
+    def _count(self, corrections: str, empty_markers: str = "none") -> int:
         with tempfile.TemporaryDirectory() as td:
             area = Path(td)
+            (area / "policies").mkdir()
+            (area / "policies" / "retro.md").write_text(
+                f"## Decision fields\n- empty markers: {empty_markers}\n", encoding="utf-8"
+            )
             (area / "runs").mkdir()
             (area / "runs" / "2027-01-01-work.md").write_text(
                 f"---\ndate: 2027-01-01\n---\n## Corrections\n{corrections}\n", encoding="utf-8"
@@ -323,6 +327,17 @@ class TestRecallMissesInCorrections(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(self._count(f"- {text}"), 1)
+
+    def test_markers_from_the_policy(self) -> None:
+        for marker, text, count in (
+            ("tbd .", "recall miss: tbd .", 0),
+            ("tbd .", "recall miss: false", 0),
+            ("tbd .", "recall miss: in a context note", 1),
+            # A marker of punctuation only says nothing about the text after the label.
+            ("...", "recall miss: (in a context note)", 1),
+        ):
+            with self.subTest(marker=marker, text=text):
+                self.assertEqual(self._count(f"- {text}", marker), count)
 
 
 class TestCodeBlocksAndComments(unittest.TestCase):
@@ -444,6 +459,26 @@ class TestObservedFieldWithAnEmptyMarker(unittest.TestCase):
         self.assertEqual(
             [d["item_id"] for d in overdue], ["dec:2026-11-01-d1", "dec:2026-11-02-d2", "dec:2026-11-03-d3"]
         )
+
+    def test_a_policy_marker_matches_its_own_text(self) -> None:
+        for marker in ("tbd .", "tbd.", "TBD", " tbd : ", "n/a ;", "..."):
+            with self.subTest(marker=marker), tempfile.TemporaryDirectory() as td:
+                area = Path(td)
+                (area / "policies").mkdir()
+                (area / "policies" / "retro.md").write_text(
+                    f"## Decision fields\n- empty markers: {marker}\n", encoding="utf-8"
+                )
+                (area / "decisions.md").write_text(
+                    f"### 2026-11-01 Sample\n- Observation date: 2026-12-01\n- Observed: {marker}\n\n"
+                    f"### 2026-11-02 No date\n- Observation date: {marker}\n- Observed: (empty)\n",
+                    encoding="utf-8",
+                )
+                result = scan.scan_area(area, AS_OF)
+                self.assertEqual(
+                    [d["item_id"] for d in result["decisions"]["overdue_date"]], ["dec:2026-11-01-sample"]
+                )
+                self.assertEqual(result["decisions"]["no_due_count"], 1)
+                self.assertEqual(result["warnings"], [])
 
     def test_no_warning_before_the_due_date(self) -> None:
         for due in ("2027-02-01", "after the release", "none"):
