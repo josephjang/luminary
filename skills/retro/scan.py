@@ -71,6 +71,11 @@ class LedgerState(Enum):
     READY = "ready"  # deferred or queued, and due: listed in continuity_items only
 
 
+def _normalize_marker(text: str) -> str:
+    """Return the form in which an empty marker and the text checked against it are compared."""
+    return text.strip().rstrip(".,:;").strip().casefold()
+
+
 @dataclass
 class PolicyConfig:
     entry_heading: str = "### "
@@ -87,6 +92,10 @@ class PolicyConfig:
     queued_revisit_days: int = 14
     project_candidates: str = "separate"
     health_digest: bool = True
+
+    def normalized_empty_markers(self) -> set[str]:
+        """Return the markers as _normalize_marker gives them, without those of punctuation only."""
+        return {_normalize_marker(marker) for marker in self.empty_markers} - {""}
 
 
 def _line_end(text: str, pos: int) -> int:
@@ -598,12 +607,8 @@ def _unicode_slug(text: str) -> str:
 
 
 def _is_empty_marker(value: str, empty_markers_cf: set[str]) -> bool:
-    cleaned = value.strip().rstrip(".,:;").strip().casefold()
-    if not cleaned:
-        return True
-    if cleaned in empty_markers_cf:
-        return True
-    return False
+    marker = _normalize_marker(value)
+    return not marker or marker in empty_markers_cf
 
 
 def _is_empty_observation(observed: str, empty_markers_cf: set[str]) -> bool:
@@ -742,7 +747,7 @@ def scan_decisions(
     include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
-    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip(" .,:;")}
+    empty_markers_cf = cfg.normalized_empty_markers()
     closed_ids: set[str] = set()
     dues: dict[str, dict[str, Any]] = {}
     raw = ""
@@ -1031,8 +1036,7 @@ def scan_runs(
     history: dict[str, Any],
     include_deferred: bool,
 ) -> dict[str, Any]:
-    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
-    empty_markers_cf.update({"none", "no", "false"})
+    empty_markers_cf = cfg.normalized_empty_markers() | {"none", "no", "false"}
 
     cutoff = history["cutoff"]
     recent_up_to = history["recent_up_to"]
