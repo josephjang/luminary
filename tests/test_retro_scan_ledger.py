@@ -336,6 +336,91 @@ class TestRecentBatch(LedgerCase):
         self.assertIn("recent scanned 2 (2 with candidates, remaining 1)", scan._format_text(self.scan()))
 
 
+class TestWatermarkPerRun(LedgerCase):
+    """The watermark to record when the review stops at a run."""
+
+    def test_recent_watermarks(self) -> None:
+        a, b, c = (f"2026/2026-12-{day}-x.md" for day in (27, 28, 29))
+        d, e = "2026/2026-12-30-x.md", "2027/2027-01-02-x.md"
+        days = {a: "2026-12-27", b: "2026-12-28", c: "2026-12-29", d: "2026-12-30", e: "2027-01-02"}
+        for keys, previous, expected in (
+            ([], None, []),
+            ([a, b, c], None, [a, b, c]),
+            ([c, d, e], None, [c, c, c]),
+            ([d, e], None, ["none", "none"]),
+            ([d, e], a, [a, a]),
+        ):
+            with self.subTest(keys=keys, previous=previous):
+                runs = [(key, days[key]) for key in keys]
+                self.assertEqual(scan._recent_watermarks(runs, previous, AS_OF), expected)
+
+    def test_a_run_dated_in_the_open_days_moves_nothing(self) -> None:
+        runs = [("2026/2026-12-26-x.md", "2026-12-26"), ("2026/2026-12-27-x.md", "2026-12-30")]
+        self.assertEqual(scan._recent_watermarks(runs, None, AS_OF), ["2026/2026-12-26-x.md"] * 2)
+
+    def test_older_watermarks(self) -> None:
+        for keys, remaining, expected in (
+            ([], 0, []),
+            ([], 3, []),
+            (["c", "b"], 1, ["c", "b"]),
+            (["c", "b"], 0, ["c", "exhausted"]),
+            (["c"], 0, ["exhausted"]),
+        ):
+            with self.subTest(keys=keys, remaining=remaining):
+                self.assertEqual(scan._older_watermarks(keys, remaining), expected)
+
+    def write_runs(self, *runs: tuple[str, int]) -> None:
+        for day, candidates in runs:
+            learned = "- candidate mechanism: idea\n" * candidates
+            self.write(f"runs/{day[:4]}/{day}-x.md", f"---\ndate: {day}\n---\n## Learned\n{learned}")
+
+    def test_stopping_at_any_run_leaves_the_rest_for_the_next_scan(self) -> None:
+        self.write("policies/retro.md", "## Batch limits\n- older_runs: 3\n")
+        self.write_runs(
+            ("2026-12-20", 1),
+            ("2026-12-21", 1),
+            ("2026-12-22", 0),
+            ("2026-12-23", 1),
+            ("2026-12-26", 1),
+            ("2026-12-27", 0),
+            ("2026-12-28", 1),
+            ("2026-12-29", 1),
+            ("2026-12-31", 1),
+        )
+        first = self.scan()
+        cutoff = first["watermarks"]["cutoff"]
+        for bucket, position, other in (
+            ("recent_runs_with_candidates", "recent_up_to", "older_down_to exhausted"),
+            ("older_runs_with_candidates", "older_down_to", "recent_up_to none"),
+        ):
+            listed = first["runs"][bucket]
+            self.assertGreater(len(listed), 1)
+            for n, last in enumerate(listed):
+                with self.subTest(bucket=bucket, last=last["run_key"]):
+                    self.retro(
+                        "2027-01-01", positions=f"cutoff {cutoff} | {position} {last['watermark_if_last']} | {other}"
+                    )
+                    left = [run["run_key"] for run in self.scan()["runs"][bucket]]
+                    for run in listed[n + 1 :]:
+                        self.assertIn(run["run_key"], left)
+                    # Inspected runs do not return, except those of the open days
+                    for run in listed[: n + 1]:
+                        self.assertEqual(run["run_key"] in left, run["date"] >= "2026-12-30")
+
+    def test_the_last_listed_run_may_leave_runs_without_candidates(self) -> None:
+        self.write_runs(("2026-12-22", 0), ("2026-12-23", 1), ("2026-12-27", 1), ("2026-12-28", 0))
+        result = self.scan()
+        runs, watermarks = result["runs"], result["watermarks"]
+        self.assertEqual(
+            [run["watermark_if_last"] for run in runs["recent_runs_with_candidates"]], ["2026/2026-12-27-x.md"]
+        )
+        self.assertEqual(watermarks["suggested_recent_up_to"], "2026/2026-12-28-x.md")
+        self.assertEqual(
+            [run["watermark_if_last"] for run in runs["older_runs_with_candidates"]], ["2026/2026-12-23-x.md"]
+        )
+        self.assertEqual(watermarks["suggested_older_down_to"], "exhausted")
+
+
 class TestLateRuns(LedgerCase):
     """Records that arrive after the retro that read the runs of their day."""
 

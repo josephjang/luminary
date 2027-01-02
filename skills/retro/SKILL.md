@@ -81,7 +81,12 @@ Work strictly in memory before asking the user; make no edits yet.
 5. **Apply `agenda_soft_cap` atomically**:
    - Order agenda items: (1) ready deferred items and elapsed `queued-*` reminders, (2) overdue and triggered `event_due` decisions, (3) repeated, resurfaced/recent, and older-batch `prose` feedback, (4) Luminary candidate principles and mechanisms.
    - Cap the presented decision agenda at the policy's `agenda_soft_cap` (default `10`).
-   - When truncating recent or older runs for the soft cap, include or defer each run **atomically as a whole** (never split a run's candidates across watermarks). Compute final `recent_up_to` (sealing only inspected recent runs dated more than 3 days before the as-of date, else the previous value) and `older_down_to` (oldest inspected older run, or `exhausted` when none remain) strictly from runs actually inspected before truncation.
+   - When truncating recent or older runs for the soft cap, take the runs in the order the scanner lists them, and include or defer each run **atomically as a whole** (never split a run's candidates across watermarks).
+   - Copy the final `recent_up_to` and `older_down_to` from the scanner; never compute them. Decide for `recent_runs_with_candidates` and `older_runs_with_candidates` separately:
+     - every listed run was inspected, or none is listed: `watermarks.suggested_recent_up_to` / `watermarks.suggested_older_down_to`;
+     - the soft cap ended the list earlier: the `watermark_if_last` of the last run inspected;
+     - runs are listed but none was inspected: `watermarks.previous_recent_up_to` / `watermarks.previous_older_down_to`.
+   - After a fallback scan, which gives no such values, set them by the definitions in the Vocabulary, from the runs actually inspected.
 
 ## 3. Present and Decide
 
@@ -105,7 +110,7 @@ When the runtime has no interactive question tool (or nobody is present to answe
 
 - Present the numbered agenda and informational lines in chat text.
 - Write no learning-record edits yet (skip Stage 4).
-- Write the `skill: retro` run record with `outcome: partial`, recording every presented item as `defer` with its context and proposed options, and keeping the computed `cutoff`, `recent_up_to`, and `older_down_to`.
+- Write the `skill: retro` run record with `outcome: partial`, recording every presented item as `defer` with its context and proposed options, and keeping the scan's `cutoff` and the `recent_up_to` and `older_down_to` of Stage 2.
 - Handle the user's subsequent chat replies through "Later answers".
 
 ## 4. Close Learning Records
@@ -166,7 +171,7 @@ When the user answers deferred items or revises an earlier retro outcome:
 2. Every vault write (`decisions.md`, `principles.md`, `feedback/<id>.md`, `<area>/policies/<skill>.md`) requires explicit user approval and an immediate re-read before editing.
 3. No repository code, script, template, `AGENTS.md`, or skill procedure is edited during a retro run.
 4. No standalone mutable retro-queue or index file is created in the vault; continuity lives solely in append-only `skill: retro` run records.
-5. Runs of the last 3 days (the as-of date and the 3 days before it) are never sealed behind `recent_up_to`, `recent_up_to` never moves back, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
+5. Runs of the last 3 days (the as-of date and the 3 days before it) are never sealed behind `recent_up_to`, `recent_up_to` never moves back, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs: the recorded watermark is the scanner's value for the last run inspected.
 6. Every member of a clustered agenda item receives its own canonical `item_id` row in the ledger.
 7. Later answers edit a retro run record in place only when this session created it and no newer retro has a row for an answered item; otherwise they write a new carry-forward `skill: retro` run record, and never edit another session's.
 8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro, and a shipped mechanism is not closed as `adopted` while its entry is missing.
