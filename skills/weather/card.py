@@ -123,8 +123,10 @@ class Forecast:
             if self.hours[other].at - self.hours[one].at <= PAUSE:
                 self.wet[one:other] = [True] * (other - one)
         # Whether rain or snow in the next hour has begun before it. The hours that are over say so, if the feed has them.
+        # Just after an issue it has none and can start more than one hour from now: the time until then is unknown.
         over, next_hour = [hour for hour in hourly.hours if hour.at <= now], self.hours[0].at
-        self.begun = (all(hour.at != next_hour - timedelta(hours=1) for hour in over)
+        self.begun = ((next_hour - now <= timedelta(hours=1)
+                       and all(hour.at != next_hour - timedelta(hours=1) for hour in over))
                       or any(kind_of(hour.sky) in WET and next_hour - hour.at <= PAUSE for hour in over))
 
     def day(self, date):
