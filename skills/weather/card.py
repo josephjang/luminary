@@ -93,6 +93,7 @@ class Condition(NamedTuple):
     word: str
     half: str = ""  # the half of the day that the condition is of, when only that half is wet
     chance: str | None = None
+    hour: int | None = None  # the hour that the condition is of, when it is of one hour
 
 
 class Forecast:
@@ -145,7 +146,7 @@ class Forecast:
             return Condition(halves[-1].kind, halves[-1].word)
         hour = self.hours[0]
         if hour.at.date() == day.date:
-            return Condition(kind_of(hour.sky), hour.sky, "", f"{hour.chance:g}")
+            return Condition(kind_of(hour.sky), hour.sky, "", f"{hour.chance:g}", hour.at.hour)
         return Condition(None, "-")
 
     def name(self, day, tomorrow=False):
@@ -416,8 +417,9 @@ ICONS = {
 }
 
 
-def icon_of(kind, hour=None):
-    return "clear-night" if kind == "clear" and hour is not None and not 6 <= hour < 19 else kind
+def icon_of(condition):
+    night = condition.hour is not None and not 6 <= condition.hour < 19
+    return "clear-night" if condition.kind == "clear" and night else condition.kind
 
 
 class Drawing:
@@ -443,22 +445,22 @@ class Drawing:
         self.parts.append(f'<g data-icon="{kind}" transform="translate({x - size / 2:.1f},{y - size / 2:.1f}) '
                           f'scale({size / 48:.4f})">{ICONS[kind](self.colours)}</g>')
 
-    def condition(self, kind, word, x, y, size, hour=None):
+    def condition(self, condition, x, y, size):
         """The icon of a condition, or the word alone when it has none."""
-        if kind:
-            self.icon(icon_of(kind, hour), x, y, size)
+        if condition.kind:
+            self.icon(icon_of(condition), x, y, size)
         else:
-            self.text(x, y + 6, word, 18, anchor="middle", weight=800, room=size * 2)
+            self.text(x, y + 6, condition.word, 18, anchor="middle", weight=800, room=size * 2)
 
 
 def figures(drawing, plan, x, y, size, room, icon_size, icon_y, word_y, word_size, icon_x):
     """The largest type on a today card or a day card, each item placed after the one before. Returns the right edge."""
     if plan.kind == "today":
         hour = plan.view.hours[0]
-        large, small, condition, at = degrees(hour.temperature), "", Condition(kind_of(hour.sky), hour.sky), hour.at.hour
+        large, small, condition = degrees(hour.temperature), "", Condition(kind_of(hour.sky), hour.sky, hour=hour.at.hour)
     else:
         day = plan.view.days[[day.date for day in plan.view.days].index(plan.marked[0])]
-        large, small, condition, at = degrees(day.high), degrees(day.low), plan.view.condition(day), None
+        large, small, condition = degrees(day.high), degrees(day.low), plan.view.condition(day)
     gap = 18
     across = [width(large, size, TIGHT * size), width(small, size * 0.45), max(icon_size, width(condition.word, word_size))]
     scale = min(1, room / (sum(across) + gap * (2 if small else 1)))
@@ -470,7 +472,7 @@ def figures(drawing, plan, x, y, size, room, icon_size, icon_y, word_y, word_siz
         right += across[1] + gap
     middle = max(right + across[2] / 2, min(icon_x, x + room - across[2] / 2))
     if condition.kind:
-        drawing.icon(icon_of(condition.kind, at), middle, icon_y, icon_size)
+        drawing.icon(icon_of(condition), middle, icon_y, icon_size)
     drawing.text(middle, word_y, condition.word, word_size, anchor="middle", weight=800)
     return middle + across[2] / 2
 
@@ -529,7 +531,7 @@ def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
         drawing.text(middle, y0 + 26, f"{weekday(day.date)} {day.date.month}/{day.date.day}", day_size,
                      "ink" if strong else "mute", "middle", 800 if strong else 500, room=column - 14)
         if icons:
-            drawing.condition(condition.kind, condition.word, middle, y0 + 52, 34)
+            drawing.condition(condition, middle, y0 + 52, 34)
         ends = (top + (highest - float(value)) / spread * (bottom - top) for value in (day.high, day.low))
         start, length = at_least(*ends, top, bottom)
         drawing.rect(middle - 8, start, 16, length, 8, "accent" if wet else "bar")
@@ -565,7 +567,7 @@ def week_in_rows(drawing, plan, y0, row):
             drawing.rect(*box, "accent", outline=True)
         strong = wet or marked or i == 0
         drawing.text(left, middle + 9, names[i], 26, "ink" if strong else "mute", weight=800 if strong else 500)
-        drawing.condition(condition.kind, condition.word, icon_x, middle, 40)
+        drawing.condition(condition, icon_x, middle, 40)
         if wet:
             drawing.text(note_x, middle + 7, notes[i], 20, "accent", weight=800)
         ends = (start_x + (float(value) - lowest) / spread * (end_x - start_x) for value in (day.low, day.high))
@@ -588,7 +590,7 @@ def panels(drawing, plan, shape, x0, y, across, gap):
         drawing.text(x + 28, y + 44, f"{name}{short if shape == 'landscape' or not name else ''}{weekday(day.date)}", 26, weight=800)
         middle = x + wide - max(78, 20 + group / 2)
         if panel.condition.kind:
-            drawing.icon(panel.condition.kind, middle, y + 82, 96)
+            drawing.icon(icon_of(panel.condition), middle, y + 82, 96)
         drawing.text(middle, y + 162, panel.words[shape], 26, "accent" if wet else "ink", "middle", 800)
         drawing.text(x + 24, y + 166, degrees(day.high), high_size, weight=800, spacing=TIGHT)
         drawing.text(x + 30, y + 212, f"최저 {degrees(day.low)}", 30, "mute", weight=800)
