@@ -11,6 +11,11 @@ from skills.retro import scan
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+# A home folder on Linux, macOS or Windows (either slash).
+HOME_PATH = re.compile(
+    r"/home/[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+|(?i:[a-z]:[\\/]+users[\\/]+[a-z0-9._-]+)"
+)
+
 
 def _write(path: Path, content: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -473,13 +478,18 @@ class TestRetroContracts(unittest.TestCase):
         ]
         for f in repo_files:
             txt = f.read_text(encoding="utf-8")
-            # No Hangul or machine-specific vault paths in repository files
+            # No Hangul and no absolute home path in repository files
             self.assertFalse(
                 any("\uac00" <= ch <= "\ud7a3" for ch in txt),
                 f"Found non-English Hangul text in repository file {f}",
             )
-            self.assertNotIn("Vault 25", txt)
-            self.assertNotIn("ehlegeth", txt)
+            self.assertIsNone(HOME_PATH.search(txt), f"Found an absolute home path in repository file {f}")
+
+    def test_home_path_pattern_finds_every_platform(self) -> None:
+        for text in ("/home/sam/x", "/Users/sam/x", "C:\\Users\\sam", "C:/Users/sam/x", "d:/users/sam"):
+            self.assertIsNotNone(HOME_PATH.search(text), text)
+        for text in ("<area>/policies/retro.md", "/home/<name>/notes", "skills/retro/scan.py"):
+            self.assertIsNone(HOME_PATH.search(text), text)
 
     def test_repo_wiring_and_templates(self) -> None:
         agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
