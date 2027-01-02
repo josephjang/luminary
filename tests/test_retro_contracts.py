@@ -156,6 +156,18 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("structured: false", cands)
         self.assertIn("set `candidate-principle` or `candidate-mechanism` from the bullet's actual text", cands)
 
+    def test_re_review_fixes_parenthesized_recall_miss_and_check_outcome(self) -> None:
+        from skills.retro import scan
+
+        markers = scan.PolicyConfig().normalized_empty_markers() | {"none", "no", "false"}
+        self.assertFalse(scan._has_positive_recall_miss("- recall miss: (empty)", markers))
+        self.assertTrue(scan._has_positive_recall_miss("- recall miss (in context note)", markers))
+        outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
+        self.assertIn("`check`", outcomes)
+        continuity = _between(self.synthesize, "1. **Continuity items", "2. **Decisions")
+        self.assertIn("`run_key`", continuity)
+        self.assertNotIn("`last_run`", continuity)
+
 
 if __name__ == "__main__":
     unittest.main()
