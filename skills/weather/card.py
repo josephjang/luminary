@@ -312,7 +312,7 @@ class Plan(NamedTuple):
     marked: list  # the asked days, which the week block outlines
     chart: list
     chart_end: datetime | None
-    asked: list  # the days whose low and high the text needs
+    asked: list  # the days whose low and high the text needs, and on a day card also the large figures
     panels: list
     source: str
 
@@ -513,7 +513,7 @@ def figures(drawing, plan, *, x, y, size, room, icon_size, icon_y, word_y, word_
         hour = plan.view.hours[0]
         large, small, condition = degrees(hour.temperature), "", condition_of_hour(hour)
     else:
-        day = plan.view.day(plan.marked[0])
+        day = plan.asked[0]
         large, small, condition = degrees(day.high), degrees(day.low), plan.view.condition(day)
     gap = 18
     across = [width(large, size, TIGHT * size), width(small, size * 0.45), max(icon_size, width(condition.word, word_size))]
