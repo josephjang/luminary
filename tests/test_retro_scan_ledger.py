@@ -89,6 +89,19 @@ class TestCarryForwardRecords(LedgerCase):
         self.assertEqual(result["watermarks"]["last_retro_as_of"], "2026-12-28")
         self.assertEqual(ids(result["feedback"]["recent_prose"]), [])
 
+    def test_a_note_of_the_day_of_the_last_retro_is_recent_until_it_has_a_row(self) -> None:
+        for slug in ("settled", "misread", "new"):
+            self.feedback("2026-12-15", slug)
+        self.feedback("2026-12-14", "day-before")
+        self.retro(
+            "2026-12-15",
+            "fb:2026-12-15-settled | feedback | S | kept | violations=0",
+            "fb:2026-12-15-misread | feedback | M | postponed | later",
+        )
+        feedback = self.scan()["feedback"]
+        self.assertEqual(ids(feedback["recent_prose"]), ["fb:2026-12-15-new"])
+        self.assertEqual(ids(feedback["older_prose_batch"]), ["fb:2026-12-14-day-before", "fb:2026-12-15-misread"])
+
 
 class TestCandidatesInOneRecord(LedgerCase):
     def candidates(self, learned: str, *, policy: str = "") -> list[dict]:

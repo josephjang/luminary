@@ -501,11 +501,9 @@ def load_retro_history(
     if last_scanned_run is not None:
         last_retro_as_of = last_scanned_run["meta"]["as-of"]
         last_retro_run_key = last_scanned_run["run_key"]
-        last_retro_item_ids = {row["item_id"].strip() for row in last_scanned_run["rows"]}
     else:
         last_retro_as_of = None
         last_retro_run_key = None
-        last_retro_item_ids = set()
 
     if latest_valid_meta_run is not None:
         meta = latest_valid_meta_run["meta"]
@@ -534,7 +532,6 @@ def load_retro_history(
         "retro_runs_count": len(retro_runs),
         "last_retro_as_of": last_retro_as_of,
         "last_retro_run_key": last_retro_run_key,
-        "last_retro_item_ids": last_retro_item_ids,
         "cutoff": cutoff_val,
         "recent_up_to": recent_up_to,
         "older_down_to": older_down_to,
@@ -848,9 +845,7 @@ def scan_feedback(
     older_prose_candidates: list[dict[str, Any]] = []
 
     latest_ledger = history["latest_ledger"]
-    last_retro_as_of = history["last_retro_as_of"]
-    last_retro_item_ids = history["last_retro_item_ids"]
-    cutoff = history["cutoff"]
+    recent_since = history["last_retro_as_of"] or history["cutoff"]
 
     files: list[Path] = []
     readable = True
@@ -942,11 +937,7 @@ def scan_feedback(
 
         if len(violations) >= 2:
             repeated_prose.append(item)
-        elif (
-            last_retro_as_of is not None
-            and fb_date_str >= last_retro_as_of
-            and item_id not in last_retro_item_ids
-        ) or (last_retro_as_of is None and fb_date_str >= cutoff):
+        elif ledger_row is None and fb_date_str >= recent_since:
             recent_prose.append(item)
         else:
             older_prose_candidates.append(item)
