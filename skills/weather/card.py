@@ -493,7 +493,7 @@ class Drawing:
             self.text(x, y + 6, condition.word, 18, anchor="middle", weight=800, room=size * 2)
 
 
-def figures(drawing, plan, x, y, size, room, icon_size, icon_y, word_y, word_size, icon_x):
+def figures(drawing, plan, *, x, y, size, room, icon_size, icon_y, word_y, word_size, icon_x):
     """The largest type on a today card or a day card, each item placed after the one before. Returns the right edge."""
     if plan.kind == "today":
         hour = plan.view.hours[0]
@@ -640,7 +640,8 @@ def panels(drawing, plan, shape, x0, y, across, gap):
 def landscape(drawing, plan, title):
     full = {"high_size": 34, "day_size": 22, "icons": True}
     if plan.kind in ("today", "day"):
-        edge = figures(drawing, plan, 52, 170, 156, 620, 104, 95, 182, 32 if plan.kind == "today" else 30, 0)
+        edge = figures(drawing, plan, x=52, y=170, size=156, room=620, icon_size=104, icon_y=95, word_y=182,
+                       word_size=32 if plan.kind == "today" else 30, icon_x=0)
         for y, text, size, colour, weight in ((81, title, 19, "mute", 400), (131, plan.headline, 46, "ink", 800),
                                               (163, plan.line, 19, "mute", 400)):
             drawing.text(1152, y, text, size, colour, "end", weight, room=1152 - edge - 40)
@@ -664,7 +665,8 @@ def landscape(drawing, plan, title):
 def portrait(drawing, plan, title):
     drawing.text(40, 62, title, 24, "mute", room=640)
     if plan.kind in ("today", "day"):
-        figures(drawing, plan, 40, 248, 176, 640, 130, 148, 258, 38 if plan.kind == "today" else 34, 560 if plan.kind == "today" else 580)
+        figures(drawing, plan, x=40, y=248, size=176, room=640, icon_size=130, icon_y=148, word_y=258,
+                word_size=38 if plan.kind == "today" else 34, icon_x=560 if plan.kind == "today" else 580)
         drawing.text(40, 326, plan.headline, 44, weight=800, room=640)
         drawing.text(40, 366, plan.line, 22, "mute", room=640)
         if plan.chart:
