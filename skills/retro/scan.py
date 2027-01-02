@@ -1242,6 +1242,13 @@ def _format_text(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def utf8_output() -> None:
+    # Piped output on Windows takes the legacy code page, which may not hold the user's notes, so all output is UTF-8.
+    # A new encoding alone would also make stderr strict, and a message could then end in a traceback.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Read-only scanner for Luminary learning records (retro skill)."
@@ -1282,4 +1289,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    utf8_output()
     raise SystemExit(main())
