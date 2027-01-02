@@ -138,7 +138,12 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 
 ## Requirements
 
-- **R1: Script.** A script in `skills/weather/` draws a card as one SVG file and uses the Python standard library only. It receives the area code with its expected name, and the label of the place. It also receives the asked days or the week, the shape, the theme and the output path. It decides the card from the asked days and does not judge the question. It writes only to the output path.
+- **R1: Script.** A script in `skills/weather/` draws a card as one SVG file and uses the Python standard library only. It receives the area code with its expected name, and the label of the place. It also receives the asked days or the week, the shape, the theme and the output path. It decides the card from the asked days and does not judge the question. The output path is the only place on the disk that it writes to. It prints these facts for the text and the record:
+  - the card, and the hours that its chart shows;
+  - the headline and the line below it;
+  - the low and the high of each asked day, and the hourly temperatures of that day outside them;
+  - the issue times;
+  - on a failure, the reason and the source that failed.
 - **R2: Nothing unchecked.** The script gets its figures through the checks of `kma.py`, and what the commands of `kma.py` print does not change. It always reads both the hourly and the daily forecast. When either fails a check, it writes no card and exits with an error. The answer is then the text answer, from the sources in the order that the procedure already gives.
 - **R3: Cards.** Each question gets the card, or the text only, of the table in "What each question gets".
 - **R4: Blocks.** The blocks show what "The blocks of a card" says, in both shapes. The high and the low of a day always come from the daily forecast, so that the top and the week block agree. This is an exception to the rule for a whole coming day in `skills/weather/SKILL.md`, which prefers the hourly forecast when it has all 24 hours. The procedure names the exception, and an answer without a card keeps the rule.
