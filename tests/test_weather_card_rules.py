@@ -285,7 +285,7 @@ class WeekEmphasisTests(unittest.TestCase):
 
 
 class NextHourTests(unittest.TestCase):
-    """It is 13:02 or later, so the forecast still holds hours that the card leaves out."""
+    """The hourly rows start at 13:00. From then on, the forecast still holds hours that the card leaves out."""
 
     def assert_today(self, view, today, two_days, *words):
         self.assertEqual(headline(view), today)
@@ -304,6 +304,12 @@ class NextHourTests(unittest.TestCase):
     def test_wet_next_hour_has_begun_when_the_forecast_does_not_hold_the_current_hour(self):
         self.assert_today(forecast(span(0, 13, 16, "눈")),
                           "오후 4시까지 눈이 옵니다", "오늘 오후까지 눈이 옵니다", "오후", "까지", "눈")
+
+    def test_wet_next_hour_more_than_one_hour_away_starts_the_snow(self):
+        snow = span(0, 13, 16, "눈")
+        self.assert_today(forecast(snow, now=(2, 11, 59)),
+                          "오후 1시부터 눈이 옵니다", "오늘 오후부터 눈이 옵니다", "오후", "부터", "눈")
+        self.assertEqual(headline(forecast(snow, now=(2, 12, 0))), "오후 4시까지 눈이 옵니다")  # exactly one hour away
 
     def test_short_pause_up_to_now_does_not_start_the_snow_again(self):
         again = lambda hour: headline(forecast({(0, 13): "눈", (0, hour): "눈"}, now=(2, hour - 1, 2)))
