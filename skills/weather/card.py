@@ -208,6 +208,9 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
             return ("내일 " if tomorrow and at.date() > view.today else "") + clock(at.hour)
         return f"{view.name(at.date(), tomorrow)} {part_of_day(at.hour)}"
 
+    def said(when, particle):
+        return Rain([(when, True), (f"{particle} {WET[blend(kinds)][0]} 옵니다", False)], True)
+
     for day in days:
         start = next((i for i in rows if view.hours[i].at.date() == day and view.wet[i]), None)
         if start is not None:
@@ -216,22 +219,21 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
                 end = len(view.hours) - 1
             kinds = view.kinds(range(start, min(end, rows[-1]) + 1))
             if not begun:
-                return Rain([(time(start), True), (f"부터 {WET[blend(kinds)][0]} 옵니다", False)], True)
+                return said(time(start), "부터")
             if end < rows[-1]:
-                return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
+                return said(time(end), "까지")
             if start != rows[0]:
-                return Rain([(view.name(day), True), (f"에 {WET[blend(kinds)][0]} 옵니다", False)], True)
+                return said(view.name(day), "에")
             # No row of the asked days ends it. The hours of a day between the asked ones can show the end.
             last = view.hours[end].at
             if end < len(view.hours) - 1 and last.date() < days[-1] and not hour_named:
-                return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
+                return said(time(end), "까지")
             # On days after the last hour, the daily forecast says how long it goes on.
             for later in view.days:
                 if last.date() + timedelta(days=last.hour == 23) <= later.date <= days[-1] and not hour_named:
                     condition = view.condition(later)
                     if condition.kind not in WET:
-                        until = view.name(later.date - timedelta(days=1), tomorrow)
-                        return Rain([(until, True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
+                        return said(view.name(later.date - timedelta(days=1), tomorrow), "까지")
                     kinds.append(condition.kind)
             return Rain([(f"{WET[blend(kinds)][0]} ", False), ("계속", True), (" 옵니다", False)], True)
         if daily and day != view.today:
