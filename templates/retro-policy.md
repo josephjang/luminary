@@ -23,8 +23,8 @@ updated: YYYY-MM-DD
 
 ## Legacy candidate terms
 
-<!-- Optional localized keywords and negation phrases used when scanning older free-form ## Learned
-     sections that predate the structured "- candidate principle:" / "- candidate mechanism:" convention.
+<!-- Optional localized keywords and negation phrases used to find candidates in the ## Learned bullets
+     that do not start with the structured "- candidate principle:" / "- candidate mechanism:" prefix.
      Merged with built-in English defaults (candidate principle, candidate mechanism, candidate /
      not a candidate, no candidate). -->
 

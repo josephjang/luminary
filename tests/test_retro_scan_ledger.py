@@ -89,5 +89,49 @@ class TestCarryForwardRecords(LedgerCase):
         self.assertEqual(ids(result["feedback"]["recent_prose"]), [])
 
 
+class TestCandidatesInOneRecord(LedgerCase):
+    def candidates(self, learned: str, *, policy: str = "") -> list[dict]:
+        self.write("policies/retro.md", policy)
+        self.write("runs/2027/2027-01-01-mail.md", f"---\ndate: 2027-01-01\n---\n## Learned\n{learned}")
+        runs = self.scan()["runs"]
+        return [c for run in runs["recent_runs_with_candidates"] for c in run["candidates"]] + runs["project_candidates"]
+
+    def test_prefixed_and_unprefixed_candidates_are_both_returned(self) -> None:
+        found = self.candidates(
+            "- The sender was archived again: a candidate policy row.\n"
+            "- The listing was slow.\n"
+            "- candidate mechanism: cache the listing\n"
+            "- This is not a candidate.\n"
+            "- candidate principle: [project: alpha] ask first\n"
+        )
+        self.assertEqual(
+            [(c["item_id"], c["kind"], c["project"], c["text"], c["structured"]) for c in found],
+            [
+                (
+                    "cand:2027-01-01-mail#1",
+                    "candidate-mechanism",
+                    None,
+                    "The sender was archived again: a candidate policy row.",
+                    False,
+                ),
+                ("cand:2027-01-01-mail#3", "candidate-mechanism", None, "cache the listing", True),
+                ("cand:2027-01-01-mail#5", "candidate-principle", "alpha", "ask first", True),
+            ],
+        )
+
+    def test_a_prefixed_candidate_is_kept_whatever_its_text_says(self) -> None:
+        found = self.candidates("- candidate mechanism: flag every note that is not a candidate\n")
+        self.assertEqual(ids(found), ["cand:2027-01-01-mail#1"])
+        self.assertTrue(found[0]["structured"])
+
+    def test_policy_terms_do_not_renumber_candidates(self) -> None:
+        learned = "- A rule idea for senders.\n- candidate mechanism: cache the listing\n"
+        self.assertEqual(ids(self.candidates(learned)), ["cand:2027-01-01-mail#2"])
+        # The user adopts it, then adds a term that also matches the bullet before it.
+        self.retro("2027-01-01", "cand:2027-01-01-mail#2 | candidate-mechanism | Cache | adopted | done")
+        policy = "## Legacy candidate terms\n- candidate terms: rule idea\n"
+        self.assertEqual(ids(self.candidates(learned, policy=policy)), ["cand:2027-01-01-mail#1"])
+
+
 if __name__ == "__main__":
     unittest.main()
