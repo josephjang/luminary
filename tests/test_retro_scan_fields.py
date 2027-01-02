@@ -46,6 +46,29 @@ class TestDecisionFieldLabels(unittest.TestCase):
         self.assertIsNone(scan._match_field_line("- Stra\u00dfen: 5", "Stra\u00dfe:"))
         self.assertIsNone(scan._match_field_line("- Stra", "Stra\u00dfe:"))
 
+    def test_full_width_colons_in_policy_and_decisions(self) -> None:
+        due = "\u89b3\u5bdf\u65e5"
+        observed = "\u7d50\u679c"
+        decisions = (
+            f"### 2026-11-01 Open\n- {due}\uff1a2026-12-01\n- {observed}\uff1a(empty)\n\n"
+            f"### 2026-11-02 Closed\n- {due}: 2026-12-02\n- {observed}\uff1aworks\n\n"
+            f"### 2026-11-03 Notes\n- {due}\uff08note\uff09\uff1a2026-12-03\n- {observed} (note)\uff1a\n"
+        )
+        for colon in (":", "\uff1a"):
+            with self.subTest(policy_colon=colon):
+                dec = self._scan_decisions(due + colon, observed + colon, decisions)
+                self.assertEqual(
+                    [(d["item_id"], d["effective_due_date"]) for d in dec["overdue_date"]],
+                    [("dec:2026-11-01-open", "2026-12-01"), ("dec:2026-11-03-notes", "2026-12-03")],
+                )
+                self.assertEqual(dec["no_due_count"], 0)
+
+    def test_parenthetical_note_must_close_before_the_colon(self) -> None:
+        self.assertEqual(scan._match_field_line("- Due (a: b): 5: x", "Due:"), "5: x")
+        for line in ("- Due (note: 5", "- Due\uff08note\uff1a5", "- Due (note) 5", "- Due 5"):
+            with self.subTest(line=line):
+                self.assertIsNone(scan._match_field_line(line, "Due:"))
+
 
 if __name__ == "__main__":
     unittest.main()

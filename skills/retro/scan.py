@@ -23,6 +23,8 @@ STRUCTURED_CANDIDATE_RE = re.compile(
     r"^\s*[-*]\s+candidate\s+(principle|mechanism)\s*:\s*(?:\[project\s*:\s*([^\]]+)\]\s*)?(.+?)\s*$",
     re.IGNORECASE,
 )
+# What follows a decision field label: an optional parenthetical note, then an ASCII or full-width colon.
+FIELD_VALUE_RE = re.compile(r"(?:[(（][^)）]*[)）]\s*)?[:：](.*)")
 RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
 RETRO_META_RE = re.compile(r"^\s*(?:-\s+)?retro\s*:\s*(.+)$", re.MULTILINE)
 MADE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})")
@@ -523,20 +525,12 @@ def _casefold_prefix_end(text: str, folded_prefix: str) -> int | None:
 def _match_field_line(line: str, label: str) -> str | None:
     stripped = re.sub(r"^\s*[-*]\s+", "", line).strip()
     stripped = stripped.replace("**", "")
-    end = _casefold_prefix_end(stripped, label.strip().rstrip(":").casefold())
+    end = _casefold_prefix_end(stripped, label.strip().rstrip(":：").casefold())
     if end is None:
         return None
     rest = stripped[end:].lstrip()
-    if rest.startswith(":"):
-        return rest[1:].strip()
-    # Handle localized labels that carry a parenthetical note before ':'
-    if rest.startswith("("):
-        close = rest.find(")")
-        if close != -1:
-            after_paren = rest[close + 1 :].lstrip()
-            if after_paren.startswith(":"):
-                return after_paren[1:].strip()
-    return None
+    m = FIELD_VALUE_RE.match(rest)
+    return m.group(1).strip() if m else None
 
 
 def _classify_due_text(
