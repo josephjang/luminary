@@ -71,6 +71,20 @@ class DayOfDateTests(unittest.TestCase):
         self.assertEqual([view.day(date).date for date in dates], dates)
 
 
+class WetKindTests(unittest.TestCase):
+    def test_rows_have_one_wet_kind_or_none(self):
+        view = forecast({(0, 14): "눈", (0, 15): "비", (0, 16): "소나기"})  # row 0 is 13:00
+        for rows, kind in (((), None), ((0,), None), ((0, 4), None), ((1,), "snow"), ((0, 1), "snow"), ((1, 2), "sleet"),
+                           ((2, 3), "rain"), ((3,), "shower")):
+            with self.subTest(rows):
+                self.assertEqual(view.wet_kind(rows), kind)
+
+    def test_chart_of_today_has_the_kind_of_each_hour(self):
+        # The dry hour at 15:00 is within the stretch of snow, and its point is dry all the same.
+        points = card.plan(forecast({(0, 14): "눈", (0, 16): "비/눈"})).chart
+        self.assertEqual([point.wet for point in points], [None, "snow", None, "sleet"] + [None] * 7)
+
+
 class DaysApartTests(unittest.TestCase):
     """Saturday and Thursday are asked, and the hourly rows reach Wednesday 0:00."""
 

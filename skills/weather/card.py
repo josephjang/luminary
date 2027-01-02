@@ -137,6 +137,11 @@ class Forecast:
     def kinds(self, rows):
         return [kind for kind in (kind_of(self.hours[i].sky) for i in rows) if kind in WET]
 
+    def wet_kind(self, rows):
+        """The one wet kind of these rows, or None when they are dry."""
+        kinds = self.kinds(rows)
+        return blend(kinds) if kinds else None
+
     def stretch(self, start):
         """Whether the wet stretch that holds this row has begun before it, and the last row of the stretch."""
         end = start
@@ -379,7 +384,7 @@ def plan(view, days=(), week=None):
     if kind == "today":
         end = max([CHART - 1, *view.rows(asked)])
         rows = range(end + 1)
-        chart = [Point(hour.at, hour.temperature, (view.kinds([i]) or [None])[0]) for i, hour in enumerate(view.hours[:CHART])]
+        chart = [Point(hour.at, hour.temperature, view.wet_kind([i])) for i, hour in enumerate(view.hours[:CHART])]
         next_hour = view.hours[0].at
         title = f"{month_and_day(next_hour)} {weekday(next_hour)}요일 {next_hour.hour}시"
         found = rain(view, rows, sorted({view.hours[i].at.date() for i in rows}), True, tomorrow=True, daily=False)
@@ -398,9 +403,7 @@ def plan(view, days=(), week=None):
             title = ("내일 " if block[1] == day.date else "") + f"{month_and_day(day.date)} {weekday(day.date)}요일"
             line = f"최고 {degrees(day.high)}, 최저 {degrees(day.low)}"
             if len(rows) == 24:
-                pairs = [(i, i + 1) for i in rows[::2]]
-                chart = [Point(view.hours[i].at, view.hours[i].temperature, blend(wet) if (wet := view.kinds(pair)) else None)
-                         for pair in pairs for i in pair[:1]]
+                chart = [Point(view.hours[i].at, view.hours[i].temperature, view.wet_kind((i, i + 1))) for i in rows[::2]]
                 line += f". {wind(view, rows)}"
             else:
                 rows = []
