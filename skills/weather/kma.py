@@ -12,6 +12,8 @@ when the area is the expected one. A word that repeats the word before it is the
 When `find` prints ten areas, a note on stderr says that more may exist; that is not a failure.
 On any failed check the script prints the reason to stderr and exits with 1.
 """
+from __future__ import annotations  # `str | None` is evaluated without it, which fails before Python 3.10
+
 import argparse
 import http.client
 import json
@@ -226,7 +228,7 @@ def read_day(day, is_today):
     morning_chance, afternoon_chance = field("popAmText", rain), field("popPmText", rain)
     one_entry = day.get("midtermForecast") and len(day.get("items") or []) == 1
     whole = bool(one_entry and (morning, morning_chance) == (afternoon, afternoon_chance))
-    return Day(date.fromisoformat(day["date"]), low.removesuffix("℃"), high.removesuffix("℃"),
+    return Day(date.fromisoformat(day["date"]), low[:-1], high[:-1],  # without the ℃ that `degrees` requires
                morning, afternoon, morning_chance, afternoon_chance, whole)
 
 
