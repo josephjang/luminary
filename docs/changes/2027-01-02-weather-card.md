@@ -2,7 +2,7 @@
 
 ## Summary
 
-When a person asks about the weather in general, for a place in Korea, the answer shows a card next to a short text. A card is one picture: the temperature in large type, the hours as a curve, and a week of highs and lows. What was asked decides the card: today, one other day, two days or the whole week. A new script in the `weather` skill draws it from the forecast data that the skill already checks. The card goes into the reply to the chat that asked, in a wide shape for a desktop chat and a tall shape for Discord. A question about one thing, such as the need for an umbrella, still gets text only, and other skills receive what they receive today.
+When a person asks about the weather in general, for a place in Korea, the answer shows a card next to a short text. A card is one picture: the temperature in large type, the hours as a curve, and a week of highs and lows. What was asked decides the card: today, one other day, two days, or a longer range up to a week. A new script in the `weather` skill draws it from the forecast data that the skill already checks. The card goes into the reply to the chat that asked, in a wide shape for a desktop chat and a tall shape for Discord. A question about one thing, such as the need for an umbrella, still gets text only, and other skills receive what they receive today.
 
 ## Problem
 
@@ -58,11 +58,14 @@ The asked days are the days that the question names and that are not over. "The 
 | One other day, and the hourly forecast has all its 24 hours | The high, the low and the condition of that day | That day, every second hour from 0:00 | Compact, with the day marked |
 | One other day, and the hourly forecast does not have all its hours | The same | None | Full, in the space of both, with the day marked |
 | Two days, such as a weekend | One panel for each day: its high, its low and its condition | None | Full, with both days marked |
-| Three to six days | See the first open question | | |
-| The whole week, or the coming days without a number | The headline only | None | Full and largest |
-| A day after the last day of the week block | Text only | | |
+| Three or more days, all of them in the week block | The headline only | None | Full and largest, with the asked days marked |
+| "This week" | The headline only | None | Full and largest, with the remaining days of this week marked |
+| A whole week, or the coming days without a number | The headline only | None | Full and largest |
+| Days of which one or more are after the last day of the week block | Text only | | |
 | Only days that are over, such as yesterday | Text only | | |
 | One thing | Text only | | |
+
+A week runs from Monday to Sunday. "This week" is always the week card, also on a Saturday or a Sunday. "Next week" lies in the week block only when it is asked on a Sunday. On every other day it gets text only.
 
 Two places in one question get one card each. The rest of this proposal calls the cards the today card, the day card, the two-day card and the week card.
 
@@ -105,7 +108,7 @@ The script makes the headline from rules. A wet hour or half is one with a wet c
 
 - Today card: from the next hour to the end of today or the end of the chart, whichever is later.
 - Day card: the 24 hours of that day, or none when it has no chart.
-- Two-day card and week card: every row from the next hour on that lies on an asked day. For the week card, all eight days are asked days.
+- Two-day card and week card: every row from the next hour on that lies on an asked day. On a week card with marked days, the headline is about those days only. On a week card without them, all eight days are asked days. The same holds for "this week" on a Sunday, because today alone leaves no later day to name.
 
 **Step 1: rain or snow.** The script goes through the asked days in order, and the first day with a result gives the headline. A wet hourly row gives the result of its day. On a day without one, a wet half in the daily forecast gives it. For today only the hourly rows count, because the daily forecast also covers hours that are over. The today card uses only its hourly rows, those after midnight included.
 
@@ -193,6 +196,8 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 - **D9: The headline compares another day with today.** The high and the low of an asked day are already in large type, so repeating one adds nothing. The comparison says what the reader would otherwise work out from the week block. Always naming the high was the simpler alternative.
 - **D10: The script prints the facts for the text.** Running the commands of `kma.py` again for the text was rejected. A new forecast can be issued between two reads, and the text and the card would then differ.
 - **D11: A card shows the daily low and high, also where a text answer uses the hourly ones.** The alternative was the hourly range at the top of the day card. The same card would then show two lows for one day, because the week block has only the daily forecast. The cost is that a card and a text answer can differ for a coming day. The text next to the card says so.
+- **D12: Panels for two days only.** Three panels in landscape were the alternative. They do not fit in portrait, so the same question would look different in Discord. Long condition words also leave little space in two panels. The week block already puts the days side by side. Revisit when users ask for a larger view of three days.
+- **D13: No card when an asked day is after the week block.** A week card with the days that it holds was rejected, because a reader who sees only the card misses the others. A week block that starts later was rejected too. Today would leave the card, and the last day of "next week" is not always in the forecast. The cost is that "next week" nearly always gets text only. Revisit when users ask for that card.
 
 ## Risks
 
@@ -204,15 +209,3 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 - **A headline made by rules can miss what matters on an unusual day.** It names only the first rain or snow. The other days are marked in the week block, and the text is next to the card.
 - **The card names the user's place.** On LeapMux and Orca the files stay on the machine until they are removed. On Discord the picture stays in the chat, where its members can see it. The text answer names the same place there.
 - **Chats show images in different ways, and they change.** The knowledge is in the adapter, not in the script.
-
-## Open questions
-
-The user decides these before the implementation. Each answer then moves into the table in "What each question gets".
-
-1. **What does a question about three to six days get?** Two panels fit side by side in both shapes. Three fit only in landscape, and more fit in neither.
-   - The week card with the asked days marked, and a headline about those days only. This is the recommendation: it adds no new block, and one rule covers both shapes.
-   - Three panels in landscape, and the week card in every other case. The same question then looks different in Discord.
-2. **What does a question get when only some of its days are in the week block?** The usual case is "next week": unless it is asked on a Sunday, its last days are after the week block.
-   - Text only. This is the recommendation: it extends the rule for one day after the week block, and no asked day is missing from a card.
-   - The week card with the days it holds, and the other days in the text. A reader who sees only the card misses those days.
-   - A week block that starts later. The daily forecast has about ten days, so this covers "next week" from Friday on. Today then leaves the card, and the comparison with today goes with it.
