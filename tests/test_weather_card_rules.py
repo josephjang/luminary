@@ -85,6 +85,16 @@ class WetKindTests(unittest.TestCase):
         self.assertEqual([point.wet for point in points], [None, "snow", None, "sleet"] + [None] * 7)
 
 
+class BarTests(unittest.TestCase):
+    def test_bar_has_its_least_length_and_stays_on_its_scale(self):
+        bars = {"long enough": ((40, 70), (40, 30)), "exactly the least": ((40, 56), (40, 16)), "short": ((48, 52), (42, 16)),
+                "no length": ((50, 50), (42, 16)), "short at the first point": ((0, 4), (0, 16)),
+                "short at the last point": ((98, 100), (84, 16)), "the whole scale": ((0, 100), (0, 100))}
+        for name, (ends, bar) in bars.items():
+            with self.subTest(name):
+                self.assertEqual(card.at_least(*ends, 0, 100), bar)
+
+
 class DaysApartTests(unittest.TestCase):
     """Saturday and Thursday are asked, and the hourly rows reach Wednesday 0:00."""
 
