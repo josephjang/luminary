@@ -166,10 +166,31 @@ class TestCandidatesInOneRecord(LedgerCase):
             ],
         )
 
-    def test_a_prefixed_candidate_is_kept_whatever_its_text_says(self) -> None:
+    def test_a_negation_phrase_does_not_hide_a_prefixed_candidate(self) -> None:
         found = self.candidates("- candidate mechanism: flag every note that is not a candidate\n")
         self.assertEqual(ids(found), ["cand:2027-01-01-mail#1"])
         self.assertTrue(found[0]["structured"])
+
+    def test_a_prefixed_bullet_with_an_empty_marker_is_no_candidate(self) -> None:
+        for kind in ("principle", "mechanism"):
+            for text in ("none", "None.", "(empty)", "-", "[project: alpha] none"):
+                with self.subTest(kind=kind, text=text):
+                    found = self.candidates(
+                        f"- candidate {kind}: {text}\n- The sender was archived again: a candidate policy row.\n"
+                    )
+                    # The skipped bullet still counts in the numbering.
+                    self.assertEqual(
+                        [(c["item_id"], c["structured"]) for c in found], [("cand:2027-01-01-mail#2", False)]
+                    )
+
+    def test_a_marker_of_the_policy_makes_a_prefixed_bullet_empty(self) -> None:
+        learned = "- candidate principle: n/a\n"
+        self.assertEqual(ids(self.candidates(learned)), ["cand:2027-01-01-mail#1"])
+        self.assertEqual(self.candidates(learned, policy="## Decision fields\n- empty markers: n/a\n"), [])
+
+    def test_a_candidate_that_only_starts_with_a_marker_is_kept(self) -> None:
+        found = self.candidates("- candidate mechanism: none of the senders is checked; check them\n")
+        self.assertEqual(ids(found), ["cand:2027-01-01-mail#1"])
 
     def test_policy_terms_do_not_renumber_candidates(self) -> None:
         learned = "- A rule idea for senders.\n- candidate mechanism: cache the listing\n"
