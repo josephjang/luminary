@@ -14,7 +14,8 @@ updated: YYYY-MM-DD
 
 <!-- How skills/retro/scan.py parses entries in <area>/decisions.md.
      Replace the labels and add empty/none markers in your configured language when your decisions.md
-     is not written in English. Built-in English empty markers ((empty), -, none, pending) always apply too. -->
+     is not written in English. Built-in English empty markers ((empty), -, none, pending) always apply too.
+     A "- candidate principle:" or "- candidate mechanism:" bullet with only an empty marker is no candidate. -->
 
 - entry heading: ###
 - due label: Observation date:

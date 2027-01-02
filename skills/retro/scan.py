@@ -977,6 +977,7 @@ def _extract_candidates_from_learned(
 ) -> list[dict[str, Any]]:
     cand_terms = [t.casefold() for t in cfg.candidate_terms if t.strip()]
     neg_terms = [t.casefold() for t in cfg.negation_terms if t.strip()]
+    empty_markers_cf = cfg.normalized_empty_markers()
     result: list[dict[str, Any]] = []
     # The number in an item_id is the bullet's position among all bullets of the section, so a change
     # of the policy's terms never moves a ledger row to another candidate.
@@ -992,6 +993,8 @@ def _extract_candidates_from_learned(
             kind = f"candidate-{m_structured.group(1).casefold()}"
             project = m_structured.group(2).strip() if m_structured.group(2) else None
             text = m_structured.group(3).strip()
+            if _is_empty_marker(text, empty_markers_cf):  # such as "candidate principle: none"
+                continue
         else:
             text = m_bullet.group(1).strip()
             low = text.casefold()
