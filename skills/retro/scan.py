@@ -680,6 +680,53 @@ def _classify_due_text(
     return ("event_due", None)
 
 
+def _split_entries(text: str, prefix: str) -> list[tuple[str, list[str]]]:
+    """Split the text into entries: each heading without its prefix, and the lines below it."""
+    entries: list[tuple[str, list[str]]] = []
+    for line, in_fence in _iter_markdown_lines(text):
+        if in_fence:
+            line = ""  # not the entry's own text, but it still separates the lines around it
+        if line.startswith(prefix) and not line.startswith(prefix.rstrip() + "#"):
+            entries.append((line[len(prefix) :].strip(), []))
+        elif entries:
+            entries[-1][1].append(line)
+    return entries
+
+
+def _read_entry_fields(lines: list[str], cfg: PolicyConfig) -> tuple[str, str]:
+    """Return the due text and the observed text of an entry, each empty when its field is missing."""
+    due_text = ""
+    observed_parts: list[str] = []
+    in_obs_block = False
+    after_blank = False
+
+    for line in lines:
+        if in_obs_block:
+            if not line.strip():
+                after_blank = True
+                continue
+            indented = re.match(r"\s{2}|\t", line) is not None
+            if indented or (not after_blank and _continues_list_item(line, cfg)):
+                observed_parts.append(re.sub(r"^[-*]\s+", "", line.strip()))
+                after_blank = False
+                continue
+            in_obs_block = False
+
+        due_val = _match_field_line(line, cfg.due_label)
+        if due_val is not None:
+            due_text = due_val
+            continue
+
+        obs_val = _match_field_line(line, cfg.observed_label)
+        if obs_val is not None:
+            if obs_val:
+                observed_parts.append(obs_val)
+            in_obs_block = True
+            after_blank = False
+
+    return due_text, "\n".join(observed_parts).strip()
+
+
 def scan_decisions(
     decisions_path: Path,
     as_of: date,
@@ -700,25 +747,7 @@ def scan_decisions(
             warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
             readable = False
 
-    prefix = cfg.entry_heading
-    entries: list[tuple[str, list[str]]] = []
-    cur_heading: str | None = None
-    cur_lines: list[str] = []
-
-    for line, in_fence in _iter_markdown_lines(raw):
-        if in_fence:
-            line = ""  # not the entry's own text, but it still separates the lines around it
-        if line.startswith(prefix) and not line.startswith(prefix.rstrip() + "#"):
-            if cur_heading is not None:
-                entries.append((cur_heading, cur_lines))
-            cur_heading = line[len(prefix) :].strip()
-            cur_lines = []
-        elif cur_heading is not None:
-            cur_lines.append(line)
-
-    if cur_heading is not None:
-        entries.append((cur_heading, cur_lines))
-
+    entries = _split_entries(raw, cfg.entry_heading)
     seen_base_ids: dict[str, int] = {}
     overdue_all: list[dict[str, Any]] = []
     event_due_all: list[dict[str, Any]] = []
@@ -739,38 +768,7 @@ def scan_decisions(
         seen_base_ids[base_id] = count
         item_id = base_id if count == 1 else f"{base_id}#{count}"
 
-        due_text = ""
-        observed_parts: list[str] = []
-        in_obs_block = False
-        after_blank = False
-
-        for line in lines:
-            if in_obs_block:
-                if not line.strip():
-                    after_blank = True
-                    continue
-                indented = re.match(r"\s{2}|\t", line) is not None
-                if indented or (not after_blank and _continues_list_item(line, cfg)):
-                    observed_parts.append(re.sub(r"^[-*]\s+", "", line.strip()))
-                    after_blank = False
-                    continue
-                in_obs_block = False
-
-            due_val = _match_field_line(line, cfg.due_label)
-            if due_val is not None:
-                due_text = due_val
-                continue
-
-            obs_val = _match_field_line(line, cfg.observed_label)
-            if obs_val is not None:
-                if obs_val:
-                    observed_parts.append(obs_val)
-                in_obs_block = True
-                after_blank = False
-                continue
-
-        combined_obs = "\n".join(observed_parts).strip()
-        obs_empty = _is_empty_observation(combined_obs, empty_markers_cf)
+        due_text, observed = _read_entry_fields(lines, cfg)
         state = _resolve_ledger_state(latest_ledger.get(item_id), as_of, cfg, include_deferred)
         if state is LedgerState.CLOSED:
             closed_ids.add(item_id)
@@ -778,11 +776,12 @@ def scan_decisions(
 
         bucket, eff_date = _classify_due_text(due_text, as_of, empty_markers_cf)
         dues[item_id] = {"due_text": due_text, "effective_due_date": eff_date}
-        if not obs_empty:
+        if not _is_empty_observation(observed, empty_markers_cf):
             closed_ids.add(item_id)
-            if bucket == "overdue_date" and _starts_with_empty_marker(combined_obs, empty_markers_cf):
+            if bucket == "overdue_date" and _starts_with_empty_marker(observed, empty_markers_cf):
+                shown = observed.replace("\n", " ")
                 warnings.append(
-                    f"Decision {item_id} counts as observed, but its observed text starts with an empty marker: '{' '.join(observed_parts)}'."
+                    f"Decision {item_id} counts as observed, but its observed text starts with an empty marker: '{shown}'."
                 )
             continue
 
