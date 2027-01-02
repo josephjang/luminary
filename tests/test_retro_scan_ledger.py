@@ -400,5 +400,104 @@ class TestLedgerState(LedgerCase):
                     self.assertEqual(result["feedback"][bucket], [])
 
 
+class TestContinuitySources(LedgerCase):
+    """A deferred or queued item follows what has become of its entry or note since."""
+
+    RUN = "2026/2026-12-15-retro-script.md"
+
+    def decision(self, title: str, due: str) -> None:
+        self.write("decisions.md", f"### 2026-11-01 {title}\n- Observation date: {due}\n- Observed: (empty)\n")
+
+    def missing(self, item_id: str, outcome: str = "defer") -> str:
+        return f"Item {item_id} has outcome '{outcome}' in {self.RUN}, but its entry was deleted or renamed; it is left out."
+
+    def test_a_renamed_decision_is_left_out_with_a_warning(self) -> None:
+        self.decision("New title", "2026-12-01")
+        self.retro("2026-12-15", "dec:2026-11-01-old-title | decision | Old title | defer | paused")
+        result = self.scan()
+        self.assertEqual(result["continuity_items"], [])
+        self.assertEqual(result["warnings"], [self.missing("dec:2026-11-01-old-title")])
+        self.assertEqual(ids(result["decisions"]["overdue_date"]), ["dec:2026-11-01-new-title"])
+
+    def test_a_deleted_note_is_left_out_with_a_warning(self) -> None:
+        rows = ("fb:gone | feedback | G | defer | paused", "fb:lost | feedback | L | queued-check | revisit 2027-01-01")
+        self.retro("2026-12-15", *rows, "fb:2026-12-01-here | feedback | H | defer | paused")
+        self.feedback("2026-12-01", "here")
+        result = self.scan()
+        self.assertEqual(ids(result["continuity_items"]), ["fb:2026-12-01-here"])
+        self.assertEqual(result["warnings"], [self.missing("fb:gone"), self.missing("fb:lost", "queued-check")])
+
+    def test_a_missing_file_or_folder_holds_no_items(self) -> None:
+        self.retro("2026-12-15", "dec:undated-x | decision | X | defer | paused", "fb:gone | feedback | G | defer | paused")
+        result = self.scan()
+        self.assertEqual(result["continuity_items"], [])
+        self.assertEqual(result["warnings"], [self.missing("dec:undated-x"), self.missing("fb:gone")])
+
+    def test_no_warning_before_the_item_is_due_or_after_it_is_settled(self) -> None:
+        self.retro(
+            "2026-12-15",
+            "dec:undated-x | decision | X | defer | revisit 2027-06-01",
+            "fb:gone | feedback | G | retired | deleted",
+        )
+        self.assertEqual(self.scan()["warnings"], [])
+
+    def test_candidates_need_no_run_in_sight(self) -> None:
+        self.retro("2026-12-15", "cand:2025-01-01-gone#1 | candidate-mechanism | C | defer | paused")
+        result = self.scan()
+        self.assertEqual(ids(result["continuity_items"]), ["cand:2025-01-01-gone#1"])
+        self.assertEqual(result["warnings"], [])
+
+    def test_an_unreadable_source_hides_nothing(self) -> None:
+        self.decision("Title", "2026-12-01")
+        self.feedback("2026-12-01", "here")
+        rows = {
+            "dec:2026-11-01-old": "dec:2026-11-01-old | decision | Old | defer | paused",
+            "fb:gone": "fb:gone | feedback | G | defer | paused",
+        }
+        self.retro("2026-12-15", *rows.values())
+        read_text, iterdir = Path.read_text, Path.iterdir
+
+        for blocked, listed in (
+            ("decisions.md", "dec:2026-11-01-old"),
+            ("2026-12-01-here.md", "fb:gone"),
+            ("feedback", "fb:gone"),
+        ):
+
+            def refuse(path: Path, real, *args, **kwargs):
+                if path.name == blocked:
+                    raise PermissionError("denied")
+                return real(path, *args, **kwargs)
+
+            with (
+                self.subTest(blocked=blocked),
+                patch.object(Path, "read_text", lambda path, *a, **k: refuse(path, read_text, *a, **k)),
+                patch.object(Path, "iterdir", lambda path: refuse(path, iterdir)),
+            ):
+                result = self.scan()
+                self.assertEqual(ids(result["continuity_items"]), [listed])
+                (other,) = rows.keys() - {listed}
+                self.assertEqual(len(result["warnings"]), 2)
+                self.assertIn("denied", result["warnings"][0])
+                self.assertEqual(result["warnings"][1], self.missing(other))
+
+    def test_a_deferred_decision_shows_its_current_deadline(self) -> None:
+        self.retro("2026-12-15", "dec:2026-11-01-d | decision | D | defer | paused")
+        for due, effective in (
+            ("2027-06-01 (extended from 2026-12-01)", "2027-06-01"),
+            ("2026-12-01", "2026-12-01"),
+            ("after the release", None),
+            ("none", None),
+        ):
+            with self.subTest(due=due):
+                self.decision("D", due)
+                result = self.scan()
+                (item,) = result["continuity_items"]
+                self.assertEqual(
+                    (item["item_id"], item["continuity_reason"], item["due_text"], item["effective_due_date"]),
+                    ("dec:2026-11-01-d", "defer_ready", due, effective),
+                )
+                self.assertEqual(result["warnings"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

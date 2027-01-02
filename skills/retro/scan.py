@@ -690,32 +690,15 @@ def scan_decisions(
 ) -> dict[str, Any]:
     empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip(" .,:;")}
     closed_ids: set[str] = set()
-    if not decisions_path.is_file():
-        return {
-            "total_entries": 0,
-            "closed_ids": closed_ids,
-            "overdue_date": [],
-            "remaining_overdue": 0,
-            "deferred_overdue_count": 0,
-            "event_due": [],
-            "upcoming_count": 0,
-            "no_due_count": 0,
-        }
-
-    try:
-        raw = decisions_path.read_text(encoding="utf-8-sig", errors="replace")
-    except OSError as exc:
-        warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
-        return {
-            "total_entries": 0,
-            "closed_ids": closed_ids,
-            "overdue_date": [],
-            "remaining_overdue": 0,
-            "deferred_overdue_count": 0,
-            "event_due": [],
-            "upcoming_count": 0,
-            "no_due_count": 0,
-        }
+    dues: dict[str, dict[str, Any]] = {}
+    raw = ""
+    readable = True
+    if decisions_path.is_file():
+        try:
+            raw = decisions_path.read_text(encoding="utf-8-sig", errors="replace")
+        except OSError as exc:
+            warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
+            readable = False
 
     prefix = cfg.entry_heading
     entries: list[tuple[str, list[str]]] = []
@@ -794,6 +777,7 @@ def scan_decisions(
             continue
 
         bucket, eff_date = _classify_due_text(due_text, as_of, empty_markers_cf)
+        dues[item_id] = {"due_text": due_text, "effective_due_date": eff_date}
         if not obs_empty:
             closed_ids.add(item_id)
             if bucket == "overdue_date" and _starts_with_empty_marker(combined_obs, empty_markers_cf):
@@ -824,8 +808,7 @@ def scan_decisions(
             "kind": "decision",
             "date": entry_date,
             "title": heading,
-            "due_text": due_text,
-            "effective_due_date": eff_date,
+            **dues[item_id],
             "classification": bucket,
         }
         if bucket == "overdue_date":
@@ -839,7 +822,9 @@ def scan_decisions(
 
     return {
         "total_entries": len(entries),
+        "existing_ids": closed_ids | dues.keys() if readable else None,
         "closed_ids": closed_ids,
+        "dues": dues,
         "overdue_date": batch,
         "remaining_overdue": remaining_overdue,
         "deferred_overdue_count": deferred_overdue_count,
@@ -857,37 +842,39 @@ def scan_feedback(
     include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
+    existing_ids: set[str] = set()
     closed_ids: set[str] = set()
     repeated_prose: list[dict[str, Any]] = []
     recent_prose: list[dict[str, Any]] = []
     older_prose_candidates: list[dict[str, Any]] = []
-
-    if not feedback_dir.is_dir():
-        return {
-            "total_files": 0,
-            "closed_ids": closed_ids,
-            "repeated_prose": repeated_prose,
-            "recent_prose": recent_prose,
-            "older_prose_batch": [],
-            "remaining_older_feedback": 0,
-        }
 
     latest_ledger = history["latest_ledger"]
     last_retro_as_of = history["last_retro_as_of"]
     last_retro_item_ids = history["last_retro_item_ids"]
     cutoff = history["cutoff"]
 
-    files = sorted(feedback_dir.glob("*.md"))
+    files: list[Path] = []
+    readable = True
+    if feedback_dir.is_dir():
+        try:
+            # Unlike glob, iterdir reports a folder that cannot be read.
+            files = sorted(path for path in feedback_dir.iterdir() if path.match("*.md"))
+        except OSError as exc:
+            warnings.append(f"Could not read feedback folder {feedback_dir}: {exc}")
+            readable = False
+
     for path in files:
         rel_name = path.name
         try:
             text = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError as exc:
             warnings.append(f"Could not read feedback file {rel_name}: {exc}")
+            readable = False
             continue
         fm, _body = parse_frontmatter(text, rel_name, warnings)
         fb_id = _frontmatter_text(fm, "id", path.stem)
         item_id = f"fb:{fb_id}"
+        existing_ids.add(item_id)
         status = _frontmatter_text(fm, "status", "prose").casefold()
         check_val = _frontmatter_text(fm, "check", "none")
         violations_raw = fm.get("violations", [])
@@ -973,6 +960,7 @@ def scan_feedback(
 
     return {
         "total_files": len(files),
+        "existing_ids": existing_ids if readable else None,
         "closed_ids": closed_ids,
         "repeated_prose": repeated_prose,
         "recent_prose": recent_prose,
@@ -1166,20 +1154,34 @@ def build_continuity_items(
     as_of: date,
     cfg: PolicyConfig,
     latest_ledger: dict[str, dict[str, Any]],
-    closed_ids: set[str],
+    decisions: dict[str, Any],
+    feedback: dict[str, Any],
     include_deferred: bool,
+    warnings: list[str],
 ) -> list[dict[str, Any]]:
+    # A candidate has no source here: its run may lie behind the watermarks.
+    sources = {"dec": decisions, "fb": feedback}
     items: list[dict[str, Any]] = []
     for item_id, row in latest_ledger.items():
-        if item_id in closed_ids:
+        source = sources.get(item_id.partition(":")[0])
+        if source is not None and item_id in source["closed_ids"]:
             continue
         if _resolve_ledger_state(row, as_of, cfg, include_deferred) is not LedgerState.READY:
             continue
+        # existing_ids is None when the source could not be read in full, so nothing is known to be missing.
+        if source is not None and source["existing_ids"] is not None and item_id not in source["existing_ids"]:
+            warnings.append(
+                f"Item {item_id} has outcome '{row['outcome']}' in {row['run_key']}, but its entry was deleted or renamed; it is left out."
+            )
+            continue
+        # The deadline may have moved since the deferral.
+        item = {**row, **decisions["dues"].get(item_id, {})}
         if row["outcome"] == "defer":
-            items.append({**row, "continuity_reason": "defer_ready"})
+            item["continuity_reason"] = "defer_ready"
         else:
-            age_days = _ledger_row_age_days(row, as_of)
-            items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
+            item["age_days"] = _ledger_row_age_days(row, as_of)
+            item["continuity_reason"] = "queued_revisit"
+        items.append(item)
 
     items.sort(key=lambda x: (x["as_of"], x["item_id"]))
     return items
@@ -1213,8 +1215,10 @@ def scan_area(
         as_of,
         cfg,
         history["latest_ledger"],
-        decisions["closed_ids"] | feedback["closed_ids"],
+        decisions,
+        feedback,
         include_deferred,
+        warnings,
     )
 
     return {
