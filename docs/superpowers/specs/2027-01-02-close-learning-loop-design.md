@@ -154,9 +154,9 @@ Keeps headings in English and user values in the user's configured language:
      - `recent_prose`: created since the last retro (`date >= last_retro_date`, excluding items already ledgered in that retro).
      - `older_prose_batch`: bounded batch of older unreviewed `prose` items (`len(violations) == 1` first, then oldest-first so the backlog drains steadily).
 4. **Runs (`<area>/runs/**/*.md`):**
-   - **Recent increment:** runs chronologically after `recent_up_to` (excluding `skill: retro` runs). Extracts structured `- candidate principle:` / `- candidate mechanism:` bullets directly; every other bullet of the same section goes through legacy extraction using configurable candidate/negation terms (with English defaults such as `"not a candidate"` and optional localized terms in the policy).
+   - **Recent increment:** runs chronologically after `recent_up_to` (excluding `skill: retro` runs). Extracts structured `- candidate principle:` / `- candidate mechanism:` bullets directly; every other bullet of the same section goes through legacy extraction using configurable candidate/negation terms (with English defaults such as `"not a candidate"` and optional localized terms in the policy). Returns whole runs oldest-first until they hold 50 open candidates (always at least one run with candidates), counts the runs left for a later scan, and suggests `recent_up_to` only from the returned runs.
    - **Older catch-up batch:** up to the policy's older-runs cap, scanning newest-first backward from `older_down_to` (or from the initial recent cutoff on the first retro).
-   - **Health digest counts:** counts runs in the recent increment missing `Record check:` and runs with positive `recall miss` entries in `## Corrections` (filtering out negative phrases like `recall miss: none`).
+   - **Health digest counts:** counts runs in the whole recent increment, including those left for a later scan, missing `Record check:` and runs with positive `recall miss` entries in `## Corrections` (filtering out negative phrases like `recall miss: none`).
 
 ### 5.5 Retro Procedure (`skills/retro/SKILL.md`)
 

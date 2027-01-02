@@ -4,6 +4,7 @@ import datetime
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from skills.retro import scan
 
@@ -131,6 +132,105 @@ class TestCandidatesInOneRecord(LedgerCase):
         self.retro("2027-01-01", "cand:2027-01-01-mail#2 | candidate-mechanism | Cache | adopted | done")
         policy = "## Legacy candidate terms\n- candidate terms: rule idea\n"
         self.assertEqual(ids(self.candidates(learned, policy=policy)), ["cand:2027-01-01-mail#1"])
+
+
+class TestRecentBatch(LedgerCase):
+    def setUp(self) -> None:
+        super().setUp()
+        limit = patch.object(scan, "RECENT_CANDIDATE_LIMIT", 5)
+        limit.start()
+        self.addCleanup(limit.stop)
+
+    def run_record(self, day: str, candidates: int, *, tag: str = "", date: str = "") -> str:
+        """Write a run record with that many candidates and return its key."""
+        learned = f"- candidate mechanism: {tag}idea\n" * candidates
+        key = f"{day[:4]}/{day}-work.md"
+        self.write(f"runs/{key}", f"---\ndate: {date or day}\n---\n## Result\n- done\n## Learned\n{learned}")
+        return key
+
+    def accept(self, result: dict) -> None:
+        """Write a retro that inspected all that the scan returned."""
+        watermarks = result["watermarks"]
+        self.retro(
+            "2027-01-01",
+            positions=f"cutoff {watermarks['cutoff']} | recent_up_to {watermarks['suggested_recent_up_to']}"
+            f" | older_down_to {watermarks['suggested_older_down_to']}",
+        )
+
+    def test_batches_of_whole_runs_cover_every_run_once(self) -> None:
+        keys = [self.run_record(f"2026-12-{day}", 2) for day in range(26, 31)]
+        batches = []
+        for remaining in (3, 1, 0):
+            result = self.scan()
+            runs = result["runs"]
+            self.assertEqual(runs["remaining_recent_runs"], remaining)
+            self.assertEqual(runs["recent_runs_scanned"], len(runs["recent_runs_with_candidates"]))
+            self.assertEqual({len(run["candidates"]) for run in runs["recent_runs_with_candidates"]}, {2})
+            batches.append([run["run_key"] for run in runs["recent_runs_with_candidates"]])
+            self.assertEqual(result["watermarks"]["suggested_recent_up_to"], batches[-1][-1])
+            self.accept(result)
+        self.assertEqual(batches, [keys[:2], keys[2:4], keys[4:]])
+        self.assertEqual(self.scan()["runs"]["recent_runs_scanned"], 0)
+
+    def test_the_health_digest_counts_the_runs_left_over(self) -> None:
+        for day in range(26, 31):
+            self.run_record(f"2026-12-{day}", 2)
+        digest = self.scan()["health_digest"]
+        self.assertEqual((digest["recent_runs"], digest["missing_record_check"]), (5, 5))
+
+    def test_a_run_above_the_limit_is_returned_whole_and_alone(self) -> None:
+        empty = self.run_record("2026-12-26", 0)
+        large = self.run_record("2026-12-27", 7)
+        self.run_record("2026-12-28", 1)
+        result = self.scan()
+        runs = result["runs"]
+        self.assertEqual([(r["run_key"], len(r["candidates"])) for r in runs["recent_runs_with_candidates"]], [(large, 7)])
+        self.assertEqual((runs["recent_runs_scanned"], runs["remaining_recent_runs"]), (2, 1))
+        self.assertLess(empty, result["watermarks"]["suggested_recent_up_to"])
+
+    def test_runs_without_candidates_do_not_end_a_batch(self) -> None:
+        self.run_record("2026-12-26", 5)
+        last = self.run_record("2026-12-27", 0)
+        result = self.scan()
+        self.assertEqual(result["runs"]["remaining_recent_runs"], 0)
+        self.assertEqual(result["watermarks"]["suggested_recent_up_to"], last)
+
+    def test_project_candidates_count_only_when_they_are_listed(self) -> None:
+        for day in range(26, 29):
+            self.run_record(f"2026-12-{day}", 2, tag="[project: alpha] ")
+        runs = self.scan()["runs"]
+        self.assertEqual((len(runs["project_candidates"]), runs["remaining_recent_runs"]), (4, 1))
+        self.write("policies/retro.md", "## Project candidates\n- omit\n")
+        runs = self.scan()["runs"]
+        self.assertEqual((len(runs["project_candidates"]), runs["remaining_recent_runs"]), (0, 0))
+
+    def test_settled_candidates_leave_the_batch_free(self) -> None:
+        self.run_record("2026-12-26", 5)
+        second = self.run_record("2026-12-27", 1)
+        self.assertEqual(self.scan()["runs"]["remaining_recent_runs"], 1)
+        rows = (f"cand:2026-12-26-work#{n} | candidate-mechanism | I | rejected | no" for n in range(1, 6))
+        self.retro("2026-12-28", *rows, positions="cutoff 2026-12-08 | recent_up_to none | older_down_to none")
+        runs = self.scan()["runs"]
+        self.assertEqual([run["run_key"] for run in runs["recent_runs_with_candidates"]], [second])
+        self.assertEqual(runs["remaining_recent_runs"], 0)
+
+    def test_a_date_that_differs_from_the_file_name_leaves_no_gap(self) -> None:
+        self.write("policies/retro.md", "## Batch limits\n- older_runs: 1\n")
+        recent = [self.run_record("2026-12-27", 3, date="2026-12-30"), self.run_record("2026-12-28", 3)]
+        older = [self.run_record("2026-12-02", 1, date="2026-12-04"), self.run_record("2026-12-03", 1)]
+        found = []
+        for _ in range(2):
+            result = self.scan()
+            runs = result["runs"]
+            for bucket in ("recent_runs_with_candidates", "older_runs_with_candidates"):
+                found.extend(run["run_key"] for run in runs[bucket])
+            self.accept(result)
+        self.assertEqual(sorted(found), sorted(recent + older))
+
+    def test_the_text_output_names_the_remaining_runs(self) -> None:
+        for day in range(26, 29):
+            self.run_record(f"2026-12-{day}", 2)
+        self.assertIn("recent scanned 2 (2 with candidates, remaining 1)", scan._format_text(self.scan()))
 
 
 class TestLedgerTableCells(LedgerCase):
