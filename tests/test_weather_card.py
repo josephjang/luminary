@@ -374,6 +374,8 @@ class DrawingTests(unittest.TestCase):
             hours = {(n, h): temperature for n in range(5) for h in range(24)}
             yield name, forecast(temperature=hours, days=every, skies="비/눈", hourly_issued=12)
             yield name + ", later", forecast(temperature=hours, days=every, wet=span(1, 22, 23, "비/눈"))
+            shower = {n: {"low": low, "high": high, "morning": "소나기", "morning_chance": "100"} for n in range(10)}
+            yield name + ", until", forecast(temperature=hours, days=shower, wet=span(0, 13, 15, "소나기"))
         yield "ordinary", forecast(span(1, 22, 23, "눈"), days={1: {"afternoon": "한때 눈", "afternoon_chance": "60"}})
 
     def cards(self):
@@ -470,6 +472,21 @@ class DrawingTests(unittest.TestCase):
         self.assertIn("밤부터 눈", self.texts(self.draw(forecast(span(1, 22, 23, "눈"), days=snow), *both)))
         self.assertIn("밤 눈", self.texts(self.draw(forecast(span(1, 22, 23, "눈"), days=snow), *both, shape="portrait")))
         self.assertIn("오후 눈", self.texts(self.draw(forecast(days=snow), *both)))
+
+    def test_portrait_panel_keeps_until_and_drops_from(self):
+        snow = {number: {"afternoon": "한때 눈", "afternoon_chance": "60"} for number in (0, 1)}
+        view = forecast({**span(0, 13, 15, "눈"), **span(1, 22, 23, "눈")}, days=snow)
+        for shape, words in (("landscape", ["오후까지 눈", "밤부터 눈"]), ("portrait", ["오후까지 눈", "밤 눈"])):
+            with self.subTest(shape=shape):
+                texts = self.texts(self.draw(view, day(0), day(1), shape=shape))
+                self.assertEqual([text for text in texts if text.endswith(" 눈")], words)
+
+    def test_long_word_leaves_the_high_of_a_portrait_panel_large(self):
+        view = forecast(span(0, 13, 15, "소나기"), days={n: {"low": "21", "high": "28", "afternoon": "소나기"} for n in range(8)})
+        svg = self.draw(view, day(0), day(1), shape="portrait")
+        sizes = {"".join(t.itertext()): float(t.get("font-size")) for t in reversed(list(ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")))}
+        self.assertGreaterEqual(sizes["28°"], 2 * sizes["최저 21°"])
+        self.assertGreaterEqual(sizes["오후까지 소나기"], 20)
 
     def test_panel_says_that_snow_goes_on_only_when_the_rows_reach_the_end_of_the_day(self):
         snow = {3: {"afternoon": "한때 눈", "afternoon_chance": "60"}, 4: {"morning": "한때 눈", "morning_chance": "60"}}
