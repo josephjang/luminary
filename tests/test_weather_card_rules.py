@@ -238,9 +238,9 @@ class LargeDayTests(unittest.TestCase):
     def test_outlined_days_do_not_decide_which_day_is_large(self):
         plan = card.plan(forecast(days={1: {"high": "4"}, 2: {"high": "7"}}), [day(1)])
         for shape in card.SHAPES:
-            for marked in ([day(1)], [day(2)]):
-                with self.subTest(shape=shape, marked=marked):
-                    svg = card.draw(plan._replace(marked=marked), "명동", shape, "dark")
+            for outlined in ([day(1)], [day(2)]):
+                with self.subTest(shape=shape, outlined=outlined):
+                    svg = card.draw(plan._replace(outlined=outlined), "명동", shape, "dark")
                     texts = ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")
                     self.assertEqual(max(texts, key=lambda node: float(node.get("font-size"))).text, "4°")
 
