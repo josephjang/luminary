@@ -1,0 +1,1264 @@
+#!/usr/bin/env python3
+"""Read-only scanner for Luminary learning records (retro skill).
+
+Scans <area>/decisions.md, <area>/feedback/*.md, and <area>/runs/**/*.md
+using only the Python 3 standard library, with zero writes to disk.
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any
+import unicodedata
+
+ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+STRUCTURED_CANDIDATE_RE = re.compile(
+    r"^\s*[-*]\s+candidate\s+(principle|mechanism)\s*:\s*(?:\[project\s*:\s*([^\]]+)\]\s*)?(.+?)\s*$",
+    re.IGNORECASE,
+)
+RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
+RETRO_META_RE = re.compile(r"^\s*(?:-\s+)?retro\s*:\s*(.+)$", re.MULTILINE)
+MADE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})")
+VIOLATIONS_COUNT_RE = re.compile(r"\bviolations\s*=\s*(\d+)\b", re.IGNORECASE)
+REVISIT_DATE_RE = re.compile(r"\brevisit(?:\s*[:=]\s*|\s+)(\d{4}-\d{2}-\d{2})\b", re.IGNORECASE)
+
+DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
+DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candidate")
+DEFAULT_NEGATION_TERMS = ("not a candidate", "no candidate")
+
+TERMINAL_CANDIDATE_OUTCOMES = frozenset({"adopted", "applied", "rejected", "retired"})
+CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
+CLOSED_FEEDBACK_LEDGER_OUTCOMES = frozenset({"applied", "check", "retired"})
+
+
+@dataclass
+class PolicyConfig:
+    entry_heading: str = "### "
+    due_label: str = "Observation date:"
+    observed_label: str = "Observed:"
+    empty_markers: list[str] = field(default_factory=lambda: list(DEFAULT_EMPTY_MARKERS))
+    candidate_terms: list[str] = field(default_factory=lambda: list(DEFAULT_CANDIDATE_TERMS))
+    negation_terms: list[str] = field(default_factory=lambda: list(DEFAULT_NEGATION_TERMS))
+    initial_recent_days: int = 7
+    overdue_decisions: int = 5
+    older_feedback: int = 5
+    older_runs: int = 20
+    agenda_soft_cap: int = 10
+    queued_revisit_days: int = 14
+    project_candidates: str = "separate"
+    health_digest: bool = True
+
+
+def _strip_comments_and_fences(text: str) -> str:
+    text = text.replace("\r\n", "\n")
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    out: list[str] = []
+    in_fence = False
+    fence_char = ""
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
+            in_fence = True
+            fence_char = stripped[:3]
+            continue
+        if in_fence:
+            if stripped.startswith(fence_char):
+                in_fence = False
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def _strip_quotes(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"', "`"):
+        return value[1:-1].strip()
+    return value
+
+
+def _split_csv(value: str) -> list[str]:
+    items: list[str] = []
+    buf: list[str] = []
+    quote: str | None = None
+    for ch in value:
+        if quote:
+            if ch == quote:
+                quote = None
+            else:
+                buf.append(ch)
+        elif ch in ("'", '"'):
+            quote = ch
+        elif ch == ",":
+            token = _strip_quotes("".join(buf))
+            if token:
+                items.append(token)
+            buf = []
+        else:
+            buf.append(ch)
+    token = _strip_quotes("".join(buf))
+    if token:
+        items.append(token)
+    return items
+
+
+def _dedup_preserve(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in items:
+        low = item.casefold()
+        if low and low not in seen:
+            seen.add(low)
+            result.append(item)
+    return result
+
+
+def parse_policy(policy_path: Path | None, warnings: list[str]) -> PolicyConfig:
+    cfg = PolicyConfig()
+    if policy_path is None or not policy_path.is_file():
+        return cfg
+
+    try:
+        raw = policy_path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        warnings.append(f"Could not read policy file {policy_path}: {exc}")
+        return cfg
+
+    cleaned = _strip_comments_and_fences(raw)
+    section = ""
+    for line in cleaned.splitlines():
+        m_sec = re.match(r"^##\s+(.+?)\s*$", line)
+        if m_sec:
+            section = m_sec.group(1).strip().casefold()
+            continue
+
+        m_bullet = re.match(r"^\s*[-*]\s+(.+?)\s*$", line)
+        if not m_bullet or not section:
+            continue
+        content = m_bullet.group(1).strip()
+
+        if section == "project candidates":
+            val = _strip_quotes(content.split(":", 1)[-1]).casefold()
+            if val in ("separate", "omit"):
+                cfg.project_candidates = val
+            continue
+        if section == "health digest":
+            val = _strip_quotes(content.split(":", 1)[-1]).casefold()
+            if val in ("on", "true", "yes"):
+                cfg.health_digest = True
+            elif val in ("off", "false", "no"):
+                cfg.health_digest = False
+            continue
+
+        if ":" not in content:
+            continue
+        raw_key, raw_val = content.split(":", 1)
+        key = re.sub(r"[\s\-]+", "_", raw_key.strip().casefold())
+        val = _strip_quotes(raw_val)
+
+        if section == "decision fields":
+            if key in ("entry_heading", "heading", "entry_prefix"):
+                heading = val.rstrip()
+                if heading:
+                    cfg.entry_heading = heading + " "
+            elif key in ("due_label", "observation_date_label", "due"):
+                if val:
+                    cfg.due_label = val
+            elif key in ("observed_label", "observed_effect_label", "observed"):
+                if val:
+                    cfg.observed_label = val
+            elif key in ("empty_markers", "empty_none_markers", "none_markers"):
+                extra = _split_csv(raw_val)
+                cfg.empty_markers = _dedup_preserve(list(DEFAULT_EMPTY_MARKERS) + extra)
+        elif section == "legacy candidate terms":
+            if key in ("candidate_terms", "candidate_keywords", "candidates"):
+                extra = _split_csv(raw_val)
+                cfg.candidate_terms = _dedup_preserve(list(DEFAULT_CANDIDATE_TERMS) + extra)
+            elif key in ("negation_terms", "negation_phrases", "negations"):
+                extra = _split_csv(raw_val)
+                cfg.negation_terms = _dedup_preserve(list(DEFAULT_NEGATION_TERMS) + extra)
+        elif section == "batch limits":
+            try:
+                num = int(val)
+                if num < 0:
+                    raise ValueError("negative")
+            except ValueError:
+                warnings.append(f"Invalid integer for batch limit '{raw_key.strip()}': {raw_val.strip()}")
+                continue
+            if key in ("initial_recent_days", "first_run_days"):
+                cfg.initial_recent_days = num
+            elif key in ("overdue_decisions", "decisions"):
+                cfg.overdue_decisions = num
+            elif key in ("older_feedback", "older_prose_feedback", "feedback"):
+                cfg.older_feedback = num
+            elif key in ("older_runs", "runs"):
+                cfg.older_runs = num
+            elif key in ("agenda_soft_cap", "soft_cap"):
+                cfg.agenda_soft_cap = num
+            elif key in ("queued_revisit_days", "revisit_days"):
+                cfg.queued_revisit_days = num
+
+    return cfg
+
+
+def parse_frontmatter(text: str, source_name: str, warnings: list[str]) -> tuple[dict[str, Any], str]:
+    normalized = text.replace("\r\n", "\n")
+    if not normalized.startswith("---\n") and normalized != "---":
+        return {}, normalized
+
+    end_match = re.search(r"\n---[ \t]*(?:\n|$)", normalized[3:])
+    if not end_match:
+        warnings.append(f"Unterminated frontmatter in {source_name}")
+        return {}, normalized
+
+    fm_block = normalized[4 : 3 + end_match.start()]
+    body = normalized[3 + end_match.end() :]
+    data: dict[str, Any] = {}
+    current_list_key: str | None = None
+
+    for raw_line in fm_block.splitlines():
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        m_list_item = re.match(r"^\s+-\s+(.*)$", raw_line)
+        if m_list_item and current_list_key is not None:
+            item = _strip_quotes(m_list_item.group(1))
+            if item:
+                data[current_list_key].append(item)
+            continue
+
+        current_list_key = None
+        m_kv = re.match(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$", raw_line)
+        if not m_kv:
+            warnings.append(f"Unparsed frontmatter line in {source_name}: {raw_line.strip()}")
+            continue
+
+        key = m_kv.group(1).strip()
+        raw_val = m_kv.group(2).strip()
+        if raw_val == "":
+            data[key] = []
+            current_list_key = key
+        elif raw_val.startswith("[") and raw_val.endswith("]"):
+            inner = raw_val[1:-1].strip()
+            data[key] = _split_csv(inner) if inner else []
+        else:
+            data[key] = _strip_quotes(raw_val)
+
+    return data, body
+
+
+def _extract_section(body: str, heading: str) -> str:
+    lines = body.replace("\r\n", "\n").splitlines()
+    target = heading.strip().casefold()
+    in_section = False
+    in_fence = False
+    fence_char = ""
+    captured: list[str] = []
+
+    for line in lines:
+        stripped = line.lstrip()
+        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
+            in_fence = True
+            fence_char = stripped[:3]
+            if in_section:
+                captured.append(line)
+            continue
+        if in_fence:
+            if stripped.startswith(fence_char):
+                in_fence = False
+            if in_section:
+                captured.append(line)
+            continue
+
+        m_h2 = re.match(r"^##\s+(.+?)\s*$", line)
+        if m_h2:
+            if in_section:
+                break
+            if m_h2.group(1).strip().casefold() == target:
+                in_section = True
+            continue
+
+        if in_section:
+            captured.append(line)
+
+    return "\n".join(captured)
+
+
+def _parse_iso_date(value: str | None) -> date | None:
+    if not value:
+        return None
+    m = ISO_DATE_RE.search(value)
+    if not m:
+        return None
+    try:
+        return date.fromisoformat(m.group(1))
+    except ValueError:
+        return None
+
+
+def _parse_retro_meta(result_text: str) -> dict[str, str] | None:
+    m = RETRO_META_RE.search(result_text)
+    if not m:
+        return None
+    meta: dict[str, str] = {}
+    for part in m.group(1).split("|"):
+        token = part.strip()
+        if not token:
+            continue
+        if " " not in token:
+            continue
+        k, v = token.split(" ", 1)
+        meta[k.strip().casefold()] = v.strip()
+    if "as-of" not in meta:
+        return None
+    if _parse_iso_date(meta.get("as-of")) is None:
+        return None
+    return meta
+
+
+def _parse_ledger_rows(result_text: str) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    lines = result_text.splitlines()
+    in_table = False
+    headers: list[str] = []
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            if in_table:
+                in_table = False
+                headers = []
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if not in_table:
+            norm_headers = [c.casefold().replace(" ", "_") for c in cells]
+            if "item_id" in norm_headers and "outcome" in norm_headers:
+                headers = norm_headers
+                in_table = True
+            continue
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue
+        if len(cells) < len(headers):
+            cells.extend([""] * (len(headers) - len(cells)))
+        row = {headers[i]: cells[i] for i in range(len(headers))}
+        if row.get("item_id"):
+            rows.append(row)
+    return rows
+
+
+def _retro_sort_key(meta: dict[str, str] | None, fm_date: str, run_key: str) -> tuple[str, str, str]:
+    made_val = ""
+    if meta and meta.get("made"):
+        m = MADE_RE.search(meta["made"])
+        if m:
+            made_val = f"{m.group(1)} {m.group(2)}"
+    if not made_val:
+        d = _parse_iso_date(meta.get("as-of") if meta else None) or _parse_iso_date(fm_date)
+        made_val = f"{d.isoformat() if d else '0000-00-00'} 00:00"
+    return (made_val, fm_date or "0000-00-00", run_key)
+
+
+def _normalize_run_date(fm: dict[str, Any], run_path: Path) -> str:
+    raw = fm.get("date")
+    if isinstance(raw, str):
+        d = _parse_iso_date(raw)
+        if d:
+            return d.isoformat()
+    d = _parse_iso_date(run_path.stem)
+    return d.isoformat() if d else "0000-00-00"
+
+
+def load_retro_history(
+    runs_dir: Path, as_of: date, cfg: PolicyConfig, warnings: list[str]
+) -> dict[str, Any]:
+    retro_runs: list[dict[str, Any]] = []
+    if runs_dir.is_dir():
+        for path in sorted(runs_dir.rglob("*.md")):
+            run_key = path.relative_to(runs_dir).as_posix()
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError as exc:
+                warnings.append(f"Could not read run record {run_key}: {exc}")
+                continue
+            fm, body = parse_frontmatter(text, run_key, warnings)
+            skill = str(fm.get("skill", "")).strip().casefold()
+            if skill != "retro":
+                continue
+            outcome = str(fm.get("outcome", "")).strip().casefold()
+            if outcome in ("blocked", "cancelled"):
+                continue
+            result_sec = _extract_section(body, "Result")
+            meta = _parse_retro_meta(result_sec)
+            rows = _parse_ledger_rows(result_sec)
+            fm_date = _normalize_run_date(fm, path)
+            retro_runs.append(
+                {
+                    "run_key": run_key,
+                    "date": fm_date,
+                    "outcome": outcome,
+                    "meta": meta,
+                    "rows": rows,
+                    "sort_key": _retro_sort_key(meta, fm_date, run_key),
+                }
+            )
+
+    retro_runs.sort(key=lambda r: r["sort_key"])
+
+    latest_valid_meta_run: dict[str, Any] | None = None
+    earliest_valid_meta_run: dict[str, Any] | None = None
+    latest_ledger: dict[str, dict[str, Any]] = {}
+    last_retro_item_ids: set[str] = set()
+
+    for r in retro_runs:
+        if r["meta"] is not None:
+            if earliest_valid_meta_run is None:
+                earliest_valid_meta_run = r
+            latest_valid_meta_run = r
+
+        row_as_of = (
+            r["meta"]["as-of"]
+            if r["meta"] is not None
+            else r["date"]
+        )
+        for row in r["rows"]:
+            item_id = row["item_id"].strip()
+            note = row.get("note", "").strip()
+            revisit_m = REVISIT_DATE_RE.search(note)
+            viol_m = VIOLATIONS_COUNT_RE.search(note)
+            latest_ledger[item_id] = {
+                "item_id": item_id,
+                "kind": row.get("kind", "").strip().casefold(),
+                "title": row.get("title", "").strip(),
+                "outcome": row.get("outcome", "").strip().casefold(),
+                "note": note,
+                "run_key": r["run_key"],
+                "as_of": row_as_of,
+                "revisit_date": revisit_m.group(1) if revisit_m else None,
+                "recorded_violations": int(viol_m.group(1)) if viol_m else None,
+            }
+
+    if latest_valid_meta_run is not None:
+        meta = latest_valid_meta_run["meta"]
+        last_retro_as_of = meta["as-of"]
+        last_retro_run_key = latest_valid_meta_run["run_key"]
+        last_retro_item_ids = {row["item_id"].strip() for row in latest_valid_meta_run["rows"]}
+
+        cutoff_val = meta.get("cutoff")
+        if _parse_iso_date(cutoff_val) is None:
+            earliest_as_of = _parse_iso_date(earliest_valid_meta_run["meta"]["as-of"])
+            assert earliest_as_of is not None
+            cutoff_val = (earliest_as_of - timedelta(days=cfg.initial_recent_days)).isoformat()
+
+        raw_recent = meta.get("recent_up_to", "none")
+        recent_up_to = None if raw_recent.casefold() in ("none", "-", "") else raw_recent
+
+        raw_older = meta.get("older_down_to", "none")
+        if raw_older.casefold() == "exhausted":
+            older_down_to = "exhausted"
+        elif raw_older.casefold() in ("none", "-", ""):
+            older_down_to = None
+        else:
+            older_down_to = raw_older
+    else:
+        last_retro_as_of = None
+        last_retro_run_key = None
+        cutoff_val = (as_of - timedelta(days=cfg.initial_recent_days)).isoformat()
+        recent_up_to = None
+        older_down_to = None
+
+    return {
+        "retro_runs_count": len(retro_runs),
+        "last_retro_as_of": last_retro_as_of,
+        "last_retro_run_key": last_retro_run_key,
+        "last_retro_item_ids": last_retro_item_ids,
+        "cutoff": cutoff_val,
+        "recent_up_to": recent_up_to,
+        "older_down_to": older_down_to,
+        "latest_ledger": latest_ledger,
+    }
+
+
+def _unicode_slug(text: str) -> str:
+    norm = unicodedata.normalize("NFKC", text).casefold()
+    chars: list[str] = []
+    prev_dash = False
+    for ch in norm:
+        if ch.isalnum():
+            chars.append(ch)
+            prev_dash = False
+        elif not prev_dash:
+            chars.append("-")
+            prev_dash = True
+    slug = "".join(chars).strip("-")
+    if len(slug) > 64:
+        slug = slug[:64].rstrip("-")
+    if not slug:
+        slug = hashlib.sha256(norm.encode("utf-8")).hexdigest()[:8]
+    return slug
+
+
+def _is_empty_marker(value: str, empty_markers_cf: set[str]) -> bool:
+    cleaned = value.strip().rstrip(".,:;").strip().casefold()
+    if not cleaned:
+        return True
+    if cleaned in empty_markers_cf:
+        return True
+    return False
+
+
+def _match_field_line(line: str, label: str) -> str | None:
+    stripped = re.sub(r"^\s*[-*]\s+", "", line).strip()
+    stripped = stripped.replace("**", "")
+    lbl = label.strip().rstrip(":").casefold()
+    low = stripped.casefold()
+    if not low.startswith(lbl):
+        return None
+    rest = stripped[len(lbl) :].lstrip()
+    if rest.startswith(":"):
+        return rest[1:].strip()
+    # Handle localized labels that carry a parenthetical note before ':'
+    if rest.startswith("("):
+        close = rest.find(")")
+        if close != -1:
+            after_paren = rest[close + 1 :].lstrip()
+            if after_paren.startswith(":"):
+                return after_paren[1:].strip()
+    return None
+
+
+def _classify_due_text(
+    due_text: str, as_of: date, empty_markers_cf: set[str]
+) -> tuple[str, str | None]:
+    if _is_empty_marker(due_text, empty_markers_cf):
+        return ("no_due", None)
+
+    primary = re.split(r"[;(]", due_text, maxsplit=1)[0]
+    m_primary = ISO_DATE_RE.search(primary)
+    if m_primary:
+        eff_date_str = m_primary.group(1)
+    else:
+        m_any = ISO_DATE_RE.search(due_text)
+        eff_date_str = m_any.group(1) if m_any else None
+
+    if eff_date_str is None:
+        lead_clause = re.split(r"[.(;]", due_text, maxsplit=1)[0]
+        if _is_empty_marker(lead_clause, empty_markers_cf):
+            return ("no_due", None)
+
+    eff_date = _parse_iso_date(eff_date_str)
+    if eff_date is not None:
+        if eff_date <= as_of:
+            return ("overdue_date", eff_date.isoformat())
+        # Check whether removing the effective date + trailing parentheticals/punctuation leaves any event text
+        without_parens = re.sub(r"\([^)]*\)", "", due_text)
+        without_date = without_parens.replace(eff_date.isoformat(), "", 1)
+        remainder = re.sub(r"[\s.,:;/-]+", "", without_date)
+        if not remainder:
+            return ("upcoming", eff_date.isoformat())
+        return ("event_due", eff_date.isoformat())
+
+    return ("event_due", None)
+
+
+def scan_decisions(
+    decisions_path: Path,
+    as_of: date,
+    cfg: PolicyConfig,
+    latest_ledger: dict[str, dict[str, Any]],
+    include_deferred: bool,
+    warnings: list[str],
+) -> dict[str, Any]:
+    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
+    closed_ids: set[str] = set()
+    if not decisions_path.is_file():
+        return {
+            "total_entries": 0,
+            "closed_ids": closed_ids,
+            "overdue_date": [],
+            "remaining_overdue": 0,
+            "deferred_overdue_count": 0,
+            "event_due": [],
+            "upcoming_count": 0,
+            "no_due_count": 0,
+        }
+
+    try:
+        raw = decisions_path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+    except OSError as exc:
+        warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
+        return {
+            "total_entries": 0,
+            "closed_ids": closed_ids,
+            "overdue_date": [],
+            "remaining_overdue": 0,
+            "deferred_overdue_count": 0,
+            "event_due": [],
+            "upcoming_count": 0,
+            "no_due_count": 0,
+        }
+
+    prefix = cfg.entry_heading
+    entries: list[tuple[str, list[str]]] = []
+    cur_heading: str | None = None
+    cur_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+
+    for line in raw.splitlines():
+        stripped = line.lstrip()
+        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
+            in_fence = True
+            fence_char = stripped[:3]
+            if cur_heading is not None:
+                cur_lines.append(line)
+            continue
+        if in_fence:
+            if stripped.startswith(fence_char):
+                in_fence = False
+            if cur_heading is not None:
+                cur_lines.append(line)
+            continue
+
+        if line.startswith(prefix) and not line.startswith(prefix.rstrip() + "#"):
+            if cur_heading is not None:
+                entries.append((cur_heading, cur_lines))
+            cur_heading = line[len(prefix) :].strip()
+            cur_lines = []
+        elif cur_heading is not None:
+            cur_lines.append(line)
+
+    if cur_heading is not None:
+        entries.append((cur_heading, cur_lines))
+
+    seen_base_ids: dict[str, int] = {}
+    overdue_all: list[dict[str, Any]] = []
+    event_due_all: list[dict[str, Any]] = []
+    upcoming_count = 0
+    no_due_count = 0
+    deferred_overdue_count = 0
+
+    for heading, lines in entries:
+        m_date = re.match(r"^(\d{4}-\d{2}-\d{2})\s+(.*)$", heading)
+        if m_date:
+            entry_date = m_date.group(1)
+            title_part = m_date.group(2).strip()
+        else:
+            entry_date = "undated"
+            title_part = heading
+        base_id = f"dec:{entry_date}-{_unicode_slug(title_part)}"
+        count = seen_base_ids.get(base_id, 0) + 1
+        seen_base_ids[base_id] = count
+        item_id = base_id if count == 1 else f"{base_id}#{count}"
+
+        due_text = ""
+        observed_parts: list[str] = []
+        in_obs_block = False
+
+        for line in lines:
+            if in_obs_block:
+                if re.match(r"^(?:\s{2,}|\t+)[-*]\s+", line) or (line.startswith("  ") and line.strip()):
+                    observed_parts.append(line.strip())
+                    continue
+                if not line.strip():
+                    continue
+                in_obs_block = False
+
+            due_val = _match_field_line(line, cfg.due_label)
+            if due_val is not None:
+                due_text = due_val
+                continue
+
+            obs_val = _match_field_line(line, cfg.observed_label)
+            if obs_val is not None:
+                if obs_val:
+                    observed_parts.append(obs_val)
+                in_obs_block = True
+                continue
+
+        combined_obs = "\n".join(observed_parts).strip()
+        obs_empty = _is_empty_marker(combined_obs, empty_markers_cf)
+        if not obs_empty:
+            closed_ids.add(item_id)
+            continue
+
+        bucket, eff_date = _classify_due_text(due_text, as_of, empty_markers_cf)
+        if bucket == "no_due":
+            no_due_count += 1
+            continue
+        if bucket == "upcoming":
+            upcoming_count += 1
+            continue
+
+        ledger_row = latest_ledger.get(item_id)
+        if (
+            ledger_row is not None
+            and ledger_row["outcome"] == "defer"
+            and not include_deferred
+            and ledger_row["revisit_date"] is not None
+        ):
+            rev_d = _parse_iso_date(ledger_row["revisit_date"])
+            if rev_d is not None and rev_d > as_of:
+                if bucket == "overdue_date":
+                    deferred_overdue_count += 1
+                continue
+
+        item = {
+            "item_id": item_id,
+            "kind": "decision",
+            "date": entry_date,
+            "title": heading,
+            "due_text": due_text,
+            "effective_due_date": eff_date,
+            "classification": bucket,
+        }
+        if bucket == "overdue_date":
+            overdue_all.append(item)
+        else:
+            event_due_all.append(item)
+
+    overdue_all.sort(key=lambda x: (x["effective_due_date"] or "9999-99-99", x["date"], x["item_id"]))
+    batch = overdue_all[: cfg.overdue_decisions]
+    remaining_overdue = max(0, len(overdue_all) - len(batch))
+
+    return {
+        "total_entries": len(entries),
+        "closed_ids": closed_ids,
+        "overdue_date": batch,
+        "remaining_overdue": remaining_overdue,
+        "deferred_overdue_count": deferred_overdue_count,
+        "event_due": event_due_all,
+        "upcoming_count": upcoming_count,
+        "no_due_count": no_due_count,
+    }
+
+
+def scan_feedback(
+    feedback_dir: Path,
+    as_of: date,
+    cfg: PolicyConfig,
+    history: dict[str, Any],
+    warnings: list[str],
+) -> dict[str, Any]:
+    closed_ids: set[str] = set()
+    repeated_prose: list[dict[str, Any]] = []
+    recent_prose: list[dict[str, Any]] = []
+    older_prose_candidates: list[dict[str, Any]] = []
+
+    if not feedback_dir.is_dir():
+        return {
+            "total_files": 0,
+            "closed_ids": closed_ids,
+            "repeated_prose": repeated_prose,
+            "recent_prose": recent_prose,
+            "older_prose_batch": [],
+            "remaining_older_feedback": 0,
+        }
+
+    latest_ledger = history["latest_ledger"]
+    last_retro_as_of = history["last_retro_as_of"]
+    last_retro_item_ids = history["last_retro_item_ids"]
+    cutoff = history["cutoff"]
+
+    files = sorted(feedback_dir.glob("*.md"))
+    for path in files:
+        rel_name = path.name
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            warnings.append(f"Could not read feedback file {rel_name}: {exc}")
+            continue
+        fm, _body = parse_frontmatter(text, rel_name, warnings)
+        fb_id = str(fm.get("id") or path.stem).strip()
+        item_id = f"fb:{fb_id}"
+        status = str(fm.get("status", "prose")).strip().casefold()
+        check_val = str(fm.get("check", "none")).strip()
+        violations_raw = fm.get("violations", [])
+        if isinstance(violations_raw, list):
+            violations = [str(v).strip() for v in violations_raw if str(v).strip()]
+        elif isinstance(violations_raw, str) and violations_raw.strip():
+            violations = [violations_raw.strip()]
+        else:
+            violations = []
+
+        if status in CLOSED_FEEDBACK_STATUSES:
+            closed_ids.add(item_id)
+            continue
+
+        if check_val and check_val.casefold() not in ("none", "-", ""):
+            closed_ids.add(item_id)
+            warnings.append(
+                f"Feedback {item_id} has check='{check_val}' while status is '{status}'; treating as closed."
+            )
+            continue
+
+        fb_date = str(fm.get("date", "")).strip()
+        parsed_d = _parse_iso_date(fb_date) or _parse_iso_date(path.stem)
+        fb_date_str = parsed_d.isoformat() if parsed_d else "0000-00-00"
+
+        item: dict[str, Any] = {
+            "item_id": item_id,
+            "kind": "feedback",
+            "id": fb_id,
+            "file": rel_name,
+            "date": fb_date_str,
+            "domains": fm.get("domains", []) if isinstance(fm.get("domains"), list) else [],
+            "target": str(fm.get("target", "")).strip(),
+            "rule": str(fm.get("rule", "")).strip(),
+            "status": status,
+            "check": check_val or "none",
+            "violations": violations,
+            "violations_count": len(violations),
+        }
+
+        ledger_row = latest_ledger.get(item_id)
+        if ledger_row is not None:
+            out = ledger_row["outcome"]
+            if out in CLOSED_FEEDBACK_LEDGER_OUTCOMES:
+                warnings.append(
+                    f"Reconciliation mismatch: {item_id} is status '{status}' on disk but latest retro ledger outcome is '{out}' ({ledger_row['run_key']})."
+                )
+                item["reconciliation_mismatch"] = out
+                recent_prose.append(item)
+                continue
+            if out == "kept":
+                rec_v = ledger_row["recorded_violations"]
+                resurfaced = (
+                    (rec_v is not None and len(violations) > rec_v)
+                    or (rec_v is None and len(violations) >= 2)
+                )
+                if resurfaced:
+                    item["resurfaced_reason"] = "new_violations"
+                    item["previous_violations_count"] = rec_v
+                    recent_prose.append(item)
+                continue
+            if out in ("defer", "queued-check"):
+                # Surfaced via continuity_items when ready; do not duplicate in normal buckets
+                continue
+
+        if len(violations) >= 2:
+            repeated_prose.append(item)
+        elif (
+            last_retro_as_of is not None
+            and fb_date_str >= last_retro_as_of
+            and item_id not in last_retro_item_ids
+        ) or (last_retro_as_of is None and fb_date_str >= cutoff):
+            recent_prose.append(item)
+        else:
+            older_prose_candidates.append(item)
+
+    older_prose_candidates.sort(
+        key=lambda x: (0 if x["violations_count"] == 1 else 1, x["date"], x["item_id"])
+    )
+    older_batch = older_prose_candidates[: cfg.older_feedback]
+    remaining_older = max(0, len(older_prose_candidates) - len(older_batch))
+
+    return {
+        "total_files": len(files),
+        "closed_ids": closed_ids,
+        "repeated_prose": repeated_prose,
+        "recent_prose": recent_prose,
+        "older_prose_batch": older_batch,
+        "remaining_older_feedback": remaining_older,
+    }
+
+
+def _extract_candidates_from_learned(
+    learned_text: str, run_stem: str, cfg: PolicyConfig
+) -> list[dict[str, Any]]:
+    cleaned = _strip_comments_and_fences(learned_text)
+    structured: list[dict[str, Any]] = []
+    bullets: list[str] = []
+
+    for line in cleaned.splitlines():
+        m_s = STRUCTURED_CANDIDATE_RE.match(line)
+        if m_s:
+            c_kind = f"candidate-{m_s.group(1).casefold()}"
+            proj = m_s.group(2).strip() if m_s.group(2) else None
+            text = m_s.group(3).strip()
+            structured.append(
+                {
+                    "kind": c_kind,
+                    "project": proj,
+                    "text": text,
+                    "structured": True,
+                }
+            )
+            continue
+        m_b = re.match(r"^\s*[-*]\s+(.+?)\s*$", line)
+        if m_b:
+            bullets.append(m_b.group(1).strip())
+
+    raw_items: list[dict[str, Any]] = []
+    if structured:
+        raw_items = structured
+    else:
+        cand_terms = [t.casefold() for t in cfg.candidate_terms if t.strip()]
+        neg_terms = [t.casefold() for t in cfg.negation_terms if t.strip()]
+        for b in bullets:
+            low = b.casefold()
+            if any(nt in low for nt in neg_terms):
+                continue
+            if any(ct in low for ct in cand_terms):
+                c_kind = "candidate-principle" if "principle" in low else "candidate-mechanism"
+                raw_items.append(
+                    {
+                        "kind": c_kind,
+                        "project": None,
+                        "text": b,
+                        "structured": False,
+                    }
+                )
+
+    result: list[dict[str, Any]] = []
+    for idx, entry in enumerate(raw_items, start=1):
+        result.append(
+            {
+                "item_id": f"cand:{run_stem}#{idx}",
+                "kind": entry["kind"],
+                "project": entry["project"],
+                "text": entry["text"],
+                "structured": entry["structured"],
+            }
+        )
+    return result
+
+
+def _has_positive_recall_miss(corrections_text: str, empty_markers_cf: set[str]) -> bool:
+    if not corrections_text:
+        return False
+    for line in corrections_text.splitlines():
+        low = line.casefold()
+        if "recall miss" not in low:
+            continue
+        if "not a recall miss" in low or "no recall miss" in low:
+            continue
+        m_after = re.search(r"recall miss\s*(?:[:：]|is)?\s*([^\n.,;()]+)", low)
+        if m_after:
+            token = m_after.group(1).strip().strip("`\"'")
+            first_word = token.split()[0] if token else ""
+            if token in empty_markers_cf or first_word in empty_markers_cf:
+                continue
+        return True
+    return False
+
+
+def scan_runs(
+    runs_dir: Path,
+    as_of: date,
+    cfg: PolicyConfig,
+    history: dict[str, Any],
+    warnings: list[str],
+) -> dict[str, Any]:
+    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
+    empty_markers_cf.update({"none", "no", "false"})
+
+    cutoff = history["cutoff"]
+    recent_up_to = history["recent_up_to"]
+    older_down_to = history["older_down_to"]
+    latest_ledger = history["latest_ledger"]
+    as_of_str = as_of.isoformat()
+
+    recent_records: list[dict[str, Any]] = []
+    older_records: list[dict[str, Any]] = []
+
+    if runs_dir.is_dir():
+        for path in sorted(runs_dir.rglob("*.md")):
+            run_key = path.relative_to(runs_dir).as_posix()
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError as exc:
+                warnings.append(f"Could not read run record {run_key}: {exc}")
+                continue
+            fm, body = parse_frontmatter(text, run_key, warnings)
+            if str(fm.get("skill", "")).strip().casefold() == "retro":
+                continue
+            run_date = _normalize_run_date(fm, path)
+            rec = {
+                "run_key": run_key,
+                "run_stem": path.stem,
+                "date": run_date,
+                "body": body,
+            }
+            if run_date >= cutoff:
+                if recent_up_to is None or run_key > recent_up_to:
+                    recent_records.append(rec)
+            else:
+                if older_down_to != "exhausted" and (older_down_to is None or run_key < older_down_to):
+                    older_records.append(rec)
+
+    # Recent: oldest-first ascending
+    recent_records.sort(key=lambda r: (r["date"], r["run_key"]))
+    # Older: newest-first descending
+    older_records.sort(key=lambda r: (r["date"], r["run_key"]), reverse=True)
+
+    older_batch_records = older_records[: cfg.older_runs]
+    remaining_older_runs = max(0, len(older_records) - len(older_batch_records))
+
+    def _build_run_candidates(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        luminary_runs: list[dict[str, Any]] = []
+        project_notes: list[dict[str, Any]] = []
+        for rec in records:
+            learned_sec = _extract_section(rec["body"], "Learned")
+            extracted = _extract_candidates_from_learned(learned_sec, rec["run_stem"], cfg)
+            open_cands: list[dict[str, Any]] = []
+            for cand in extracted:
+                row = latest_ledger.get(cand["item_id"])
+                if row is not None and (
+                    row["outcome"] in TERMINAL_CANDIDATE_OUTCOMES
+                    or row["outcome"] in ("defer", "queued-mechanism")
+                ):
+                    continue
+                cand["run_key"] = rec["run_key"]
+                cand["date"] = rec["date"]
+                if cand["project"]:
+                    if cfg.project_candidates == "separate":
+                        project_notes.append(cand)
+                    continue
+                open_cands.append(cand)
+            if open_cands:
+                luminary_runs.append(
+                    {
+                        "run_key": rec["run_key"],
+                        "date": rec["date"],
+                        "candidates": open_cands,
+                    }
+                )
+        return luminary_runs, project_notes
+
+    recent_candidates_by_run, recent_proj = _build_run_candidates(recent_records)
+    older_candidates_by_run, older_proj = _build_run_candidates(older_batch_records)
+
+    # Suggested watermarks when all returned runs in this scan are inspected
+    past_day_recent = [r["run_key"] for r in recent_records if r["date"] < as_of_str]
+    suggested_recent_up_to = past_day_recent[-1] if past_day_recent else (recent_up_to or "none")
+
+    if older_down_to == "exhausted" or (remaining_older_runs == 0 and older_batch_records):
+        suggested_older_down_to = "exhausted"
+    elif older_batch_records:
+        suggested_older_down_to = older_batch_records[-1]["run_key"]
+    elif older_down_to is None and remaining_older_runs == 0:
+        suggested_older_down_to = "exhausted"
+    else:
+        suggested_older_down_to = older_down_to or "none"
+
+    # Health digest over recent non-retro runs
+    missing_record_check = 0
+    recall_miss_runs = 0
+    for rec in recent_records:
+        res_sec = _extract_section(rec["body"], "Result")
+        if not RECORD_CHECK_RE.search(res_sec):
+            missing_record_check += 1
+        corr_sec = _extract_section(rec["body"], "Corrections")
+        if _has_positive_recall_miss(corr_sec, empty_markers_cf):
+            recall_miss_runs += 1
+
+    return {
+        "recent_runs_scanned": len(recent_records),
+        "recent_runs_with_candidates": recent_candidates_by_run,
+        "older_runs_scanned": len(older_batch_records),
+        "older_runs_with_candidates": older_candidates_by_run,
+        "remaining_older_runs": remaining_older_runs,
+        "project_candidates": recent_proj + older_proj,
+        "suggested_recent_up_to": suggested_recent_up_to,
+        "suggested_older_down_to": suggested_older_down_to,
+        "health_digest": {
+            "enabled": cfg.health_digest,
+            "recent_runs": len(recent_records),
+            "missing_record_check": missing_record_check,
+            "recall_miss_runs": recall_miss_runs,
+        },
+    }
+
+
+def build_continuity_items(
+    as_of: date,
+    cfg: PolicyConfig,
+    latest_ledger: dict[str, dict[str, Any]],
+    closed_decision_ids: set[str],
+    closed_feedback_ids: set[str],
+    include_deferred: bool,
+) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for item_id, row in sorted(latest_ledger.items()):
+        outcome = row["outcome"]
+        if outcome == "defer":
+            if item_id.startswith("dec:") and item_id in closed_decision_ids:
+                continue
+            if item_id.startswith("fb:") and item_id in closed_feedback_ids:
+                continue
+            rev_d = _parse_iso_date(row["revisit_date"])
+            ready = include_deferred or rev_d is None or rev_d <= as_of
+            if ready:
+                items.append({**row, "continuity_reason": "defer_ready"})
+        elif outcome == "queued-check":
+            if item_id in closed_feedback_ids:
+                continue
+            row_d = _parse_iso_date(row["as_of"])
+            age_days = (as_of - row_d).days if row_d is not None else cfg.queued_revisit_days
+            if include_deferred or age_days >= cfg.queued_revisit_days:
+                items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
+        elif outcome == "queued-mechanism":
+            row_d = _parse_iso_date(row["as_of"])
+            age_days = (as_of - row_d).days if row_d is not None else cfg.queued_revisit_days
+            if include_deferred or age_days >= cfg.queued_revisit_days:
+                items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
+
+    items.sort(key=lambda x: (x["as_of"], x["item_id"]))
+    return items
+
+
+def scan_area(
+    area_path: Path,
+    as_of: date,
+    policy_path: Path | None = None,
+    include_deferred: bool = False,
+) -> dict[str, Any]:
+    warnings: list[str] = []
+    resolved_policy = policy_path
+    if resolved_policy is None:
+        default_policy = area_path / "policies" / "retro.md"
+        if default_policy.is_file():
+            resolved_policy = default_policy
+
+    cfg = parse_policy(resolved_policy, warnings)
+    runs_dir = area_path / "runs"
+    decisions_path = area_path / "decisions.md"
+    feedback_dir = area_path / "feedback"
+
+    history = load_retro_history(runs_dir, as_of, cfg, warnings)
+    decisions = scan_decisions(
+        decisions_path, as_of, cfg, history["latest_ledger"], include_deferred, warnings
+    )
+    feedback = scan_feedback(feedback_dir, as_of, cfg, history, warnings)
+    runs = scan_runs(runs_dir, as_of, cfg, history, warnings)
+    continuity = build_continuity_items(
+        as_of,
+        cfg,
+        history["latest_ledger"],
+        decisions["closed_ids"],
+        feedback["closed_ids"],
+        include_deferred,
+    )
+
+    return {
+        "as_of": as_of.isoformat(),
+        "policy_used": resolved_policy.as_posix() if resolved_policy else None,
+        "limits": {
+            "initial_recent_days": cfg.initial_recent_days,
+            "overdue_decisions": cfg.overdue_decisions,
+            "older_feedback": cfg.older_feedback,
+            "older_runs": cfg.older_runs,
+            "agenda_soft_cap": cfg.agenda_soft_cap,
+            "queued_revisit_days": cfg.queued_revisit_days,
+            "project_candidates": cfg.project_candidates,
+            "health_digest": cfg.health_digest,
+        },
+        "watermarks": {
+            "retro_runs_count": history["retro_runs_count"],
+            "last_retro_as_of": history["last_retro_as_of"],
+            "last_retro_run_key": history["last_retro_run_key"],
+            "cutoff": history["cutoff"],
+            "previous_recent_up_to": history["recent_up_to"] or "none",
+            "previous_older_down_to": history["older_down_to"] or "none",
+            "suggested_recent_up_to": runs["suggested_recent_up_to"],
+            "suggested_older_down_to": runs["suggested_older_down_to"],
+        },
+        "continuity_items": continuity,
+        "decisions": {
+            "total_entries": decisions["total_entries"],
+            "overdue_date": decisions["overdue_date"],
+            "remaining_overdue": decisions["remaining_overdue"],
+            "deferred_overdue_count": decisions["deferred_overdue_count"],
+            "event_due": decisions["event_due"],
+            "upcoming_count": decisions["upcoming_count"],
+            "no_due_count": decisions["no_due_count"],
+        },
+        "feedback": {
+            "total_files": feedback["total_files"],
+            "repeated_prose": feedback["repeated_prose"],
+            "recent_prose": feedback["recent_prose"],
+            "older_prose_batch": feedback["older_prose_batch"],
+            "remaining_older_feedback": feedback["remaining_older_feedback"],
+        },
+        "runs": {
+            "recent_runs_scanned": runs["recent_runs_scanned"],
+            "recent_runs_with_candidates": runs["recent_runs_with_candidates"],
+            "older_runs_scanned": runs["older_runs_scanned"],
+            "older_runs_with_candidates": runs["older_runs_with_candidates"],
+            "remaining_older_runs": runs["remaining_older_runs"],
+            "project_candidates": runs["project_candidates"],
+        },
+        "health_digest": runs["health_digest"],
+        "warnings": warnings,
+    }
+
+
+def _format_text(data: dict[str, Any]) -> str:
+    w = data["watermarks"]
+    d = data["decisions"]
+    f = data["feedback"]
+    r = data["runs"]
+    h = data["health_digest"]
+    lines = [
+        f"retro scan as-of {data['as_of']} (cutoff {w['cutoff']}, prior retros {w['retro_runs_count']})",
+        f"watermarks: recent_up_to {w['previous_recent_up_to']} -> {w['suggested_recent_up_to']} | older_down_to {w['previous_older_down_to']} -> {w['suggested_older_down_to']}",
+        f"continuity ready: {len(data['continuity_items'])}",
+        f"decisions: overdue batch {len(d['overdue_date'])} (remaining {d['remaining_overdue']}), event_due {len(d['event_due'])}, upcoming {d['upcoming_count']}, no_due {d['no_due_count']}",
+        f"feedback: repeated {len(f['repeated_prose'])}, recent {len(f['recent_prose'])}, older batch {len(f['older_prose_batch'])} (remaining {f['remaining_older_feedback']})",
+        f"runs: recent scanned {r['recent_runs_scanned']} ({len(r['recent_runs_with_candidates'])} with candidates), older scanned {r['older_runs_scanned']} ({len(r['older_runs_with_candidates'])} with candidates, remaining {r['remaining_older_runs']}), project notes {len(r['project_candidates'])}",
+    ]
+    if h["enabled"]:
+        lines.append(
+            f"health (recent {h['recent_runs']} runs): missing Record check {h['missing_record_check']}, recall miss {h['recall_miss_runs']}"
+        )
+    if data["warnings"]:
+        lines.append(f"warnings: {len(data['warnings'])}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Read-only scanner for Luminary learning records (retro skill)."
+    )
+    parser.add_argument("--area", required=True, help="Path to the configured Luminary area folder.")
+    parser.add_argument("--as-of", required=True, help="As-of ISO date (YYYY-MM-DD).")
+    parser.add_argument("--policy", default=None, help="Optional path to <area>/policies/retro.md.")
+    parser.add_argument(
+        "--include-deferred",
+        action="store_true",
+        help="Include deferred and queued items whose revisit date has not yet arrived.",
+    )
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output.")
+    args = parser.parse_args(argv)
+
+    area_path = Path(args.area)
+    if not area_path.is_dir():
+        print(f"error: area directory does not exist: {area_path}", file=sys.stderr)
+        return 2
+
+    try:
+        as_of = date.fromisoformat(args.as_of)
+    except ValueError:
+        print(f"error: --as-of must be an ISO date (YYYY-MM-DD): {args.as_of}", file=sys.stderr)
+        return 2
+
+    policy_path = Path(args.policy) if args.policy else None
+    if policy_path is not None and not policy_path.is_file():
+        print(f"error: policy file does not exist: {policy_path}", file=sys.stderr)
+        return 2
+
+    result = scan_area(area_path, as_of, policy_path, include_deferred=args.include_deferred)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(_format_text(result))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
