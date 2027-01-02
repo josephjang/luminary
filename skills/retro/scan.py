@@ -1066,7 +1066,10 @@ def _has_positive_recall_miss(corrections_text: str, empty_markers_cf: set[str])
             continue
         if re.search(r"(?:no|not|not a) recall miss", low):
             continue
-        m_after = re.search(r"recall miss(?:es)?\s*(?:[:：]|is|are)?\s*([^\n.,;()]+)", low)
+        m_after = re.search(
+            r"recall miss(?:es)?\s*(?:[:：]|\b(?:is|are)\b)?\s*(\([^)\n]+\)|[^\n.,;()]+)",
+            low,
+        )
         if m_after:
             token = m_after.group(1).strip().strip("`\"'")
             first_word = token.split()[0] if token else ""
