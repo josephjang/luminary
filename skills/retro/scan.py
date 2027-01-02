@@ -1093,6 +1093,30 @@ def _health_digest(recent_records: list[dict[str, Any]], cfg: PolicyConfig) -> d
     }
 
 
+def _recent_watermarks(runs: list[tuple[str, str]], previous: str | None, as_of: date) -> list[str]:
+    """Return, for each (run key, date) in key order, recent_up_to when that run is the last one inspected.
+
+    The watermark hides every smaller run key, so a run may move it only when its key, not just its date, is
+    before the days that stay open.
+    """
+    open_since = as_of - timedelta(days=LATE_RUN_DAYS)
+    open_since_key = f"{open_since:%Y}/{open_since.isoformat()}"
+    watermark = previous or "none"
+    result: list[str] = []
+    for run_key, run_date in runs:
+        if run_date < open_since.isoformat() and run_key < open_since_key:
+            watermark = run_key
+        result.append(watermark)
+    return result
+
+
+def _older_watermarks(run_keys: list[str], remaining: int) -> list[str]:
+    """Return, for each run key, newest first, older_down_to when that run is the last one inspected."""
+    if run_keys and remaining == 0:
+        return [*run_keys[:-1], "exhausted"]
+    return list(run_keys)
+
+
 def scan_runs(
     records: list[RunRecord],
     as_of: date,
@@ -1156,25 +1180,33 @@ def scan_runs(
     older_batch = [(rec, _open_candidates(rec)) for rec in older_records[: cfg.older_runs]]
     remaining_older_runs = len(older_records) - len(older_batch)
 
-    def _luminary_runs(batch: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
-        by_run = [(rec, [c for c in candidates if not c["project"]]) for rec, candidates in batch]
-        return [{"run_key": rec["run_key"], "date": rec["date"], "candidates": own} for rec, own in by_run if own]
+    recent_watermarks = _recent_watermarks(
+        [(rec["run_key"], rec["date"]) for rec, _ in recent_batch], recent_up_to, as_of
+    )
+    older_watermarks = _older_watermarks([rec["run_key"] for rec, _ in older_batch], remaining_older_runs)
 
-    # Suggested watermarks when all returned runs in this scan are inspected. The watermark hides every smaller run
-    # key, so a run may move it only when its key, not just its date, is before the days that stay open.
-    open_since = as_of - timedelta(days=LATE_RUN_DAYS)
-    open_since_key = f"{open_since:%Y}/{open_since.isoformat()}"
-    sealed = [
-        rec["run_key"]
-        for rec, _ in recent_batch
-        if rec["date"] < open_since.isoformat() and rec["run_key"] < open_since_key
-    ]
-    suggested_recent_up_to = sealed[-1] if sealed else (recent_up_to or "none")
+    def _luminary_runs(
+        batch: list[tuple[dict[str, Any], list[dict[str, Any]]]], watermarks: list[str]
+    ) -> list[dict[str, Any]]:
+        runs: list[dict[str, Any]] = []
+        for (rec, candidates), watermark in zip(batch, watermarks):
+            own = [c for c in candidates if not c["project"]]
+            if own:
+                runs.append(
+                    {
+                        "run_key": rec["run_key"],
+                        "date": rec["date"],
+                        "candidates": own,
+                        # To record when this run is the last one inspected; runs without candidates count as inspected.
+                        "watermark_if_last": watermark,
+                    }
+                )
+        return runs
 
-    if older_down_to == "exhausted" or (remaining_older_runs == 0 and older_batch):
-        suggested_older_down_to = "exhausted"
-    elif older_batch:
-        suggested_older_down_to = older_batch[-1][0]["run_key"]
+    # Suggested watermarks when all returned runs in this scan are inspected
+    suggested_recent_up_to = recent_watermarks[-1] if recent_watermarks else (recent_up_to or "none")
+    if older_watermarks:
+        suggested_older_down_to = older_watermarks[-1]
     elif older_down_to is None and remaining_older_runs == 0:
         suggested_older_down_to = "exhausted"
     else:
@@ -1182,10 +1214,10 @@ def scan_runs(
 
     return {
         "recent_runs_scanned": len(recent_batch),
-        "recent_runs_with_candidates": _luminary_runs(recent_batch),
+        "recent_runs_with_candidates": _luminary_runs(recent_batch, recent_watermarks),
         "remaining_recent_runs": remaining_recent_runs,
         "older_runs_scanned": len(older_batch),
-        "older_runs_with_candidates": _luminary_runs(older_batch),
+        "older_runs_with_candidates": _luminary_runs(older_batch, older_watermarks),
         "remaining_older_runs": remaining_older_runs,
         "project_candidates": [c for _, candidates in recent_batch + older_batch for c in candidates if c["project"]],
         "suggested_recent_up_to": suggested_recent_up_to,

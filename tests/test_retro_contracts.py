@@ -1,6 +1,8 @@
 """Contract tests for the retro procedure's text."""
 
+import datetime
 from pathlib import Path
+import tempfile
 import unittest
 
 from skills.retro import scan
@@ -97,6 +99,17 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn(f"Runs of the last {days}", self.invariants)
         # The rule it replaced
         self.assertNotIn("date < as-of", self.proc)
+
+    def test_watermarks_are_copied_from_the_scanner(self) -> None:
+        cap = self.synthesize.split("5. **Apply `agenda_soft_cap` atomically**", 1)[1]
+        self.assertIn("from the scanner; never compute them", cap)
+        self.assertIn("the soft cap ended the list earlier: the `watermark_if_last` of the last run inspected", cap)
+        with tempfile.TemporaryDirectory() as td:
+            result = scan.scan_area(Path(td), datetime.date(2027, 1, 2))
+        for name in ("recent_up_to", "older_down_to"):
+            for state in ("suggested", "previous"):
+                self.assertIn(f"`watermarks.{state}_{name}`", cap)
+                self.assertIn(f"{state}_{name}", result["watermarks"])
 
     def test_absorbed_rule_can_resurface_when_it_is_broken_again(self) -> None:
         outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
