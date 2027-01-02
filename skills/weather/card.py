@@ -342,23 +342,27 @@ def title_of(days):
 def panel(view, day):
     condition, rows = view.condition(day), view.rows([day.date])
     start = next((i for i in rows if view.wet[i]), None)
-    if condition.kind not in WET:
-        if start is None:
-            return Panel(day, condition, "", "", condition.word)
+    if start is None and condition.kind not in WET:
+        return Panel(day, condition, "", "", condition.word)
+    kind, when, particle = condition.kind, condition.half, ""
+    if kind not in WET:
         # Only the hours show rain or snow. A dry word here would deny what the headline says.
-        kind = blend(view.kinds(rows))
-        condition = Condition(kind, WET[kind][1])
-    when, particle = condition.half, ""
+        kind = view.wet_kind(rows)
     # Rows that end before the day does say nothing about the rest of it, but the daily forecast does.
     if start is not None and view.hours[rows[-1]].at.hour == 23:
         begun, end = view.stretch(start)
-        if not begun:
-            when, particle = part_of_day(view.hours[start].at.hour), "부터"
-        elif end >= rows[-1]:
-            when = "계속"
-        elif not any(view.wet[i] for i in rows if i > end):  # if it returns the same day, "until" would read as a dry rest
-            when, particle = part_of_day(view.hours[end].at.hour), "까지"
-    return Panel(day, condition, when, particle, WET[condition.kind][1])
+        returns = any(view.wet[i] for i in rows if i > end)
+        if not (begun and returns):  # when it returns the same day, "until" would read as a dry rest
+            kind = view.wet_kind(range(start, min(end, rows[-1]) + 1))  # the time and the kind have one source
+            if not begun:
+                when, particle = part_of_day(view.hours[start].at.hour), "부터"
+            elif end >= rows[-1]:
+                when = "계속"
+            else:
+                when, particle = part_of_day(view.hours[end].at.hour), "까지"
+    if kind != condition.kind:
+        condition = Condition(kind, WET[kind][1])
+    return Panel(day, condition, when, particle, WET[kind][1])
 
 
 def plan(view, days=(), week=None):
