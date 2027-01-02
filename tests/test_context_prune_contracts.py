@@ -23,6 +23,12 @@ def _extract_trigger_sentence(markdown_text: str) -> str:
     return match.group(1).strip().strip('"').strip("'")
 
 
+# A home folder on Linux, macOS or Windows (either slash), or a numbered vault folder.
+USER_PATH = re.compile(
+    r"/home/[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+|(?i:[a-z]:[\\/]+users[\\/]+[a-z0-9._-]+)|\b[0-9]{2}_[A-Z][a-z]+"
+)
+
+
 class ContextPruneContractsTest(unittest.TestCase):
     """Verify repository-level contracts for context-prune and record updates."""
 
@@ -186,9 +192,16 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("skills/context-prune/SKILL.md", readme)
         self.assertIn("templates/context-prune-policy.md", readme)
 
+    def test_user_path_pattern_finds_every_platform(self) -> None:
+        for text in ("/home/sam/x", "/Users/sam/x", "C:\\Users\\sam", "C:/Users/sam/x", "d:/users/sam", "10_Projects"):
+            self.assertIsNotNone(USER_PATH.search(text), text)
+        for text in ("/path/to/your/notes", "Projects/alpha/README.md", "2027-01-01"):
+            self.assertIsNone(USER_PATH.search(text), text)
+
     def test_repository_files_have_no_user_specific_leaks(self) -> None:
         paths = [
             REPO_ROOT / "docs" / "changes" / "2027-01-01-context-prune-skill.md",
+            REPO_ROOT / "docs" / "superpowers" / "plans" / "2027-01-01-context-prune.md",
             REPO_ROOT / "docs" / "superpowers" / "specs" / "2027-01-01-context-prune-design.md",
             REPO_ROOT / "docs" / "superpowers" / "specs" / "figures" / "2027-01-01-context-prune-flow.svg",
             REPO_ROOT / "skills" / "context-prune" / "SKILL.md",
@@ -208,7 +221,7 @@ class ContextPruneContractsTest(unittest.TestCase):
                 f"Found non-English Hangul text in {path.relative_to(REPO_ROOT)}",
             )
             self.assertIsNone(
-                re.search(r"(/home/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+|\b[0-9]{2}_[A-Z][a-z]+)", text),
+                USER_PATH.search(text),
                 f"Found user-specific path pattern in {path.relative_to(REPO_ROOT)}",
             )
 
