@@ -34,6 +34,8 @@ RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
 RETRO_META_RE = re.compile(r"^\s*(?:-\s+)?retro\s*:\s*(.+)$", re.MULTILINE)
 MADE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})")
 VIOLATIONS_COUNT_RE = re.compile(r"\bviolations\s*=\s*(\d+)(?!\d)", re.IGNORECASE)
+# In a markdown table, \| is a pipe inside a cell and any other pipe ends the cell.
+CELL_SEPARATOR_RE = re.compile(r"(?<!\\)\|")
 REVISIT_DATE_RE = re.compile(r"\brevisit(?:\s*[:=]\s*|\s+)(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
 
 DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
@@ -41,6 +43,7 @@ DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candid
 DEFAULT_NEGATION_TERMS = ("not a candidate", "no candidate")
 
 CLOSED_LEDGER_OUTCOMES = frozenset({"adopted", "applied", "check", "rejected", "retired", "reversed"})
+KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | {"defer", "extended", "kept", "observed", "queued-check", "queued-mechanism"}
 CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
 
 
@@ -330,7 +333,17 @@ def _parse_retro_meta(result_text: str) -> dict[str, str] | None:
     return meta
 
 
-def _parse_ledger_rows(result_text: str) -> list[dict[str, str]]:
+def _split_table_row(row: str) -> list[str]:
+    cells = CELL_SEPARATOR_RE.split(row.strip())
+    # The pipes around the row leave an empty piece at each end.
+    if not cells[0]:
+        cells = cells[1:]
+    if cells and not cells[-1]:
+        cells = cells[:-1]
+    return [cell.strip().replace("\\|", "|") for cell in cells]
+
+
+def _parse_ledger_rows(result_text: str, run_key: str, warnings: list[str]) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     lines = result_text.splitlines()
     in_table = False
@@ -343,7 +356,7 @@ def _parse_ledger_rows(result_text: str) -> list[dict[str, str]]:
                 in_table = False
                 headers = []
             continue
-        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        cells = _split_table_row(stripped)
         if not in_table:
             norm_headers = [c.casefold().replace(" ", "_") for c in cells]
             if "item_id" in norm_headers and "outcome" in norm_headers:
@@ -355,8 +368,15 @@ def _parse_ledger_rows(result_text: str) -> list[dict[str, str]]:
         if len(cells) < len(headers):
             cells.extend([""] * (len(headers) - len(cells)))
         row = {headers[i]: cells[i] for i in range(len(headers))}
-        if row.get("item_id"):
-            rows.append(row)
+        if not row["item_id"]:
+            continue
+        if len(cells) > len(headers):
+            warnings.append(
+                f"Ledger row {row['item_id']} in {run_key} has {len(cells)} cells for {len(headers)} columns; a pipe inside a cell is written \\|."
+            )
+        if row["outcome"].casefold() not in KNOWN_LEDGER_OUTCOMES:
+            warnings.append(f"Ledger row {row['item_id']} in {run_key} has an unknown outcome: '{row['outcome']}'.")
+        rows.append(row)
     return rows
 
 
@@ -403,7 +423,7 @@ def load_retro_history(
                 continue
             result_sec = _extract_section(body, "Result")
             meta = _parse_retro_meta(result_sec)
-            rows = _parse_ledger_rows(result_sec)
+            rows = _parse_ledger_rows(result_sec, run_key, warnings)
             fm_date = _normalize_run_date(fm, path)
             retro_runs.append(
                 {

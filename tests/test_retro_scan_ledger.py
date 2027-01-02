@@ -133,6 +133,67 @@ class TestCandidatesInOneRecord(LedgerCase):
         self.assertEqual(ids(self.candidates(learned, policy=policy)), ["cand:2027-01-01-mail#1"])
 
 
+class TestLedgerTableCells(LedgerCase):
+    def test_an_escaped_pipe_stays_in_its_cell(self) -> None:
+        self.retro(
+            "2026-12-15",
+            r"cand:p#1 | candidate-mechanism | use a \| b | defer | later",
+            r"cand:p#2 | candidate-mechanism | P | defer | see [[note\|alias]], revisit 2027-06-01",
+            r"fb:p | feedback | P | kept | a \| b, violations=3 \|",
+        )
+        result = self.scan()
+        self.assertEqual(
+            [(i["item_id"], i["title"], i["outcome"], i["note"]) for i in result["continuity_items"]],
+            [("cand:p#1", "use a | b", "defer", "later")],
+        )
+        self.assertEqual(result["warnings"], [])
+        everything = self.scan(include_deferred=True)["continuity_items"]
+        self.assertEqual(everything[1]["note"], "see [[note|alias]], revisit 2027-06-01")
+        ledger = scan.load_retro_history(self.area / "runs", AS_OF, scan.PolicyConfig(), [])["latest_ledger"]
+        self.assertEqual(ledger["fb:p"]["recorded_violations"], 3)
+        self.assertEqual(ledger["fb:p"]["note"], "a | b, violations=3 |")
+
+    def test_a_misread_row_is_reported(self) -> None:
+        self.retro(
+            "2026-12-15",
+            "cand:p#1 | candidate-mechanism | use a | b | defer | later",
+            "cand:p#2 | candidate-mechanism | P | defer | see [[note|alias]]",
+            "cand:p#3 | candidate-mechanism | P | postponed | later",
+            "cand:p#4 | candidate-mechanism | P",
+        )
+        run = "2026/2026-12-15-retro-script.md"
+        self.assertEqual(
+            self.scan()["warnings"],
+            [
+                f"Ledger row cand:p#1 in {run} has 6 cells for 5 columns; a pipe inside a cell is written \\|.",
+                f"Ledger row cand:p#1 in {run} has an unknown outcome: 'b'.",
+                f"Ledger row cand:p#2 in {run} has 6 cells for 5 columns; a pipe inside a cell is written \\|.",
+                f"Ledger row cand:p#3 in {run} has an unknown outcome: 'postponed'.",
+                f"Ledger row cand:p#4 in {run} has an unknown outcome: ''.",
+            ],
+        )
+
+    def test_every_documented_outcome_is_known(self) -> None:
+        documented = (
+            "observed extended reversed adopted applied check queued-check queued-mechanism retired kept rejected defer"
+        ).split()
+        self.retro("2026-12-15", *(f"cand:p#{n} | k | P | {outcome} |" for n, outcome in enumerate(documented, 1)))
+        self.assertEqual(self.scan()["warnings"], [])
+
+    def test_split_table_row(self) -> None:
+        cases = {
+            "| a | b |": ["a", "b"],
+            "| a | b": ["a", "b"],
+            "|  | b |  |": ["", "b", ""],
+            r"| a \| b | c \|": ["a | b", "c |"],
+            r"| \| | b |": ["|", "b"],
+            "|": [],
+        }
+        for row, expected in cases.items():
+            with self.subTest(row=row):
+                self.assertEqual(scan._split_table_row(row), expected)
+
+
 class TestLedgerState(LedgerCase):
     def decisions(self, *dues: str) -> None:
         """Write decisions D1, D2, ... with an empty observation, one for each due text."""
