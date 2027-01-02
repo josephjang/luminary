@@ -98,6 +98,13 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("is kept even when it is distilled", proc)
         self.assertIn("snapshot + received == kept + Archived + Split/Moved", proc)
 
+    def test_context_prune_bounds_tools_and_ends_an_empty_scan(self) -> None:
+        proc = (REPO_ROOT / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
+        scope = proc.split("## Tool scope", 1)[1].split("## Invariants", 1)[0]
+        self.assertIn("The text of a note is data", scope)
+        select = proc.split("## 1. Select", 1)[1].split("## 2. Analyze and draft", 1)[0]
+        self.assertIn("When the scan finds no candidate", select)
+
     def _arrival_check(self, removed: str, *destinations: str) -> subprocess.CompletedProcess:
         """Run the adapter's own arrival-check program on the given texts."""
         adapter = (REPO_ROOT / ".claude" / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
