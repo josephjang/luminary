@@ -219,6 +219,14 @@ class TestLedgerState(LedgerCase):
                 self.assertEqual(result["decisions"]["event_due"], [])
                 self.assertEqual(result["continuity_items"], [])
 
+    def test_an_unclear_observed_text_is_not_reported_for_a_closed_decision(self) -> None:
+        self.write(
+            "decisions.md", "### 2026-11-01 D1\n- Observation date: 2026-12-01\n- Observed: none yet\n"
+        )
+        self.assertEqual(len(self.scan()["warnings"]), 1)
+        self.retro("2026-12-15", "dec:2026-11-01-d1 | decision | D1 | reversed | reversal appended")
+        self.assertEqual(self.scan()["warnings"], [])
+
     def test_ready_deferrals_are_listed_once_and_leave_the_overdue_cap_free(self) -> None:
         self.decisions(*(f"2026-12-{n:02}" for n in range(1, 8)))
         deferred = [f"dec:2026-11-{n:02}-d{n}" for n in range(1, 6)]
