@@ -32,6 +32,8 @@ FIELD_VALUE_RE = re.compile(r"(?:[(（][^)）]*[)）]\s*)?[:：](.*)")
 # What may follow an empty marker in an observed field that is still empty: a note after a semicolon, or one in
 # parentheses that ends the text.
 EMPTY_MARKER_NOTE_RE = re.compile(r"\s*(?:[;；].*|[(（][^()（）]*[)）][\s.,:;]*)")
+# A line that starts a new Markdown block: a list item, a heading, a quote or a thematic break.
+BLOCK_START_RE = re.compile(r"\s*(?:(?:[-*+]|\d+[.)]|#{1,6})(?:\s|$)|>|([-*_])(?:\s*\1){2,}\s*$)")
 # A quote counts only around a whole comma-separated item; any other one, such as an apostrophe, is plain text.
 QUOTED_ITEM_RE = re.compile(r"""\s*(['"])(.*?)\1\s*(?:,|\Z)""", re.DOTALL)
 RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
@@ -639,6 +641,12 @@ def _match_field_line(line: str, label: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def _continues_list_item(line: str, cfg: PolicyConfig) -> bool:
+    """Tell whether an unindented line right below the text of a list item still belongs to it, as in Markdown."""
+    labels = (cfg.due_label, cfg.observed_label)
+    return not BLOCK_START_RE.match(line) and all(_match_field_line(line, label) is None for label in labels)
+
+
 def _due_date_texts(due_text: str) -> list[str]:
     """Return the date-shaped texts of the primary due clause, or of the whole text when that clause is blank."""
     primary = re.split(r"[;；(（]", due_text, maxsplit=1)[0]
@@ -714,7 +722,9 @@ def scan_decisions(
     cur_heading: str | None = None
     cur_lines: list[str] = []
 
-    for line in _strip_comments_and_fences(raw).splitlines():
+    for line, in_fence in _iter_markdown_lines(raw):
+        if in_fence:
+            line = ""  # not the entry's own text, but it still separates the lines around it
         if line.startswith(prefix) and not line.startswith(prefix.rstrip() + "#"):
             if cur_heading is not None:
                 entries.append((cur_heading, cur_lines))
@@ -749,13 +759,17 @@ def scan_decisions(
         due_text = ""
         observed_parts: list[str] = []
         in_obs_block = False
+        after_blank = False
 
         for line in lines:
             if in_obs_block:
-                if re.match(r"^(?:\s{2,}|\t+)[-*]\s+", line) or (line.startswith("  ") and line.strip()):
-                    observed_parts.append(re.sub(r"^[-*]\s+", "", line.strip()))
-                    continue
                 if not line.strip():
+                    after_blank = True
+                    continue
+                indented = re.match(r"\s{2}|\t", line) is not None
+                if indented or (not after_blank and _continues_list_item(line, cfg)):
+                    observed_parts.append(re.sub(r"^[-*]\s+", "", line.strip()))
+                    after_blank = False
                     continue
                 in_obs_block = False
 
@@ -769,6 +783,7 @@ def scan_decisions(
                 if obs_val:
                     observed_parts.append(obs_val)
                 in_obs_block = True
+                after_blank = False
                 continue
 
         combined_obs = "\n".join(observed_parts).strip()
