@@ -39,7 +39,8 @@ updated: YYYY-MM-DD
      older_feedback: max older unreviewed prose feedback items presented per run.
      older_runs: max older historical runs scanned per run (drains newest-first).
      agenda_soft_cap: soft cap on total numbered agenda items asked per run.
-     queued_revisit_days: days before an unshipped queued-check or queued-mechanism resurfaces. -->
+     queued_revisit_days: days before an unshipped queued-check or queued-mechanism resurfaces when its
+       ledger row names no revisit date. -->
 
 - initial_recent_days: 7
 - overdue_decisions: 5
