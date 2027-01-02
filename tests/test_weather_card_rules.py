@@ -138,6 +138,24 @@ class DryTailTests(unittest.TestCase):
         self.assertEqual(headline(self.view(2, {4: {"morning": "비", "afternoon": "비"}}), week="all"), "수요일까지 비나 눈이 옵니다")
 
 
+class AccentTests(unittest.TestCase):
+    """The time in a headline about rain or snow has the accent, and the rest of the sentence has none."""
+
+    def test_time_has_the_accent(self):
+        snow = {"morning": "눈", "afternoon": "눈"}
+        two_days = {**span(1, 12, 23, "눈"), **span(2, 0, 23, "눈")}
+        cases = {
+            "start": (forecast(span(1, 15, 16, "눈")), (day(0), day(1)), "일요일 오후", "부터 눈이 옵니다"),
+            "end in the asked days": (forecast(span(0, 13, 16, "눈")), (day(0), day(1)), "오늘 오후", "까지 눈이 옵니다"),
+            "end between the asked days": (forecast(span(0, 13, 23, "눈")), (day(0), day(5)), "오늘 밤", "까지 눈이 옵니다"),
+            "end in the daily forecast": (forecast(skies="눈", days={4: snow}), (day(0), day(5)), "수요일", "까지 눈이 옵니다"),
+            "begun on a day that is not asked": (forecast(two_days), (day(0), day(2)), "월요일", "에 눈이 옵니다"),
+        }
+        for name, (view, days, when, rest) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(card.plan(view, days).headline, [(when, True), (rest, False)])
+
+
 class NumericDateTests(unittest.TestCase):
     """The week block puts the weekday before the date, and a panel puts it after."""
 
