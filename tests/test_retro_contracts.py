@@ -65,6 +65,14 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("which the target skill's procedure reads, with a value that procedure accepts", policies)
         self.assertIn("only after that write", policies)
 
+    def test_retro_ledger_state_is_a_named_exception_to_the_one_note_rule(self) -> None:
+        agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        ledger = _between(agents, "- The ledger, in the run records the skill leaves:", "\n")
+        self.assertRegex(ledger, "is kept in one note of the user instead.*`retro` is the exception")
+        self.assertIn("in its own append-only run records, where the newest row per item counts", ledger)
+        # The procedure follows the exception, not the rule
+        self.assertIn("continuity lives solely in append-only `skill: retro` run records", self.invariants)
+
 
 if __name__ == "__main__":
     unittest.main()
