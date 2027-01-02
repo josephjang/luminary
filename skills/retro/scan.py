@@ -172,7 +172,7 @@ def parse_policy(policy_path: Path | None, warnings: list[str]) -> PolicyConfig:
         return cfg
 
     try:
-        raw = policy_path.read_text(encoding="utf-8", errors="replace")
+        raw = policy_path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError as exc:
         warnings.append(f"Could not read policy file {policy_path}: {exc}")
         return cfg
@@ -426,7 +426,7 @@ def load_retro_history(
         for path in sorted(runs_dir.rglob("*.md")):
             run_key = path.relative_to(runs_dir).as_posix()
             try:
-                text = path.read_text(encoding="utf-8", errors="replace")
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
             except OSError as exc:
                 warnings.append(f"Could not read run record {run_key}: {exc}")
                 continue
@@ -689,7 +689,7 @@ def scan_decisions(
         }
 
     try:
-        raw = decisions_path.read_text(encoding="utf-8", errors="replace")
+        raw = decisions_path.read_text(encoding="utf-8-sig", errors="replace")
     except OSError as exc:
         warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
         return {
@@ -860,7 +860,7 @@ def scan_feedback(
     for path in files:
         rel_name = path.name
         try:
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text = path.read_text(encoding="utf-8-sig", errors="replace")
         except OSError as exc:
             warnings.append(f"Could not read feedback file {rel_name}: {exc}")
             continue
@@ -1042,7 +1042,7 @@ def scan_runs(
         for path in sorted(runs_dir.rglob("*.md")):
             run_key = path.relative_to(runs_dir).as_posix()
             try:
-                text = path.read_text(encoding="utf-8", errors="replace")
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
             except OSError as exc:
                 warnings.append(f"Could not read run record {run_key}: {exc}")
                 continue
