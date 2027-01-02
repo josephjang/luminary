@@ -1046,6 +1046,27 @@ def _has_positive_recall_miss(corrections_text: str, empty_markers_cf: set[str])
     return False
 
 
+def _health_digest(recent_records: list[dict[str, Any]], cfg: PolicyConfig) -> dict[str, Any]:
+    """Count the runs without a record check line and the runs whose corrections name a recall miss."""
+    empty_markers_cf = cfg.normalized_empty_markers() | {"none", "no", "false"}
+    missing_record_check = 0
+    recall_miss_runs = 0
+    for rec in recent_records:
+        res_sec = _extract_section(rec["body"], "Result")
+        if not RECORD_CHECK_RE.search(res_sec):
+            missing_record_check += 1
+        corr_sec = _extract_section(rec["body"], "Corrections")
+        if _has_positive_recall_miss(corr_sec, empty_markers_cf):
+            recall_miss_runs += 1
+
+    return {
+        "enabled": cfg.health_digest,
+        "recent_runs": len(recent_records),
+        "missing_record_check": missing_record_check,
+        "recall_miss_runs": recall_miss_runs,
+    }
+
+
 def scan_runs(
     records: list[RunRecord],
     as_of: date,
@@ -1053,8 +1074,6 @@ def scan_runs(
     history: RetroHistory,
     include_deferred: bool,
 ) -> dict[str, Any]:
-    empty_markers_cf = cfg.normalized_empty_markers() | {"none", "no", "false"}
-
     cutoff = history.cutoff
     recent_up_to = history.recent_up_to
     older_down_to = history.older_down_to
@@ -1129,17 +1148,6 @@ def scan_runs(
     else:
         suggested_older_down_to = older_down_to or "none"
 
-    # Health digest over all recent non-retro runs, those left for a later scan included
-    missing_record_check = 0
-    recall_miss_runs = 0
-    for rec in recent_records:
-        res_sec = _extract_section(rec["body"], "Result")
-        if not RECORD_CHECK_RE.search(res_sec):
-            missing_record_check += 1
-        corr_sec = _extract_section(rec["body"], "Corrections")
-        if _has_positive_recall_miss(corr_sec, empty_markers_cf):
-            recall_miss_runs += 1
-
     return {
         "recent_runs_scanned": len(recent_batch),
         "recent_runs_with_candidates": _luminary_runs(recent_batch),
@@ -1150,12 +1158,8 @@ def scan_runs(
         "project_candidates": [c for _, candidates in recent_batch + older_batch for c in candidates if c["project"]],
         "suggested_recent_up_to": suggested_recent_up_to,
         "suggested_older_down_to": suggested_older_down_to,
-        "health_digest": {
-            "enabled": cfg.health_digest,
-            "recent_runs": len(recent_records),
-            "missing_record_check": missing_record_check,
-            "recall_miss_runs": recall_miss_runs,
-        },
+        # Over all recent runs, those left for a later scan included
+        "health_digest": _health_digest(recent_records, cfg),
     }
 
 
