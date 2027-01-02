@@ -1,7 +1,5 @@
 """The weather card: its rules, its layouts and its failures, on fixed forecasts. No network."""
 
-import contextlib
-import io
 import itertools
 import os
 import re
@@ -13,12 +11,11 @@ import unittest
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "weather"))
 import card
 import kma
-from test_weather_kma import MYEONGDONG, NOW, saved
+from test_weather_kma import MYEONGDONG, NOW, captured, saved
 
 SATURDAY = date(2027, 1, 2)
 PLACE = "시청(명동)"
@@ -511,22 +508,11 @@ class DrawingTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def run_card(self, *args, get=saved, now=NOW):
-        class Clock(datetime):
-            @classmethod
-            def now(cls, tz=None):
-                return now
-
-        out, err = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))
-        with (tempfile.TemporaryDirectory() as folder, patch.object(kma, "get", get), patch.object(card, "datetime", Clock),
-              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+        with tempfile.TemporaryDirectory() as folder, captured(card, get, now) as texts:
             path = Path(folder) / "card.svg"
             code = card.main([MYEONGDONG[0], "--expect", MYEONGDONG[1], "--place", PLACE, "--output", str(path), *args])
             written = {p.name: p.read_text(encoding="utf-8") for p in Path(folder).iterdir()}
-        texts = []
-        for stream in (out, err):
-            stream.flush()
-            texts.append(stream.buffer.getvalue().decode("utf-8"))
-        return code, texts[0], texts[1], written
+        return (code, *texts, written)
 
     def test_facts_for_the_text(self):
         code, out, err, written = self.run_card("--days", "2027-01-03")
