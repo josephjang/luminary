@@ -4,6 +4,7 @@ import errno
 import io
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -135,6 +136,18 @@ class DryTailTests(unittest.TestCase):
 
     def test_kind_of_the_daily_forecast_counts(self):
         self.assertEqual(headline(self.view(2, {4: {"morning": "비", "afternoon": "비"}}), week="all"), "수요일까지 비나 눈이 옵니다")
+
+
+class NumericDateTests(unittest.TestCase):
+    """The week block puts the weekday before the date, and a panel puts it after."""
+
+    def test_date_in_the_week_block_and_the_panels(self):
+        week = ["토 1/2", "일 1/3", "월 1/4", "화 1/5", "수 1/6", "목 1/7", "금 1/8", "토 1/9"]
+        for shape, first in (("landscape", "내일 1/3 일"), ("portrait", "내일 일")):
+            with self.subTest(shape=shape):
+                svg = card.draw(card.plan(forecast(), (day(1), day(3))), "명동", shape, "dark")
+                texts = ["".join(node.itertext()) for node in ET.fromstring(svg).iter("{http://www.w3.org/2000/svg}text")]
+                self.assertEqual([text for text in texts if text in {*week, first, "1/5 화"}], [first, "1/5 화", *week])
 
 
 class NextHourTests(unittest.TestCase):
