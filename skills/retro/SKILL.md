@@ -47,11 +47,16 @@ A run that stops here says why, writes a run record with `skill: retro` and `out
 
 When shell execution is unavailable or `scan.py` fails to run, do not abort:
 
-1. Find the newest non-blocked/non-cancelled `skill: retro` run record carrying a valid `retro:` metadata line to read `cutoff`, `recent_up_to`, `older_down_to`, and open `defer` / `queued-*` rows.
-2. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`.
-3. Search `<area>/feedback/` for `status: prose` files, prioritizing `violations` with 2 or more entries, recent files, and up to `older_feedback` older files.
-4. Search recent `<area>/runs/` since `recent_up_to` (or `initial_recent_days`) for `- candidate principle:` / `- candidate mechanism:` and legacy candidate terms.
-5. Record `scanner fallback` in the `retro:` metadata line and note the fallback in the answer.
+1. Find the newest non-blocked/non-cancelled `skill: retro` run record carrying a valid `retro:` metadata line to read `cutoff`, `recent_up_to`, and `older_down_to`. Then search every non-blocked/non-cancelled `skill: retro` run record, not only that one, for ledger rows, and keep the newest row per `item_id`, by `made`: a record holds only the rows its own run presented or changed.
+2. Apply those rows, with the outcomes as the Vocabulary defines them, to everything the next steps collect, before any batch limit counts it:
+   - Skip an item whose row is closed (`adopted`, `rejected`, `retired`, `reversed`). Judge an `observed` or `extended` decision by its entry as it now stands.
+   - Skip a `kept` or `applied` feedback note unless it lists more `violations` than its row recorded (2 or more when the row gives no count).
+   - Hide a `defer` item until its `revisit` date, and a `queued-*` item until its `revisit` date or, without one, until `queued_revisit_days` have passed since its row. Then list it as a continuity item with the row's `note`, also when no later step collects it, unless its source is closed by now. A `defer` row without a date is ready at every run, and nothing is hidden when the user asked for all deferred or queued items.
+   - Whatever the rules above say, list a feedback file that is still `status: prose` although its row says `applied`, `retired` or `check`, and name the mismatch.
+3. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`.
+4. Search `<area>/feedback/` for `status: prose` files, prioritizing `violations` with 2 or more entries, recent files, and up to `older_feedback` older files. Search it also for `status: applied` files that have a ledger row and list `violations`, so step 2 can compare the count.
+5. Search recent `<area>/runs/` since `recent_up_to` (or `initial_recent_days`) for `- candidate principle:` / `- candidate mechanism:` and legacy candidate terms.
+6. Record `scanner fallback` in the `retro:` metadata line and note the fallback in the answer.
 
 ## 2. Synthesize and Filter
 
