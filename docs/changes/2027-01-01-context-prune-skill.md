@@ -115,7 +115,7 @@ This serves five principles: needs are recorded before adopting a mechanism; rep
 
 ## Risks
 
-- **Archiving weakens `(source id, statement)` deduplication on older re-checks.** `record` deduplicates against active `## Timeline` lines; once an old line moves to `<archive>`, a later re-check of the same thread could re-append it unless the task checks the linked archive file. Keeping recent entries within the keep window in active `## Timeline` and linking the archive file from `## References` mitigates routine duplicates, and re-pruning absorbs any duplicate cleanly.
+- **Archiving weakens `(source id, statement)` deduplication on older re-checks.** `record` compares a new fact only with the active note. Once a line is in `<archive>`, a later re-check of the same source can file the fact again under another run record name. The next pruning run does not remove it, because the two lines differ in that name. The recent keep window makes this rare for sources that are checked often, and the cost is a repeated line, not a lost one. This is accepted until a run record shows such a repeat.
 - **Over-pruning hides a still-useful detail in `<archive>`.** Mitigated by requiring explicit user approval of every archived batch in Stage 3, keeping full-`notes` fallback search reaching `<archive>`, linking the archive file from `## References`, and tracking `in an archive note` recall misses in `templates/run.md`.
 - **Concurrent session appends to `## Timeline` while the user reviews a Stage 3 draft.** Mitigated by Stage 2 snapshotting `## Timeline` and Stage 4 re-reading immediately before editing to preserve every post-snapshot line verbatim.
 - **Partial write failure leaves duplicate or missing lines.** Mitigated by archive-before-shrink write order (destinations written and verified before source lines are removed) and exact-line deduplication on append.
@@ -125,7 +125,7 @@ This serves five principles: needs are recorded before adopting a mechanism; rep
 ## Verification
 
 - `git diff --check HEAD`: passed with zero whitespace or conflict-marker issues.
-- `python3 -B -m unittest discover -s tests -v`: 141 tests ran and passed (135 existing tests plus 6 contract tests in `tests/test_context_prune_contracts.py` covering optional `reference`/`archive` config keys, procedure/adapter trigger parity and `.agents/skills` symlink resolution, concurrency/path-boundary/archive-before-shrink/single-pass-split invariants, recall exclusion symmetry, and zero user-specific leaks).
+- `python3 -B -m unittest discover -s tests -v`: 146 tests ran and passed (135 existing tests plus 11 contract tests in `tests/test_context_prune_contracts.py` covering optional `reference`/`archive` config keys, procedure/adapter trigger parity and `.agents/skills` symlink resolution, concurrency/path-boundary/archive-before-shrink/single-pass-split invariants, recall exclusion symmetry, and zero user-specific leaks).
 - Architecture figure (`docs/superpowers/specs/figures/2027-01-01-context-prune-flow.svg`): passed offline self-check, geometry verification (0 findings), and rasterized visual inspection.
 - Not yet verified in the repository: live rollout on real vault notes (mixed area/research note, long-lived system/device note, and large project note with pre-existing user-authored prose above `## Timeline`), which runs outside the repository against the user's vault.
 
