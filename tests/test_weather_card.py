@@ -471,6 +471,15 @@ class DrawingTests(unittest.TestCase):
         self.assertIn("밤 눈", self.texts(self.draw(forecast(span(1, 22, 23, "눈"), days=snow), *both, shape="portrait")))
         self.assertIn("오후 눈", self.texts(self.draw(forecast(days=snow), *both)))
 
+    def test_panel_says_that_snow_goes_on_only_when_the_rows_reach_the_end_of_the_day(self):
+        snow = {3: {"afternoon": "한때 눈", "afternoon_chance": "60"}, 4: {"morning": "한때 눈", "morning_chance": "60"}}
+        for rows, last, words in ((84, 0, "오전 눈"), (106, 22, "오전 눈"), (107, 23, "계속 눈")):
+            with self.subTest(last=last):
+                view = forecast({**span(3, 18, 23, "눈"), **span(4, 0, 23, "눈")}, days=snow, rows=rows)
+                self.assertEqual((view.hours[-1].at.date(), view.hours[-1].at.hour), (day(4), last))
+                for shape in card.SHAPES:
+                    self.assertIn(words, self.texts(self.draw(view, day(3), day(4), shape=shape)))
+
     def test_unknown_condition_word_is_shown_without_an_icon(self):
         for shape in card.SHAPES:
             svg = self.draw(forecast(skies="황사", days={1: {"afternoon": "황사"}}), shape=shape)

@@ -299,12 +299,15 @@ def panel(view, day):
         return Panel(day, condition, dict.fromkeys(SHAPES, condition.word))
     word = WET[condition.kind][1]
     rows = view.rows([day.date])
+    of_the_day = dict.fromkeys(SHAPES, f"{condition.half} {word}".strip())
     start = next((i for i in rows if view.wet[i]), None)
     if start is None:
-        return Panel(day, condition, dict.fromkeys(SHAPES, f"{condition.half} {word}".strip()))
+        return Panel(day, condition, of_the_day)
     begun, end = view.stretch(start)
     if begun and end >= rows[-1]:
-        return Panel(day, condition, dict.fromkeys(SHAPES, f"계속 {word}"))
+        # Rows that end earlier do not say how the day goes on, but the daily forecast does.
+        whole = view.hours[rows[-1]].at.hour == 23
+        return Panel(day, condition, dict.fromkeys(SHAPES, f"계속 {word}") if whole else of_the_day)
     part = part_of_day(view.hours[end if begun else start].at.hour)
     return Panel(day, condition, {"landscape": f"{part}{'까지' if begun else '부터'} {word}", "portrait": f"{part} {word}"})
 
