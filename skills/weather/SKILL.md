@@ -1,7 +1,7 @@
 ---
 name: weather
 description: Get the forecast of a place from its national weather service, with the area, the issue time and the source, for a question about the weather or for another skill or task that needs it. Use when the user asks about the weather, the temperature, rain, snow or wind of a place or a day, and whenever another skill or task needs a forecast, before any web search for one.
-requires: a web search that can open the pages it finds, for places outside Korea and as the fallback. For places in Korea, a shell with Python 3 and access to the network, for the national service's script; without them the web search is used. A question tool is used when present.
+requires: a web search that can open the pages it finds, for places outside Korea and as the fallback. For places in Korea, a shell with Python 3 and access to the network, for the national service's script; without them the web search is used. For a card, Python 3.10 or later and a chat that can show an image; without them the answer is text. `rsvg-convert` makes the card's PNG, and a chat that cannot show an SVG gets no card without it. A question tool is used when present.
 ---
 # weather: the forecast of a place, from its source
 
