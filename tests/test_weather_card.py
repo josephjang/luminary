@@ -441,6 +441,18 @@ class DrawingTests(unittest.TestCase):
             with self.subTest(now):
                 self.assertEqual([what for *_, what in boxes(self.draw(forecast(now=now))) if what.startswith("clear")], [icon])
 
+    def test_clear_has_a_night_form_where_the_next_hour_stands_for_today(self):
+        over = {0: {"morning": None, "afternoon": None, "morning_chance": None, "afternoon_chance": None}}
+        for now, icon in (((2, 12, 30), "clear"), ((2, 21, 30), "clear-night")):
+            for shape in card.SHAPES:
+                with self.subTest(now, shape=shape):
+                    view = forecast(days=over, now=now)
+                    icons = lambda *days, **week: [what for *_, what in boxes(self.draw(view, *days, shape=shape, **week))
+                                                   if what.startswith("clear")]
+                    self.assertEqual(icons(week="all"), [icon] + ["clear"] * 7)
+                    # The two panels come first, then the eight days of the week block.
+                    self.assertEqual(icons(day(0), day(1)), [icon, "clear", icon] + ["clear"] * 7)
+
     def test_week_block_marks_a_wet_day(self):
         view = forecast(days={1: {"afternoon": "한때 눈", "afternoon_chance": "60"}, 2: {"morning": "비", "afternoon": "비"}})
         self.assertIn("오후 눈 60%", self.texts(self.draw(view)))
