@@ -24,3 +24,10 @@ updated: YYYY-MM-DD
 
 | names | code | full name |
 |---|---|---|
+
+## Card
+
+<!-- The card is a picture of the forecast, next to the text, for a general question about a place in Korea.
+     `dark` or `light` is its theme. `off` means that every answer is text only. -->
+
+- dark
