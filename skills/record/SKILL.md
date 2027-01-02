@@ -37,6 +37,7 @@ Compose the record in the template's shape before touching the notes.
 - `session` is the runtime's session id. When the runtime gives none, use the time the session started.
 - A task that follows another skill adds that skill's fields and ledger as its procedure says.
 - List the facts the task learned, each with its subject. A skill's procedure may say which facts it extracts and mark some as ask-first. With none, the Facts section says "none".
+- When `## Learned` records a candidate principle or a candidate mechanism, start that bullet with the fixed English prefix `- candidate principle: ` or `- candidate mechanism: ` regardless of the configured `language` (with an optional English `[project: <name>]` tag immediately after the colon when the candidate targets a specific external project rather than Luminary itself, e.g. `- candidate mechanism: [project: <name>] <text>`), and write `<text>` in the configured `language`. Non-candidate reflections do not start with `- candidate `.
 
 ## 2. Search before absence
 

@@ -42,4 +42,4 @@ outcome: done
 ## Learned
 
 - What would make the same task go better next time.
-- If a need, a friction or a choice here also appears in an earlier run or feedback note, name it a candidate mechanism or a candidate principle and link the earlier record.
+- If a need, a friction or a choice here also appears in an earlier run or feedback note, name it with the fixed English prefix `- candidate mechanism: <text>` or `- candidate principle: <text>` (with optional `[project: <name>]` immediately after the colon for a specific non-Luminary project) and link the earlier record. Write `<text>` in the configured language.
