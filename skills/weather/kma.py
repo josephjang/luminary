@@ -264,6 +264,8 @@ def confirm_area(code, expect):
 
 
 def read_daily(code, expect, now, confirmed=False):
+    if not expect.strip():
+        raise CheckFailed("--expect is empty")
     # The page carries no area name, so the code is confirmed first. A caller that has read the hourly feed
     # passes `confirmed`, because the feed has then confirmed the code already.
     if not confirmed:

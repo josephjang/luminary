@@ -127,6 +127,21 @@ class CommandFailureTests(unittest.TestCase):
         self.assert_fails("the response cannot be read (ParseError: syntax error: line 1, column 0)",
                           "hourly", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=lambda path, **params: "no feed")
 
+    def test_empty_area_name(self):
+        for command in ("hourly", "daily"):
+            with self.subTest(command):
+                self.assert_fails("--expect is empty", command, MYEONGDONG[0], "--expect", " ")
+
+
+class ReaderTests(unittest.TestCase):
+    def test_daily_checks_an_empty_area_name_for_every_caller(self):
+        for name in ("", " "):
+            for confirmed in (False, True):
+                with self.subTest(name=name, confirmed=confirmed), patch.object(kma, "get", saved):
+                    with self.assertRaises(kma.FAILURES) as caught:
+                        kma.read_daily(MYEONGDONG[0], name, NOW, confirmed=confirmed)
+                    self.assertEqual(kma.reason(caught.exception), "--expect is empty")
+
 
 if __name__ == "__main__":
     unittest.main()
