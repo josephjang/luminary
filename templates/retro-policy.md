@@ -1,0 +1,63 @@
+---
+type: policy
+skill: retro
+updated: YYYY-MM-DD
+---
+# retro policy
+
+<!-- Your rules for the retro skill, at <area>/policies/retro.md, in the configured language.
+     The procedure (skills/retro/SKILL.md) and scanner (skills/retro/scan.py) are the same for every user;
+     this note is yours. Keep the headings in English; adjust the values to match your vault's language
+     and preferred review size. -->
+
+## Decision fields
+
+<!-- How skills/retro/scan.py parses entries in <area>/decisions.md.
+     Replace the labels and add empty/none markers in your configured language when your decisions.md
+     is not written in English. Built-in English empty markers ((empty), -, none, pending) always apply too. -->
+
+- entry heading: ###
+- due label: Observation date:
+- observed label: Observed:
+- empty markers: (empty), -, none, pending
+
+## Legacy candidate terms
+
+<!-- Optional localized keywords and negation phrases used when scanning older free-form ## Learned
+     sections that predate the structured "- candidate principle:" / "- candidate mechanism:" convention.
+     Merged with built-in English defaults (candidate principle, candidate mechanism, candidate /
+     not a candidate, no candidate). -->
+
+- candidate terms: candidate principle, candidate mechanism
+- negation terms: not a candidate, no candidate
+
+## Batch limits
+
+<!-- Bounded caps per retro run so sessions stay light.
+     initial_recent_days: lookback window on the very first retro run (anchors cutoff).
+     overdue_decisions: max overdue date-based decisions presented per run.
+     older_feedback: max older unreviewed prose feedback items presented per run.
+     older_runs: max older historical runs scanned per run (drains newest-first).
+     agenda_soft_cap: soft cap on total numbered agenda items asked per run.
+     queued_revisit_days: days before an unshipped queued-check or queued-mechanism resurfaces. -->
+
+- initial_recent_days: 7
+- overdue_decisions: 5
+- older_feedback: 5
+- older_runs: 20
+- agenda_soft_cap: 10
+- queued_revisit_days: 14
+
+## Project candidates
+
+<!-- How candidates tagged for a specific non-Luminary project ([project: <name>]) are shown:
+     separate (listed briefly outside decision questions) or omit. -->
+
+- separate
+
+## Health digest
+
+<!-- Whether to include a 1-line recent run health summary (missing Record check, recall miss):
+     on or off. -->
+
+- on
