@@ -61,6 +61,7 @@ The asked days are the days that the question names and that are not over. "The 
 | Three to six days | See the first open question | | |
 | The whole week, or the coming days without a number | The headline only | None | Full and largest |
 | A day after the last day of the week block | Text only | | |
+| Only days that are over, such as yesterday | Text only | | |
 | One thing | Text only | | |
 
 Two places in one question get one card each. The rest of this proposal calls the cards the today card, the day card, the two-day card and the week card.
@@ -72,7 +73,7 @@ Every card is built from the same blocks, in one of two shapes. The landscape sh
 - **Title:** the place and the date, the headline, and on the today card and the day card one line below the headline. The title of the today card gives the date and the hour of the next hour, such as `1월 2일 토요일 13시`.
 - **Top:** the largest type on the card, with an icon and the condition word. Clear space separates it from the chart.
 - **Hours:** a temperature curve with a value at each point. An hour with rain or snow has an icon, and its label has the accent colour. On the day card each point stands for two hours, so it is marked when either hour has rain or snow.
-- **Week:** each day has its high, its low and a bar between them, on one shared scale. In landscape the days are columns. The full block has an icon for each day, and the compact block has none. In portrait the days are rows, always with icons.
+- **Week:** each day has its high, its low and a bar between them, on one shared scale. The bar has a minimum length, so a day whose low is equal to its high still has one. In landscape the days are columns. The full block has an icon for each day, and the compact block has none. In portrait the days are rows, always with icons.
 - **A day with rain or snow** has a band behind it. In landscape it names the half of the day, the kind and the chance, such as `오후 눈 60%` (afternoon, snow). In portrait the icon gives the kind, and the text gives only the chance. An asked day has an outline.
 - **Source:** the service and the issue times. The short-term and the mid-term time are always given. When the time of the hourly forecast differs from the short-term time, the card gives all three.
 
@@ -126,7 +127,7 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 
 **Step 2: temperature, when step 1 has no result.**
 
-- On the today card, the script takes the lowest and the highest hourly temperature. It names the one that is farther from the large temperature, and on a tie the earlier one. Examples: `밤에는 -10°까지 내려갑니다` (down to -10 at night), `오후에는 3°까지 올라갑니다` (up to 3 in the afternoon). When nothing changes, it says `기온이 -5°에 머뭅니다` (stays at -5).
+- On the today card, the script takes the lowest and the highest hourly temperature. It names the one that is farther from the large temperature, and on a tie the earlier one. When that temperature occurs at several hours, the first of them gives the word for the time. Examples: `밤에는 -10°까지 내려갑니다` (down to -10 at night), `오후에는 3°까지 올라갑니다` (up to 3 in the afternoon). When nothing changes, it says `기온이 -5°에 머뭅니다` (stays at -5).
 - On the other cards, the script takes the lowest low and the highest high of the asked days after today, from the daily forecast. It compares the low with today's low and the high with today's high. It names the one with the larger difference. On a tie it names the low, and among equal days the first. Example on the day card: `최저 -15°로 오늘보다 4° 낮습니다` (low of -15, 4 lower than today). Example on the other two: `금요일 최고 4°로 오늘보다 7° 높습니다` (Friday's high of 4, 7 higher than today). When both are equal to today's, it says `기온이 오늘과 같습니다` (the same as today).
 
 **Words for the time.** Hours 0 to 5 are `새벽`, 6 to 11 `오전`, 12 to 17 `오후`, 18 to 20 `저녁` and 21 to 23 `밤`. A named hour uses the 12-hour clock after that word, with `새벽 0시` for midnight and `낮 12시` for noon. The today card writes `내일` before a time of tomorrow. Without a time, `내일` takes no particle: `내일 눈이 옵니다`. The two-day card and the week card write `오늘` or the weekday. The last day of the week block has today's weekday, so its date comes first, as in `9일 토요일`.
@@ -152,7 +153,7 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 - **R7: Missing values.** A value that the service does not give is shown as `-`, never as zero.
 - **R8: Conditions.** Each kind in "The condition words" has an icon. In an hourly condition, clear has a night form from 19:00 to 5:59. A condition word without an icon is shown as the word alone.
 - **R9: Fit.** No text leaves the card, and none covers other text or an icon. This holds for temperatures from -30 to 45 degrees and for the longest condition words in the table, such as `비 또는 눈 계속`. The script estimates widths from a fixed table of character widths, and places each item after the one before it. Text that is too wide gets a smaller size. The guarantee is for the PNG with the fonts that the drawing names: Pretendard, and Noto Sans KR (also called Noto Sans CJK KR). The table holds the larger width of the two designs.
-- **R10: Place.** The card names the place as the policy names it, with the neighbourhood. Without a row in the policy, it names the district and the neighbourhood.
+- **R10: Place.** The card names the place as the policy names it, with the neighbourhood. When the policy has several names for it, the card takes the one in the request, or else the first. Without a row in the policy, it names the district and the neighbourhood.
 - **R11: Theme.** `templates/weather-policy.md` gets a `## Card` heading with one value: `dark`, `light` or `off`. A note without the heading, or a missing note, means `dark`. The procedure reads the value and changes it only on the user's word.
 - **R12: When.** A card is made only when all of these are true. Otherwise the script is not run.
   - A person asked in the chat, and the request was only about the weather. A call from another skill or agent and a scheduled run do not count.
@@ -171,10 +172,10 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 - **R14: Both forms.** The adapter renders the PNG from the SVG with `rsvg-convert`, or else with an installed Chrome or Chromium, at twice the size of the drawing. Without a renderer, LeapMux and Orca show the SVG, and Discord gets no card. The files are written to a directory for temporary files, never into the notes or a commit.
 - **R15: Text next to a card.** The text is one or two lines of conclusion, then the place, the date, the issue times of the card and the source. It also says when the area was assumed. Its figures are those that the script prints for the card that it drew. The procedure's rule about two sources that differ holds for today, and on the day card with a chart also for the asked day. When an hourly temperature of that day lies outside the daily low and high, the text says so, with both figures. For today only the hours still ahead count.
 - **R16: Text without a card.** The answer is the same as before this change.
-- **R17: Record.** The `Weather:` line does not change. A run with `skill: weather` also writes one `Card:` line for each place. It names the card and its shape, or `none` and the reason. The reasons are the conditions of R12, a day after the week block, asked hours outside the chart, a failed check and a missing renderer.
+- **R17: Record.** The form of the `Weather:` line does not change. A card with a chart has the source `hourly + daily`. A card without one has `daily`, or `hourly + daily` when its headline comes from an hourly row. When the hourly forecast failed, there is no card, and `hourly` goes under failures. A run with `skill: weather` also writes one `Card:` line for each place. It names the card and its shape, or `none` and the reason. The reasons are the conditions of R12 and the other text-only rows of the table in R3. Asked hours outside the chart, a failed check and a missing renderer are also reasons.
 - **R18: Tests.** Tests with fixed data and without the network cover every card in both shapes, every case of the headline, missing values and a failed check. They also compare the estimated boxes of all items, at -30 and 45 degrees and with the longest condition word. Other tests cover the light theme and an unknown condition word. One test shows from saved responses that the output of the `kma.py` commands is unchanged.
-- **R19: Documents.** README and AGENTS name the script, the card and the `Card:` line.
-- **Metric:** general weather questions that met R12 and got the card of R3, from the `Card:` lines. Target: all of them.
+- **R19: Documents.** README and AGENTS name the script, the card and the `Card:` line. AGENTS adds this proposal to the documents of the skill. The `requires:` line of `skills/weather/SKILL.md` names what a card needs.
+- **Metric:** general weather questions that met R12 and got the card of R3, from the `Card:` lines. Answers after a failed check or without a renderer are left out. Target: all of the others.
 - **Metric:** cards made when R12 was not met. Target: none.
 - **Metric:** corrections about a card, or about a card that was missing or not wanted. Target: none after the first five cards.
 - **Observation:** after ten direct weather answers with a card, or on 2027-01-31, whichever comes first, the author's decision record gets the observed effect.
