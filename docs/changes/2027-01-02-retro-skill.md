@@ -46,7 +46,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 
 - **R1: Procedure and runtime adapter (`skills/retro/SKILL.md`, `.claude/skills/retro/SKILL.md`).**
   - `skills/retro/SKILL.md` defines the vocabulary, preconditions, six stages (preconditions, scan, synthesize and filter, present and decide, close learning records, record and ledger), later-answer handling, fallback without shell, and invariants. It is general-purpose English and names no runtime, person, language-specific vault label, or personal rule.
-  - `.claude/skills/retro/SKILL.md` maps what the procedure needs to Claude Code tools and declares its tool scope (file tools on `notes`/`area`, shell solely to run `skills/retro/scan.py` and `date`, and `AskUserQuestion`; no web tools, connectors, or subagent/session launchers).
+  - `.claude/skills/retro/SKILL.md` maps what the procedure needs to Claude Code tools and declares its tool scope (file tools on `notes`/`area`, `AskUserQuestion`, and shell only for `skills/retro/scan.py`, `date`, linked-worktree config lookup via `git worktree list --porcelain`, and what `.claude/skills/record/SKILL.md` names for writing the record; no web tools, connectors, or subagent/session launchers).
   - The "when to use" sentence in `description` matches identically in both files.
 
 - **R2: Policy template (`templates/retro-policy.md`).**
