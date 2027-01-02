@@ -234,16 +234,18 @@ def read_day(day, is_today):
                morning, afternoon, morning_chance, afternoon_chance, whole)
 
 
-def day_row(day):
-    def chance(value):
-        return "-" if value is None else f"{value}%"
+def chance_text(chance):
+    # A chance that the service does not give is never shown as zero.
+    return "-" if chance is None else f"{chance}%"
 
+
+def day_row(day):
     low_and_high = f"최저 : {day.low}℃ 최고 : {day.high}℃"
     if day.whole:
-        return f"{day.date}  종일 {day.morning}  {low_and_high}  강수확률 {chance(day.morning_chance)}"
+        return f"{day.date}  종일 {day.morning}  {low_and_high}  강수확률 {chance_text(day.morning_chance)}"
     return (
         f"{day.date}  오전 {day.morning or '-'} 오후 {day.afternoon or '-'}  {low_and_high}"
-        f"  오전 강수확률 {chance(day.morning_chance)} 오후 강수확률 {chance(day.afternoon_chance)}"
+        f"  오전 강수확률 {chance_text(day.morning_chance)} 오후 강수확률 {chance_text(day.afternoon_chance)}"
     )
 
 
