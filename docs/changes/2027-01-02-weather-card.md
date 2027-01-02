@@ -122,7 +122,7 @@ The script makes the headline from rules. A wet hour or half is one with a wet c
 
 A dry stretch shorter than six hours between two wet rows counts as wet. This also holds when the second wet row comes after the rows of the card. The rule is only for the headline and the line below it: the chart marks the hours as the service gives them.
 
-On the two-day card and the week card, the hourly rows can end before the asked days do. When every row is wet, the daily forecast then continues them. The headline names the last day before a day without a wet half. It says `계속` only when no asked day is dry.
+On the two-day card and the week card, the hourly rows can end before the asked days do. When every row is wet, the daily forecast then continues them. The headline names the last day before a day without a wet half. It says `계속` only when no asked day is dry. Snow that runs from an unasked day between two asked days to the last row gives `월요일에 눈이 옵니다` (snow on Monday).
 
 Rain or snow has begun before the first row when that row is wet and the row before it is not dry. For the next hour the script knows no row before it, so a wet next hour has begun. On a card for a later day, the last hour of the day before decides. When that hour is dry, the headline takes the "from" form, such as `새벽 0시부터 눈이 옵니다`.
 
@@ -148,7 +148,7 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
   - the low and the high of each asked day, and the hourly temperatures of that day outside them;
   - the issue times;
   - on a failure, the reason and the source that failed.
-- **R2: Nothing unchecked.** `kma.py` gets functions that return the checked values, and both its commands and the new script use them. What the commands of `kma.py` print does not change. The script always reads both the hourly and the daily forecast. Fewer than eight consecutive days from today is a failed check. When either fails a check, it writes no card and exits with an error. The answer is then the text answer, from the sources in the order that the procedure already gives.
+- **R2: Nothing unchecked.** `kma.py` gets functions that return the checked values, and both its commands and the new script use them. What the commands of `kma.py` print does not change. The script always reads both the hourly and the daily forecast. Fewer than eight consecutive days from today is a failed check. Fewer than 11 consecutive hourly rows from the next hour on is one too, for every card, the week card included. When either fails a check, it writes no card and exits with an error. The answer is then the text answer, from the sources in the order that the procedure already gives.
 - **R3: Cards.** Each question gets the card, or the text only, of the table in "What each question gets".
 - **R4: Blocks.** The blocks show what "The blocks of a card" says, in both shapes. The high and the low of a day always come from the daily forecast, so that the top and the week block agree. This is an exception to the rule for a whole coming day in `skills/weather/SKILL.md`, which prefers the hourly forecast when it has all 24 hours. The procedure names the exception, and an answer without a card keeps the rule.
 - **R5: Headline.** The headline and the line below it follow the rules in "The headline".
