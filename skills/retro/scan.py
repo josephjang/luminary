@@ -629,20 +629,19 @@ def _match_field_line(line: str, label: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def _due_date_texts(due_text: str) -> list[str]:
+    """Return the date-shaped texts of the primary due clause, or of the whole text when that clause has none."""
+    primary = re.split(r"[;(]", due_text, maxsplit=1)[0]
+    return ISO_DATE_RE.findall(primary) or ISO_DATE_RE.findall(due_text)
+
+
 def _classify_due_text(
     due_text: str, as_of: date, empty_markers_cf: set[str]
 ) -> tuple[str, str | None]:
     if _is_empty_marker(due_text, empty_markers_cf):
         return ("no_due", None)
 
-    primary = re.split(r"[;(]", due_text, maxsplit=1)[0]
-    m_primary = ISO_DATE_RE.search(primary)
-    if m_primary:
-        eff_date_str = m_primary.group(1)
-    else:
-        m_any = ISO_DATE_RE.search(due_text)
-        eff_date_str = m_any.group(1) if m_any else None
-
+    eff_date_str = next(iter(_due_date_texts(due_text)), None)
     if eff_date_str is None:
         lead_clause = re.split(r"[.(;]", due_text, maxsplit=1)[0]
         if _is_empty_marker(lead_clause, empty_markers_cf):
@@ -777,6 +776,10 @@ def scan_decisions(
                     f"Decision {item_id} counts as observed, but its observed text starts with an empty marker: '{' '.join(observed_parts)}'."
                 )
             continue
+
+        for date_text in _due_date_texts(due_text):
+            if _parse_iso_date(date_text) is None:
+                warnings.append(f"Decision {item_id} has an invalid due date '{date_text}' in: '{due_text}'.")
 
         if bucket == "no_due":
             no_due_count += 1
