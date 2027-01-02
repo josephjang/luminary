@@ -345,8 +345,11 @@ class ExitCodeTests(unittest.TestCase):
                 self.assertIn(name, err.splitlines()[-1])
 
     def test_failed_check(self):
-        code, out, err, written = self.run_card("--place", " ")
-        self.assertEqual((code, out, err, written), (1, "", "card.py: no card: --place is empty\n", False))
+        cases = {"--place": ("--place", " "), "--expect": ("--place", "명동", "--expect", " ")}
+        for name, args in cases.items():
+            with self.subTest(name):
+                code, out, err, written = self.run_card(*args)
+                self.assertEqual((code, out, err, written), (1, "", f"card.py: no card: {name} is empty\n", False))
 
 
 class FullDisk(io.FileIO):
