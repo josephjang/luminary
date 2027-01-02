@@ -417,13 +417,9 @@ def _retro_sort_key(meta: dict[str, str] | None, fm_date: str, run_key: str) -> 
     return (made_val, fm_date or "0000-00-00", run_key)
 
 
-def _normalize_run_date(fm: dict[str, Any], run_path: Path) -> str:
-    raw = fm.get("date")
-    if isinstance(raw, str):
-        d = _parse_iso_date(raw)
-        if d:
-            return d.isoformat()
-    d = _parse_iso_date(run_path.stem)
+def _record_date(fm: dict[str, Any], path: Path) -> str:
+    """Return the ISO date of a run record or a feedback note: the frontmatter's, else the file name's."""
+    d = _parse_iso_date(_frontmatter_text(fm, "date")) or _parse_iso_date(path.stem)
     return d.isoformat() if d else "0000-00-00"
 
 
@@ -462,7 +458,7 @@ def load_retro_history(
         result_sec = _extract_section(body, "Result")
         meta = _parse_retro_meta(result_sec)
         rows = _parse_ledger_rows(result_sec, run_key, warnings)
-        fm_date = _normalize_run_date(fm, path)
+        fm_date = _record_date(fm, path)
         retro_runs.append(
             {
                 "run_key": run_key,
@@ -904,10 +900,7 @@ def scan_feedback(
             )
             continue
 
-        fb_date = _frontmatter_text(fm, "date")
-        parsed_d = _parse_iso_date(fb_date) or _parse_iso_date(path.stem)
-        fb_date_str = parsed_d.isoformat() if parsed_d else "0000-00-00"
-
+        fb_date_str = _record_date(fm, path)
         item: dict[str, Any] = {
             "item_id": item_id,
             "kind": "feedback",
@@ -1053,7 +1046,7 @@ def scan_runs(
     for run_key, path, fm, body in records:
         if _frontmatter_text(fm, "skill").casefold() == "retro":
             continue
-        run_date = _normalize_run_date(fm, path)
+        run_date = _record_date(fm, path)
         rec = {
             "run_key": run_key,
             "run_stem": path.stem,
