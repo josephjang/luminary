@@ -50,7 +50,7 @@ Four rules settle the other cases.
 
 ### What each question gets
 
-The asked days are the days that the question names and that are not over. "The weekend" asked on a Sunday is therefore one day, today. The week block shows eight days, from today to the same weekday of the next week.
+The asked days are the days that the question names and that are not over. "The weekend" asked on a Sunday is therefore one day, today. The next hour is the first hourly row that is later than now, and the script leaves out every row before it. The week block shows eight days, from today to the same weekday of the next week.
 
 | The question is about | Top of the card | Middle | Week block |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Two places in one question get one card each. The rest of this proposal calls th
 
 Every card is built from the same blocks, in one of two shapes. The landscape shape is 1200 by 720 units, and the portrait shape is 720 by 1280.
 
-- **Title:** the place and the date, the headline, and on the today card and the day card one line below the headline.
+- **Title:** the place and the date, the headline, and on the today card and the day card one line below the headline. The title of the today card gives the date and the hour of the next hour, such as `1월 2일 토요일 13시`.
 - **Top:** the largest type on the card, with an icon and the condition word. Clear space separates it from the chart.
 - **Hours:** a temperature curve with a value at each point. An hour with rain or snow has an icon, and its label has the accent colour. On the day card each point stands for two hours, so it is marked when either hour has rain or snow.
 - **Week:** each day has its high, its low and a bar between them, on one shared scale. In landscape the days are columns. The full block has an icon for each day, and the compact block has none. In portrait the days are rows, always with icons.
