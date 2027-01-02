@@ -113,6 +113,10 @@ class Forecast:
         for one, other in pairwise([i for i, wet in enumerate(self.wet) if wet]):
             if self.hours[other].at - self.hours[one].at <= PAUSE:
                 self.wet[one:other] = [True] * (other - one)
+        # Whether rain or snow in the next hour has begun before it. The hours that are over say so, if the feed has them.
+        over, next_hour = [hour for hour in hourly.hours if hour.at <= now], self.hours[0].at
+        self.begun = (all(hour.at != next_hour - timedelta(hours=1) for hour in over)
+                      or any(kind_of(hour.sky) in WET and next_hour - hour.at <= PAUSE for hour in over))
 
     def rows(self, days):
         return [i for i, hour in enumerate(self.hours) if hour.at.date() in days]
@@ -125,7 +129,7 @@ class Forecast:
         end = start
         while end + 1 < len(self.hours) and self.wet[end + 1]:
             end += 1
-        return start == 0 or self.wet[start - 1], end
+        return self.begun if start == 0 else self.wet[start - 1], end
 
     def condition(self, day):
         """The daily forecast has two conditions for a day; this is the one that a card shows."""
