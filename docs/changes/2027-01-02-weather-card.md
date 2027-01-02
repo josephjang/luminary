@@ -80,6 +80,7 @@ The daily forecast gives two conditions for a day, one for the morning and one f
 
 1. The half with rain or snow. When both halves have it, the half with the higher chance, and on a tie the morning. A chance of `-` ranks lowest. The week block then names no half. When the two halves differ in kind and one of them has snow, the condition is `비/눈` with the sleet icon. Rain in one half and a shower in the other is rain.
 2. Without rain or snow, the afternoon, or the morning when the afternoon is not given.
+3. When both halves are missing, as late in the evening of today, the condition of the next hour if that hour is today. Otherwise the card shows `-` without an icon.
 
 ### The condition words
 
