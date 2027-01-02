@@ -22,11 +22,11 @@ class LedgerCase(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def feedback(self, day: str, slug: str, *, violations: int = 0) -> None:
+    def feedback(self, day: str, slug: str, *, violations: int = 0, status: str = "prose") -> None:
         paths = ", ".join(f"runs/2026/v{n}.md" for n in range(violations))
         self.write(
             f"feedback/{day}-{slug}.md",
-            f"---\nid: {day}-{slug}\ndate: {day}\nstatus: prose\ncheck: none\nviolations: [{paths}]\n---\n",
+            f"---\nid: {day}-{slug}\ndate: {day}\nstatus: {status}\ncheck: none\nviolations: [{paths}]\n---\n",
         )
 
     def retro(self, as_of: str, *rows: str, scanner: str = "script", positions: str = "") -> None:
@@ -365,6 +365,22 @@ class TestLedgerState(LedgerCase):
                 self.assertEqual(ids(result["decisions"]["overdue_date"]), ["dec:2026-11-03-d3"])
                 self.assertEqual(result["decisions"]["event_due"], [])
                 self.assertEqual(result["continuity_items"], [])
+
+    def test_each_status_that_closes_a_note_is_also_a_closing_outcome(self) -> None:
+        for status in sorted(scan.CLOSED_FEEDBACK_STATUSES):
+            with self.subTest(status=status):
+                self.retro("2026-12-15", f"fb:2026-12-01-rule | feedback | R | {status} | done")
+                self.feedback("2026-12-01", "rule")
+                result = self.scan()
+                self.assertEqual(ids(result["feedback"]["recent_prose"]), ["fb:2026-12-01-rule"])
+                self.assertEqual(result["feedback"]["recent_prose"][0]["reconciliation_mismatch"], status)
+                self.assertEqual(len(result["warnings"]), 1)
+                self.assertIn("Reconciliation mismatch", result["warnings"][0])
+
+                self.feedback("2026-12-01", "rule", status=status)
+                result = self.scan()
+                self.assertEqual(result["feedback"]["recent_prose"], [])
+                self.assertEqual(result["warnings"], [])
 
     def test_an_unclear_observed_text_is_not_reported_for_a_closed_decision(self) -> None:
         self.write(
