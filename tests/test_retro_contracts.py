@@ -17,7 +17,8 @@ class RetroProcedureContractsTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.proc = (REPO_ROOT / "skills" / "retro" / "SKILL.md").read_text(encoding="utf-8")
-        self.synthesize = _between(self.proc, "## 2. Synthesize and Filter", "## 3. Present and Decide")
+        self.fallback = _between(self.proc, "### Fallback without shell", "## 2. Synthesize and Filter")
+        self.synthesize =_between(self.proc, "## 2. Synthesize and Filter", "## 3. Present and Decide")
         self.close = _between(self.proc, "## 4. Close Learning Records", "## 5. Record and Ledger")
         self.invariants = self.proc.split("## Invariants", 1)[1]
 
@@ -33,6 +34,17 @@ class RetroProcedureContractsTest(unittest.TestCase):
         # The ban still covers what is not implemented
         self.assertIn("Do **not** append a `decisions.md` adoption entry for approved but unimplemented", adopted)
         self.assertIn("not closed as `adopted` while its entry is missing", self.invariants)
+
+    def test_fallback_applies_the_newest_row_of_every_retro_ledger(self) -> None:
+        self.assertIn("search every non-blocked/non-cancelled `skill: retro` run record", self.fallback)
+        self.assertIn("keep the newest row per `item_id`, by `made`", self.fallback)
+
+        apply_rows = _between(self.fallback, "2. Apply those rows", "\n3. ")
+        self.assertIn("before any batch limit counts it", apply_rows)
+        self.assertIn("Skip an item whose row is closed", apply_rows)
+        self.assertIn("Skip a `kept` or `applied` feedback note unless", apply_rows)
+        self.assertIn("also when no later step collects it", apply_rows)
+        self.assertIn("still `status: prose` although its row says", apply_rows)
 
 
 if __name__ == "__main__":
