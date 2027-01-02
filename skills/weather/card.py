@@ -767,8 +767,9 @@ def write(path, text):
             file.write(content)
     except OSError:
         # The reason to report is the failed write, also when the part that it left cannot be removed.
+        # Behind a link, that part is in the file that the link leads to.
         with contextlib.suppress(OSError):
-            path.unlink()
+            path.resolve().unlink()
         raise
 
 

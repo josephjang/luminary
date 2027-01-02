@@ -402,6 +402,13 @@ class FailedWriteTests(unittest.TestCase):
         self.assert_no_card("[Errno 28] No space left on device", FullDisk)
         self.assertEqual(list(self.path.parent.iterdir()), [])
 
+    def test_write_that_fails_midway_behind_a_link_leaves_no_file(self):
+        target = self.path.rename(self.path.with_name("target.svg"))
+        self.path.symlink_to(target)
+        self.assert_no_card("[Errno 28] No space left on device", FullDisk)
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])  # the link, which now leads to nothing
+        self.assertTrue(self.path.is_symlink())
+
     def test_failed_removal_does_not_hide_the_failed_write(self):
         with patch.object(Path, "unlink", side_effect=PermissionError(errno.EACCES, "Permission denied")) as unlink:
             self.assert_no_card("[Errno 28] No space left on device", FullDisk)
