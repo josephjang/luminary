@@ -33,7 +33,7 @@ Then render the file and put it into the reply as the adapter says. When the ada
 
 ## 3. The text next to it
 
-Write one or two lines of conclusion, then the place, the date, the issue times and the source. Say so when the area was assumed. Every figure comes from the lines that the script printed for this card. Do not run `kma.py` for it, because a new forecast can be issued between two reads.
+Write one or two lines of conclusion, then the place and the area, the date, the issue times and the source. The area is its full name, the one given to `--expect`: the label on the card does not name the city. Say so when the area was assumed. Every figure comes from the lines that the script printed for this card. Do not run `kma.py` for it, because a new forecast can be issued between two reads.
 
 - The low and the high of a day are those of its `day:` line. They come from the daily forecast, for today and for a coming day. Two rules in section 3 of `skills/weather/SKILL.md` are therefore not used next to a card: the one that takes a whole coming day from `hourly`, and the one that widens today's range to the hourly rows. This keeps the text and the card equal.
 - A `day:` line can end with an hourly temperature outside that range. Say then that the two sources differ, with both figures. This holds for every asked day and on every card, also on one without a chart. For today the script counts only the hours still ahead.
