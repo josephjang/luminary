@@ -1,4 +1,4 @@
-"""The retro scanner: how it reads localized labels, attached particles and comma-separated policy terms. No network."""
+"""The retro scanner: how it reads fields, dates, policy terms, code blocks and comments. No network."""
 
 import datetime
 from pathlib import Path
@@ -166,6 +166,69 @@ class TestCommaSeparatedTerms(unittest.TestCase):
         fm, _ = scan.parse_frontmatter('---\nviolations: ["runs/a, b.md", runs/c.md]\n---\n', "x.md", warnings)
         self.assertEqual(fm["violations"], ["runs/a, b.md", "runs/c.md"])
         self.assertEqual(warnings, [])
+
+
+def scan_decisions(decisions: str) -> dict:
+    with tempfile.TemporaryDirectory() as td:
+        area = Path(td)
+        (area / "decisions.md").write_text(decisions, encoding="utf-8")
+        return scan.scan_area(area, AS_OF)
+
+
+class TestCodeBlocksAndComments(unittest.TestCase):
+    OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
+
+    def _assert_only_open_is_overdue(self, decisions: str) -> None:
+        dec = scan_decisions(decisions)["decisions"]
+        self.assertEqual(
+            [(d["item_id"], d["effective_due_date"]) for d in dec["overdue_date"]],
+            [("dec:2026-11-01-open", "2026-12-01")],
+        )
+        self.assertEqual(dec["total_entries"], 1)
+
+    def test_an_example_does_not_change_the_entry_that_holds_it(self) -> None:
+        for field in ("- Observed: example text", "- Observation date: 2027-09-01", "### 2026-11-02 Example"):
+            for before, after in (("```markdown", "```"), ("~~~", "~~~"), ("  ```", "  ```"), ("<!--", "-->")):
+                with self.subTest(field=field, before=before):
+                    self._assert_only_open_is_overdue(f"{self.OPEN}\n{before}\n{field}\n{after}\n")
+
+    def test_a_commented_entry_is_not_a_decision(self) -> None:
+        example = "### 2026-01-01 Example\n- Observation date: 2026-01-15\n- Observed: (empty)\n"
+        self._assert_only_open_is_overdue(f"# Decisions\n\n<!-- Format:\n{example}-->\n\n{self.OPEN}")
+
+    def test_a_shorter_or_other_run_does_not_close_a_block(self) -> None:
+        example = "### 2026-01-01 Example\n- Observation date: 2026-01-15\n"
+        for fence, inner in (("````", "```"), ("~~~~", "~~~"), ("```", "~~~"), ("```", "```markdown")):
+            with self.subTest(fence=fence, inner=inner):
+                self._assert_only_open_is_overdue(f"{fence}\n{inner}\n{example}{inner}\n{fence}\n{self.OPEN}")
+        self._assert_only_open_is_overdue(f"```\n{example}`````\n{self.OPEN}")
+
+    def test_quoted_or_unclosed_markers_do_not_hide_an_entry(self) -> None:
+        for text in ("```\n<!--\n```", "``` <!--\n```", "The scanner skips `<!--` text.", "```code``` in a line"):
+            with self.subTest(text=text):
+                self._assert_only_open_is_overdue(f"{text}\n\n{self.OPEN}\n<!-- note -->\n")
+        self._assert_only_open_is_overdue(f"{self.OPEN}\nnever closed <!-- note\n")
+
+    def test_a_section_ends_only_at_a_live_heading(self) -> None:
+        body = (
+            "## Learned\n<!-- note\n## Result\n-->\n- first\n````\n```\n## Result\n```\n````\n"
+            "- last <!-- a --> item<!-- b -->\n## Result\nreal\n"
+        )
+        self.assertEqual(
+            scan._extract_section(body, "Learned"), "\n- first\n````\n```\n## Result\n```\n````\n- last  item"
+        )
+        self.assertEqual(scan._extract_section(body, "Result"), "real")
+
+    def test_a_retro_record_may_hold_its_metadata_in_a_code_block(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "runs").mkdir()
+            (area / "runs" / "2026-12-15-retro.md").write_text(
+                "---\ndate: 2026-12-15\nskill: retro\n---\n## Result\n```\n"
+                "retro: as-of 2026-12-15 | made 2026-12-15 10:00 | cutoff 2026-12-08 | scanner script\n```\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(scan.scan_area(area, AS_OF)["watermarks"]["last_retro_as_of"], "2026-12-15")
 
 
 if __name__ == "__main__":
