@@ -1,9 +1,12 @@
 """The weather card: how its words follow rain or snow through a day and past it, on fixed forecasts. No network."""
 
+import errno
+import io
 import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from test_weather_card import card, day, forecast, headline, span
 from test_weather_kma import MYEONGDONG, NOW, captured, saved
@@ -206,6 +209,42 @@ class ExitCodeTests(unittest.TestCase):
     def test_failed_check(self):
         code, out, err, written = self.run_card("--place", " ")
         self.assertEqual((code, out, err, written), (1, "", "card.py: no card: --place is empty\n", False))
+
+
+class FullDisk(io.FileIO):
+    """A file that takes the first 4 KiB, as on a disk that is then full."""
+
+    def write(self, content):
+        super().write(content[:4096])
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+
+class FailedWriteTests(unittest.TestCase):
+    """A card that cannot be written in full. An earlier file stands at the output path."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "card.svg"
+        self.path.write_text("an earlier card", encoding="utf-8")
+
+    def assert_no_card(self, reason, opened):
+        with captured(card, saved, NOW) as texts, patch.object(card, "open", opened, create=True):
+            code = card.main([MYEONGDONG[0], "--expect", MYEONGDONG[1], "--place", "명동", "--output", str(self.path)])
+        self.assertEqual((code, *texts), (1, "", f"card.py: no card: {reason}\n"))
+
+    def test_write_that_fails_midway_leaves_no_file(self):
+        self.assert_no_card("[Errno 28] No space left on device", FullDisk)
+        self.assertEqual(list(self.path.parent.iterdir()), [])
+
+    def test_failed_removal_does_not_hide_the_failed_write(self):
+        with patch.object(Path, "unlink", side_effect=PermissionError(errno.EACCES, "Permission denied")) as unlink:
+            self.assert_no_card("[Errno 28] No space left on device", FullDisk)
+        unlink.assert_called_once_with()
+
+    def test_path_that_cannot_be_opened_keeps_its_file(self):
+        self.assert_no_card("[Errno 13] Permission denied", Mock(side_effect=PermissionError(errno.EACCES, "Permission denied")))
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "an earlier card")
 
 
 if __name__ == "__main__":
