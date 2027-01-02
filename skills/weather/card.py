@@ -238,6 +238,8 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
                 if last.date() + timedelta(days=last.hour == 23) <= later.date <= days[-1] and not hour_named:
                     condition = view.condition(later)
                     if condition.kind not in WET:
+                        if later.date == last.date():  # the hours of this day were wet up to the last one
+                            return said(time(end), "까지")
                         return said(view.name(later.date - timedelta(days=1), tomorrow), "까지")
                     kinds.append(condition.kind)
             return Rain([(f"{WET[blend(kinds)][0]} ", False), ("계속", True), (" 옵니다", False)], True)

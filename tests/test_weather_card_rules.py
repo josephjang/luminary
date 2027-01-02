@@ -165,6 +165,24 @@ class DaysApartTests(unittest.TestCase):
         self.assertEqual(headline(view, day(0), day(1)), "눈이 계속 옵니다")
 
 
+class WetLastHourTests(unittest.TestCase):
+    """It snows up to the last hourly row, and the daily forecast is dry on the day of that row."""
+
+    def test_last_hour_ends_the_snow_and_not_the_day_before(self):
+        snow = {**span(2, 12, 23, "눈"), **span(3, 0, 23, "눈"), (4, 0): "눈"}
+        view = forecast(snow, days={2: {"afternoon": "눈"}, 3: {"morning": "눈", "afternoon": "눈"}})
+        self.assertEqual(headline(view, day(3), day(4)), "수요일 새벽까지 눈이 옵니다")
+        self.assertEqual([panel.word for panel in panels(view, day(3), day(4))], ["눈", "눈"])  # no panel denies the headline
+
+    def test_last_hour_of_today_does_not_name_yesterday(self):
+        view = forecast(skies="눈", now=(3, 0, 30), rows=23)  # the last row is Sunday 11:00
+        self.assertEqual(headline(view, day(1), day(2)), "오늘 오전까지 눈이 옵니다")
+
+    def test_last_hour_at_the_end_of_a_day_still_names_that_day(self):
+        view = forecast(skies="눈", rows=83)  # the last row is Tuesday 23:00
+        self.assertEqual(headline(view, day(3), day(4)), "화요일까지 눈이 옵니다")
+
+
 class DryTailTests(unittest.TestCase):
     """It snows from Saturday on, and the hourly rows end dry, on Wednesday 0:00 unless a test says otherwise."""
 
