@@ -318,6 +318,10 @@ def month_and_day(day):
     return f"{day.month}월 {day.day}일"
 
 
+def slash_date(day):
+    return f"{day.month}/{day.day}"
+
+
 def title_of(days):
     first, last = days[0], days[-1]
     shorter = lambda day: f"{day.day}일" if day.month == first.month else month_and_day(day)
@@ -570,7 +574,7 @@ def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
         if marked:
             drawing.rect(*box, "accent", outline=True)
         strong = wet or marked or i == 0
-        drawing.text(middle, y0 + 26, f"{weekday(day.date)} {day.date.month}/{day.date.day}", day_size,
+        drawing.text(middle, y0 + 26, f"{weekday(day.date)} {slash_date(day.date)}", day_size,
                      "ink" if strong else "mute", "middle", 800 if strong else 500, room=column - 14)
         if icons:
             drawing.condition(condition, middle, y0 + 52, 34)
@@ -591,7 +595,7 @@ def note(condition, chance_only=False):
 def week_in_rows(drawing, plan, y0, row):
     days, left, right, gap = plan.view.days, 44, 682, 14
     conditions = [plan.view.condition(day) for day in days]
-    names = [f"{weekday(day.date)} {day.date.month}/{day.date.day}" for day in days]
+    names = [f"{weekday(day.date)} {slash_date(day.date)}" for day in days]
     notes = [note(condition, True) if condition.kind in WET else "" for condition in conditions]
     widest = lambda texts, size: max(width(text, size) for text in texts)
     icon_x = max(160, left + widest(names, 26) + gap + 20)
@@ -631,7 +635,7 @@ def panels(drawing, plan, shape, x0, y, across, gap):
     high_size = min(fit(degrees(panel.day.high), 108, wide - 24 - 12 - group - 20) for panel in plan.panels)
     for i, (panel, word) in enumerate(zip(plan.panels, words)):
         x, day, wet = x0 + i * (wide + gap), panel.day, panel.condition.kind in WET
-        name, short = names.get(day.date, ""), f"{day.date.month}/{day.date.day} "
+        name, short = names.get(day.date, ""), f"{slash_date(day.date)} "
         drawing.rect(x, y, wide, 236, 22, "band")
         drawing.text(x + 28, y + 44, f"{name}{short if shape == 'landscape' or not name else ''}{weekday(day.date)}", 26, weight=800)
         middle = x + wide - max(78, 20 + group / 2)
