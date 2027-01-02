@@ -264,6 +264,41 @@ class TestFeedbackFrontmatter(unittest.TestCase):
         self.assertEqual(result["warnings"], ["Unparsed frontmatter line in 2026-12-30-note.md: - b.md"])
 
 
+class TestRecallMissesInCorrections(unittest.TestCase):
+    def _count(self, corrections: str) -> int:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "runs").mkdir()
+            (area / "runs" / "2027-01-01-work.md").write_text(
+                f"---\ndate: 2027-01-01\n---\n## Corrections\n{corrections}\n", encoding="utf-8"
+            )
+            return scan.scan_area(area, AS_OF)["health_digest"]["recall_miss_runs"]
+
+    def test_a_denied_recall_miss_is_not_counted(self) -> None:
+        for text in (
+            "recall miss: none",
+            "Recall misses: none",
+            "Recall misses\uff1anone.",
+            "recall misses are none",
+            "Not a recall miss",
+            "These are not recall misses",
+            "No recall miss",
+            "There were no recall misses",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self._count(f"- {text}"), 0)
+
+    def test_a_named_recall_miss_is_counted(self) -> None:
+        for text in (
+            "recall miss: in a context note",
+            "Recall misses: two, both in an archive note",
+            "Two recall misses",
+            "Recall misses: none\n- recall miss: in a context note",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self._count(f"- {text}"), 1)
+
+
 class TestCodeBlocksAndComments(unittest.TestCase):
     OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
 
