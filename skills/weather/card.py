@@ -15,7 +15,8 @@
 
 Every figure comes from the checked values of kma.py. On success the script writes the file and prints the facts
 of the card for the text next to it. When a check fails or the file cannot be written, there is no card: the script
-prints the reason to stderr and exits with 1. An argument that is missing or cannot be read exits with 2 and the usage.
+prints the reason to stderr and exits with 1. A write that fails midway leaves no part of the file. An argument that is
+missing or cannot be read exits with 2 and the usage.
 The rules are explained in docs/changes/2027-01-02-weather-card.md.
 """
 import sys
@@ -25,6 +26,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 import argparse
+import contextlib
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -729,6 +731,20 @@ def read(code, expect, now):
     return Forecast(now, *values)
 
 
+def write(path, text):
+    """Write the whole file or leave none. A path that cannot be opened stays as it is."""
+    content = text.encode("utf-8")
+    file = open(path, "wb")
+    try:
+        with file:
+            file.write(content)
+    except OSError:
+        # The reason to report is the failed write, also when the part that it left cannot be removed.
+        with contextlib.suppress(OSError):
+            path.unlink()
+        raise
+
+
 def main(arguments=None):
     # As in kma.py, the encoding of the console may not hold Korean.
     for stream in (sys.stdout, sys.stderr):
@@ -749,7 +765,7 @@ def main(arguments=None):
             if not getattr(args, name).strip():
                 raise NoCard(f"--{name} is empty")
         card = plan(read(args.code, args.expect.strip(), datetime.now(kma.KST)), args.days, args.week)
-        Path(args.output).write_text(draw(card, args.place.strip(), args.shape, args.theme), encoding="utf-8")
+        write(Path(args.output), draw(card, args.place.strip(), args.shape, args.theme))
     except (NoCard, OSError) as failure:
         print(f"card.py: no card: {failure}", file=sys.stderr)
         return 1
