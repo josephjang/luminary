@@ -634,9 +634,9 @@ def _match_field_line(line: str, label: str) -> str | None:
 
 
 def _due_date_texts(due_text: str) -> list[str]:
-    """Return the date-shaped texts of the primary due clause, or of the whole text when that clause has none."""
-    primary = re.split(r"[;(]", due_text, maxsplit=1)[0]
-    return ISO_DATE_RE.findall(primary) or ISO_DATE_RE.findall(due_text)
+    """Return the date-shaped texts of the primary due clause, or of the whole text when that clause is blank."""
+    primary = re.split(r"[;；(（]", due_text, maxsplit=1)[0]
+    return ISO_DATE_RE.findall(primary if primary.strip() else due_text)
 
 
 def _classify_due_text(
@@ -647,7 +647,7 @@ def _classify_due_text(
 
     eff_date_str = next(iter(_due_date_texts(due_text)), None)
     if eff_date_str is None:
-        lead_clause = re.split(r"[.(;]", due_text, maxsplit=1)[0]
+        lead_clause = re.split(r"[.;；(（]", due_text, maxsplit=1)[0]
         if _is_empty_marker(lead_clause, empty_markers_cf):
             return ("no_due", None)
 
@@ -656,7 +656,7 @@ def _classify_due_text(
         if eff_date <= as_of:
             return ("overdue_date", eff_date.isoformat())
         # Check whether removing the effective date + trailing parentheticals/punctuation leaves any event text
-        without_parens = re.sub(r"\([^)]*\)", "", due_text)
+        without_parens = re.sub(r"[(（][^)）]*[)）]", "", due_text)
         without_date = without_parens.replace(eff_date.isoformat(), "", 1)
         remainder = re.sub(r"[\s.,:;/-]+", "", without_date)
         if not remainder:
