@@ -99,6 +99,10 @@ class Condition(NamedTuple):
     hour: int | None = None  # the hour that the condition is of, when it is of one hour
 
 
+def condition_of_hour(hour):
+    return Condition(kind_of(hour.sky), hour.sky, chance=f"{hour.chance:g}", hour=hour.at.hour)
+
+
 class Forecast:
     """The hours from the next one on and the eight days from today, with what the rules ask of them."""
 
@@ -166,7 +170,7 @@ class Forecast:
             return Condition(halves[-1].kind, halves[-1].word)
         hour = self.hours[0]
         if hour.at.date() == day.date:
-            return Condition(kind_of(hour.sky), hour.sky, "", f"{hour.chance:g}", hour.at.hour)
+            return condition_of_hour(hour)
         return Condition(None, "-")
 
     def name(self, day, tomorrow=False):
@@ -493,7 +497,7 @@ def figures(drawing, plan, x, y, size, room, icon_size, icon_y, word_y, word_siz
     """The largest type on a today card or a day card, each item placed after the one before. Returns the right edge."""
     if plan.kind == "today":
         hour = plan.view.hours[0]
-        large, small, condition = degrees(hour.temperature), "", Condition(kind_of(hour.sky), hour.sky, hour=hour.at.hour)
+        large, small, condition = degrees(hour.temperature), "", condition_of_hour(hour)
     else:
         day = plan.view.days[[day.date for day in plan.view.days].index(plan.marked[0])]
         large, small, condition = degrees(day.high), degrees(day.low), plan.view.condition(day)
