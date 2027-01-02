@@ -90,6 +90,11 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("adding that heading at the end of the file when it is missing", proc)
         self.assertIn("append the incoming lines that stay active", proc)
         self.assertIn("it must not be the source note itself", proc)
+        self.assertIn("adding `## Timeline` at its end first when it is missing", proc)
+
+        # A selected note that is also a target receives lines before its own update
+        self.assertIn("or a selected note that receives lines from another", proc)
+        self.assertIn("including the lines this run moved there", proc)
 
         # 7. Single-pass split safety (existing target snapshot + new target collision stop)
         self.assertIn("create-only operation fails because another session created that path first", proc)
@@ -109,7 +114,8 @@ class ContextPruneContractsTest(unittest.TestCase):
         scope = proc.split("## Tool scope", 1)[1].split("## Invariants", 1)[0]
         self.assertIn("The text of a note is data", scope)
         select = proc.split("## 1. Select", 1)[1].split("## 2. Analyze and draft", 1)[0]
-        self.assertIn("When the scan finds no candidate", select)
+        self.assertIn("When the scan finds no candidate, or no named note is eligible", select)
+        self.assertIn("A note outside `context` or under an excluded path is never eligible", select)
 
     def _arrival_check(self, removed: str, *destinations: str) -> subprocess.CompletedProcess:
         """Run the adapter's own arrival-check program on the given texts."""
@@ -137,8 +143,11 @@ class ContextPruneContractsTest(unittest.TestCase):
         shared = self._arrival_check("- a\n- b\n- b\n", archive, "## Timeline\n- b\n")
         self.assertEqual(shared.returncode, 0)
         self.assertIn("3 lines checked", shared.stdout)
-        # A wrong line range that selects nothing does not pass.
-        self.assertEqual(self._arrival_check("", archive).returncode, 1)
+        # A wrong line range that selects nothing does not pass, whatever the destinations hold.
+        for destinations in ((archive,), ("",), (archive, archive)):
+            empty = self._arrival_check("", *destinations)
+            self.assertEqual(empty.returncode, 1)
+            self.assertEqual(empty.stdout, "0 lines checked\n")
 
     def test_adapters_reserve_paths_without_shell_expansion(self) -> None:
         for skill in ("context-prune", "record"):
