@@ -17,13 +17,13 @@ A run has five stages: select, analyze and draft, approve, apply, record. Stop a
 - **Designated synthesis sections:** the three fixed English headings `## Current`, `## Open`, and `## References` placed above `## Timeline`. Body text under them is written in the configured `language`. These are the only headings above `## Timeline` that `context-prune` may create or update, and only after user approval.
 - **User-authored prose:** frontmatter, `# <Title>`, every paragraph, callout, table, or heading above `## Timeline` outside the designated synthesis sections, all non-bullet content inside a pre-existing designated heading, and any section below `## Timeline`. User-authored prose is strictly untouched.
 - **Archive file:** the external per-note archive file at `<archive>/<relative-path-without-ext>-archive.md`, mirroring the active note's path relative to `notes` so identical basenames in different folders never collide. It holds `# <Title> Archive`, a backlink to the active note, and `## Archived Timeline`.
-- **Reference note:** a plain markdown topic note under `reference` holding one-off user-world research pointers (`# <Title>` and `## Timeline`) that belong to no active project and maintain no ongoing area standard. Reference notes are not targets of `context-prune` and are not archived.
+- **Reference note:** a plain markdown topic note under `reference` holding one-off research, as `skills/record/SKILL.md` ("Vocabulary") defines it (`# <Title>` and `## Timeline`). Reference notes are not targets of `context-prune` and are not archived.
 - **Snapshot:** the exact full content and `## Timeline` line list read in Stage 2 before drafting, used in Stage 4 to detect concurrent changes and preserve post-snapshot tail appends.
 - **Disposition:** one of four outcomes assigned to every snapshot `## Timeline` line in Stage 2:
   - `keep`: stays in active `## Timeline`. A line inside the recent keep window (default 7 days) is kept even when it is distilled, unless a newer entry on the same subject supersedes it or it moves to another note.
   - `archive`: superseded by a newer entry, or older than the recent keep window and distilled into `## Current`, `## Open`, or `## References`; moves non-destructively to the note's archive file.
   - `split-context`: belongs to a distinct ongoing topic with a standard to maintain or active project scope; moves to a writable active `context` note (existing or newly created).
-  - `move-reference`: one-off user-world research pointer with no ongoing standard; moves to a topic note under `reference` when configured and valid.
+  - `move-reference`: one-off research; moves to a topic note under `reference` when configured and valid.
 - **Visual proposal:** an optional diagram, graphic, or chart proposed for `## Current` when `## Visuals` is configured in the policy and a visual materially improves comprehension over prose or a table.
 
 ## Path-boundary validation
@@ -31,7 +31,7 @@ A run has five stages: select, analyze and draft, approve, apply, record. Stop a
 Before reading or writing any destination root, validate every configured destination path (`archive`, `reference` when set, and the policy's `## Visuals` attachment folder when configured):
 
 - It must be a relative path strictly inside `notes` (not `.`, no `..` segments, not absolute).
-- It must not equal or fall inside `read_only` or `<area>`.
+- It must not equal or fall inside `read_only` or `<area>`, and `reference` must not equal or fall inside a `context_exclude` folder.
 - When both `archive` and `reference` are set, they must not overlap (neither equals or contains the other).
 - Every `split-context` target must resolve to a writable path inside `context` outside `<area>`, `read_only`, `context_exclude`, `<archive>`, `<reference>`, and hidden folders.
 
