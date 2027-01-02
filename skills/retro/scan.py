@@ -53,9 +53,10 @@ DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
 DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candidate")
 DEFAULT_NEGATION_TERMS = ("not a candidate", "no candidate")
 
-CLOSED_LEDGER_OUTCOMES = frozenset({"adopted", "applied", "check", "rejected", "retired", "reversed"})
-KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | {"defer", "extended", "kept", "observed", "queued-check", "queued-mechanism"}
 CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
+# A ledger outcome that closes a feedback note sets the file status of the same name.
+CLOSED_LEDGER_OUTCOMES = CLOSED_FEEDBACK_STATUSES | {"adopted", "rejected", "reversed"}
+KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | {"defer", "extended", "kept", "observed", "queued-check", "queued-mechanism"}
 
 # Open candidates of recent runs in one scan: well above the agenda cap, so that duplicates can still be
 # clustered, but few enough for a session to read after a long gap between retros.
