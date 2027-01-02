@@ -557,9 +557,8 @@ def scale_of(days):
 
 def at_least(start, end, first, last, length=16):
     """A bar of at least this length, kept between the first and the last point of its scale."""
-    missing = max(length - (end - start), 0)
-    start = min(max(start - missing / 2, first), last - max(end - start, length))
-    return start, max(end - start, length) if missing == 0 else length
+    length = max(end - start, length)
+    return min(max((start + end - length) / 2, first), last - length), length
 
 
 def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
