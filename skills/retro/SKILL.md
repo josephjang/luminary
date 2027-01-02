@@ -39,8 +39,8 @@ A run that stops here says why, writes a run record with `skill: retro` and `out
 
 1. Determine the as-of date and the local timestamp (`made YYYY-MM-DD HH:MM` in the user's time zone).
 2. Run the read-only scanner:
-   `python3 skills/retro/scan.py --area "<area-abs-path>" --as-of <YYYY-MM-DD> --policy "<area-abs-path>/policies/retro.md" --json`
-   Add `--include-deferred` when the user explicitly asks to see all deferred or queued items regardless of revisit date.
+   `python3 skills/retro/scan.py --area '<area-abs-path>' --as-of <YYYY-MM-DD> --policy '<area-abs-path>/policies/retro.md' --json`
+   Keep the paths in single quotes (escaping any `'` as `'\''`) so shell characters in folder names cannot expand. Add `--include-deferred` when the user explicitly asks to see all deferred or queued items regardless of revisit date.
 3. Read the JSON output: `watermarks`, `continuity_items`, `decisions`, `feedback`, `runs`, `health_digest`, and `warnings`. Never ignore `warnings` (such as a feedback file/ledger status mismatch); surface them briefly when relevant.
 
 ### Fallback without shell
