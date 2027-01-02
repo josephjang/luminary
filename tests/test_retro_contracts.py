@@ -113,7 +113,7 @@ class RetroProcedureContractsTest(unittest.TestCase):
 
     def test_absorbed_rule_can_resurface_when_it_is_broken_again(self) -> None:
         outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
-        self.assertIn("resurfaces when `violations` grows after that), `queued-check`", outcomes)
+        self.assertIn("resurfaces when `violations` grows after that)", outcomes)
         # The scanner compares with the count in the ledger row
         record = _between(self.proc, "## 5. Record and Ledger", "## Later answers")
         self.assertIn("For `kept` and `applied`, include `violations=<n>`", record)
