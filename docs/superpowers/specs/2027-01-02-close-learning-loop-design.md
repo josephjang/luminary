@@ -102,7 +102,7 @@ Three viable approaches remained:
 
 ### 5.3 Policy Template (`templates/retro-policy.md`)
 
-Keeps headings in English and user values in the user's configured language:
+Keeps headings and setting names in English and user values in the user's configured language. The scanner accepts only the setting names of the template and warns about any other:
 
 - `## Decision fields`: configures how `scan.py` parses `<area>/decisions.md` in any configured language:
   - Entry heading prefix (default `### `).
