@@ -275,13 +275,17 @@ class PlanTests(unittest.TestCase):
             card.plan(forecast(), (day(6), day(7), day(8)))
 
     def test_this_week_marks_its_remaining_days(self):
-        self.assertEqual(card.plan(forecast(), week="this").marked, [day(0), day(1)])
-        self.assertEqual(card.plan(forecast(), week="all").marked, [])
+        self.assertEqual(card.plan(forecast(), week="this").outlined, [day(0), day(1)])
+        self.assertEqual(card.plan(forecast(), week="all").outlined, [])
 
     def test_this_week_on_a_sunday_is_about_all_eight_days(self):
         plan = card.plan(forecast(days={6: {"high": "4"}}, now=(3, 12, 30)), week="this")
-        self.assertEqual(plan.marked, [day(1)])
+        self.assertEqual(plan.outlined, [day(1)])
         self.assertEqual(plan.headline_text, "금요일 최고 4°로 오늘보다 7° 높습니다")
+
+    def test_today_card_reports_today_and_outlines_no_day(self):
+        plan = card.plan(forecast())
+        self.assertEqual((plan.outlined, [given.date for given in plan.reported]), ([], [day(0)]))
 
     def test_chart_of_today_has_the_next_eleven_hours(self):
         points = card.plan(forecast(), ()).chart

@@ -309,10 +309,10 @@ class Plan(NamedTuple):
     title: str
     headline: list
     line: str
-    marked: list  # the asked days, which the week block outlines
+    outlined: list  # the dates that the week block outlines
     chart: list
     chart_end: datetime | None
-    asked: list  # the days whose low and high the text needs, and on a day card also the large figures
+    reported: list  # the days whose low and high the text needs, and on a day card also the large figures
     panels: list
     source: str
 
@@ -371,18 +371,19 @@ def plan(view, days=(), week=None):
     chart, rows, line, panels = [], [], "", []
     if week:
         kind, sunday = "week", view.today + timedelta(days=6 - view.today.weekday())
-        asked = [day for day in block if day <= sunday] if week == "this" else []
+        outlined = [day for day in block if day <= sunday] if week == "this" else []
         # Today alone leaves no later day to compare it with, so the headline is then about the whole block.
-        about = asked if len(asked) > 1 else block
-        title = ("이번 주 " if about is asked else "") + title_of(about)
+        reported = outlined if len(outlined) > 1 else block
+        title = ("이번 주 " if reported is outlined else "") + title_of(reported)
     else:
-        about = asked = sorted({day for day in days if day >= view.today}) if days else [view.today]
+        reported = asked = sorted({day for day in days if day >= view.today}) if days else [view.today]
         if not asked:
             raise NoCard("every asked day is over")
         if asked[-1] > block[-1]:
             raise NoCard(f"{asked[-1]} is after {block[-1]}, the last day of the week block")
         kind = {1: "today" if asked == [view.today] else "day", 2: "two-day"}.get(len(asked), "week")
         title = title_of(asked) if len(asked) > 1 else ""
+        outlined = [] if kind == "today" else asked
 
     if kind == "today":
         end = max([CHART - 1, *view.rows(asked)])
@@ -398,9 +399,8 @@ def plan(view, days=(), week=None):
             after = rain(view, range(end + 1, len(view.hours)), block[1:], False, tomorrow=True)
             rest = after.sentence if after else []
         line = ". ".join(filter(None, [plain(rest), wind(view, rows)]))
-        asked = []
     else:
-        rows = view.rows(about)
+        rows = view.rows(reported)
         if kind == "day":
             day = view.day(asked[0])
             title = ("내일 " if block[1] == day.date else "") + f"{month_and_day(day.date)} {weekday(day.date)}요일"
@@ -413,12 +413,12 @@ def plan(view, days=(), week=None):
         elif kind == "two-day":
             panels = [panel(view, view.day(day)) for day in asked]
             title = ("주말 " if [day.weekday() for day in asked] == [5, 6] else "") + title
-        found = rain(view, rows, about, kind == "day")
-        headline = found.sentence if found else temperature_of_days(view, about, kind != "day")
+        found = rain(view, rows, reported, kind == "day")
+        headline = found.sentence if found else temperature_of_days(view, reported, kind != "day")
     hourly = bool(chart or (found and found.hourly))
     chart_end = (chart[-1].at + timedelta(hours=kind == "day")) if chart else None
-    return Plan(view, kind, title, [part for part in headline if part[0]], line, asked, chart, chart_end,
-                [day for day in view.days if day.date in about], panels, "hourly + daily" if hourly else "daily")
+    return Plan(view, kind, title, [part for part in headline if part[0]], line, outlined, chart, chart_end,
+                [day for day in view.days if day.date in reported], panels, "hourly + daily" if hourly else "daily")
 
 
 # The drawing. All lengths are units of the SVG, and a position of a text is its baseline.
@@ -513,7 +513,7 @@ def figures(drawing, plan, *, x, y, size, room, icon_size, icon_y, word_y, word_
         hour = plan.view.hours[0]
         large, small, condition = degrees(hour.temperature), "", condition_of_hour(hour)
     else:
-        day = plan.asked[0]
+        day = plan.reported[0]
         large, small, condition = degrees(day.high), degrees(day.low), plan.view.condition(day)
     gap = 18
     across = [width(large, size, TIGHT * size), width(small, size * 0.45), max(icon_size, width(condition.word, word_size))]
@@ -567,12 +567,12 @@ def at_least(start, end, first, last, length=16):
 def highlight(drawing, plan, i, day, condition, box):
     """The band of a wet day and the outline of an asked one, in both shapes of the week block. Returns whether the day is
     wet, and whether its name is emphasized, as that of today also is."""
-    wet, marked = condition.kind in WET, day.date in plan.marked
+    wet, outlined = condition.kind in WET, day.date in plan.outlined
     if wet:
         drawing.rect(*box, "band")
-    if marked:
+    if outlined:
         drawing.rect(*box, "accent", outline=True)
-    return wet, wet or marked or i == 0
+    return wet, wet or outlined or i == 0
 
 
 def week_in_columns(drawing, plan, y0, height, high_size, day_size, icons):
@@ -727,7 +727,7 @@ def facts(plan, shape):
     yield f"headline: {plan.headline_text}"
     if plan.line:
         yield f"line: {plan.line}"
-    for day in plan.asked:
+    for day in plan.reported:
         hours = [view.hours[i] for i in view.rows([day.date])]
         outside = ""
         if hours:
