@@ -101,7 +101,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 - **R7: `runs/` candidate extraction and health digest.**
   - Excludes `skill: retro` run records from candidate extraction and health digest counts.
   - Parses `## Learned` (up to the next `## ` heading or EOF):
-    - Structured bullets starting with `- candidate principle:` or `- candidate mechanism:` (case-insensitive) are extracted directly with `structured: true`, `kind` (`candidate-principle` or `candidate-mechanism`), and optional `[project: <name>]` scope tag.
+    - Structured bullets matching `- candidate principle: [project: <name>] <text>` or `- candidate mechanism: [project: <name>] <text>` (case-insensitive prefix, optional `[project: <name>]` tag immediately after the colon) are extracted directly with `structured: true`, `kind` (`candidate-principle` or `candidate-mechanism`), and `project` (`<name>` or `null`).
     - For runs with no structured candidate bullets, runs legacy fallback matching over `## Learned` bullets using default English terms (`candidate principle`, `candidate mechanism`, `candidate`) plus any policy-configured localized terms, excluding bullets matching default or policy-configured negation phrases (e.g., `not a candidate`, `no candidate`).
   - Canonical `item_id`: `cand:<run-stem>#<n>` (1-indexed among extracted candidates in that run).
   - Separates recent runs (`date >= cutoff` after `recent_up_to`, plus same-day runs on `as_of`, ordered oldest-first `(date, key)` ascending, suppressing already-ledgered `cand:` items) and older catch-up runs (`date < cutoff`, up to `older_runs` newest-first before `older_down_to`).
@@ -129,7 +129,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
     - If it is a **later session**, never edit a run record created by another session (`skills/record/SKILL.md` Invariant 1). Instead, apply any newly approved learning-record writes (re-reading each shared vault file first) and write a new `skill: retro` run record that carries forward the newest completed retro's `cutoff`, `recent_up_to`, `older_down_to`, and `remaining` counts verbatim with `scanner carry-forward`, containing only the newly answered or revised ledger rows and any resulting follow-up items.
 
 - **R9: Write-side key alignment (`skills/record/SKILL.md`, `templates/run.md`, `templates/feedback.md`).**
-  - Update `skills/record/SKILL.md` (Step 1 Draft) and `templates/run.md` (`## Learned` guidance) to specify the `- candidate principle: ` and `- candidate mechanism: ` bullet prefixes (with optional `[project: <name>]` scope tag for non-Luminary projects).
+  - Update `skills/record/SKILL.md` (Step 1 Draft) and `templates/run.md` (`## Learned` guidance) to specify the exact structured syntax `- candidate principle: <text>` and `- candidate mechanism: <text>`, with an optional `[project: <name>]` tag placed immediately after the colon for non-Luminary projects (`- candidate mechanism: [project: <name>] <text>`). Explicitly state that the prefix and optional `[project: <name>]` tag stay in English regardless of the configured `language`, while `<text>` is written in the configured `language`.
   - Update `templates/feedback.md` comment to add `applied` alongside `prose`, `check`, and `retired`.
 
 - **R10: Repository wiring (`AGENTS.md`, `README.md`).**
