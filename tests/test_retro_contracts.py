@@ -56,6 +56,15 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("When the policy's `## Health digest` is `on`, count over the recent runs", self.fallback)
         self.assertIn("naming every part of these steps that could not be done", self.fallback)
 
+    def test_policy_rule_is_written_only_where_the_target_skill_reads_it(self) -> None:
+        feedback = _between(self.synthesize, "3. **Feedback", "4. **Candidates")
+        self.assertIn("read `skills/<skill>/SKILL.md` and that skill's policy template", feedback)
+        self.assertIn("When no section it reads can hold the rule, propose another disposition", feedback)
+
+        policies = _between(self.close, "- **`<area>/policies/<skill>.md`**", "\n- **")
+        self.assertIn("which the target skill's procedure reads, with a value that procedure accepts", policies)
+        self.assertIn("only after that write", policies)
+
 
 if __name__ == "__main__":
     unittest.main()
