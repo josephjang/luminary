@@ -46,6 +46,16 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("also when no later step collects it", apply_rows)
         self.assertIn("still `status: prose` although its row says", apply_rows)
 
+    def test_fallback_collects_every_input_the_later_stages_use(self) -> None:
+        # Stage 2 checks event_due entries
+        self.assertIn("whose due text names an event and no date that has passed", self.fallback)
+        # Stage 2 reviews the older catch-up batch, and Stage 5 records its watermark
+        self.assertIn("read up to `older_runs` runs dated before `cutoff`", self.fallback)
+        self.assertIn("Set `older_down_to` to the oldest run read, or to `exhausted`", self.fallback)
+        # Stage 5 writes the health line
+        self.assertIn("When the policy's `## Health digest` is `on`, count over the recent runs", self.fallback)
+        self.assertIn("naming every part of these steps that could not be done", self.fallback)
+
 
 if __name__ == "__main__":
     unittest.main()

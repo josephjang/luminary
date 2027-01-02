@@ -53,10 +53,12 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
    - Skip a `kept` or `applied` feedback note unless it lists more `violations` than its row recorded (2 or more when the row gives no count).
    - Hide a `defer` item until its `revisit` date, and a `queued-*` item until its `revisit` date or, without one, until `queued_revisit_days` have passed since its row. Then list it as a continuity item with the row's `note`, also when no later step collects it, unless its source is closed by now. A `defer` row without a date is ready at every run, and nothing is hidden when the user asked for all deferred or queued items.
    - Whatever the rules above say, list a feedback file that is still `status: prose` although its row says `applied`, `retired` or `check`, and name the mismatch.
-3. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`.
+3. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`. Collect as well, outside that limit, the empty-observation entries whose due text names an event and no date that has passed; they are the `event_due` entries that Stage 2 checks.
 4. Search `<area>/feedback/` for `status: prose` files, prioritizing `violations` with 2 or more entries, recent files, and up to `older_feedback` older files. Search it also for `status: applied` files that have a ledger row and list `violations`, so step 2 can compare the count.
 5. Search recent `<area>/runs/` since `recent_up_to` (or `initial_recent_days`) for `- candidate principle:` / `- candidate mechanism:` and legacy candidate terms.
-6. Record `scanner fallback` in the `retro:` metadata line and note the fallback in the answer.
+6. Unless `older_down_to` is `exhausted`, read up to `older_runs` runs dated before `cutoff` for the same candidates, newest first, starting just before `older_down_to` (or at `cutoff` when it is `none`). Set `older_down_to` to the oldest run read, or to `exhausted` when no earlier run is left.
+7. When the policy's `## Health digest` is `on`, count over the recent runs of step 5, without `skill: retro` runs: the runs, those without a `Record check:` line in `## Result`, and those whose `## Corrections` names a recall miss.
+8. Record `scanner fallback` in the `retro:` metadata line and note the fallback in the answer, naming every part of these steps that could not be done.
 
 ## 2. Synthesize and Filter
 
