@@ -74,6 +74,31 @@ class PanelWordTests(unittest.TestCase):
         self.assertEqual(wednesday.condition.kind, "snow")
         self.assertEqual(headline(view, day(3), day(4)), "수요일 새벽부터 눈이 옵니다")  # the headline keeps the start that the hour shows
 
+    def test_time_and_kind_of_a_panel_have_one_source(self):
+        night = {**span(0, 23, 23, "비"), **span(1, 0, 1, "비")}
+        cases = {
+            "from": (span(1, 9, 10, "비"), ("오전", "부터", "비"), "일요일 오전부터 비가 옵니다"),
+            "until": (night, ("새벽", "까지", "비"), "오늘 밤부터 비가 옵니다"),
+            "goes on": ({**night, **span(1, 2, 23, "비")}, ("계속", "", "비"), "오늘 밤부터 비가 옵니다"),
+            "no time": ({**night, **span(1, 15, 23, "비")}, ("오전", "", "눈"), "오늘 밤부터 비가 옵니다"),
+        }
+        for name, (wet, words, sentence) in cases.items():
+            with self.subTest(name):
+                view = forecast(wet, days={1: {"morning": "눈"}})
+                _, sunday = panels(view, day(0), day(1))
+                self.assert_words(sunday, *words)
+                self.assertEqual(card.WET[sunday.condition.kind][1], sunday.word)  # the icon is of the same kind
+                self.assertEqual(headline(view, day(0), day(1)), sentence)
+                self.assertEqual(view.condition(view.day(day(1))).kind, "snow")  # the week block keeps the daily forecast
+
+    def test_kind_of_a_panel_is_that_of_the_stretch_that_its_time_names(self):
+        wet = {**span(1, 2, 3, "비"), **span(1, 15, 16, "눈")}
+        for name, days in (("wet in the daily forecast", {1: {"afternoon": "눈"}}), ("dry in the daily forecast", {})):
+            with self.subTest(name):
+                _, sunday = panels(forecast(wet, days=days), day(0), day(1))
+                self.assert_words(sunday, "새벽", "부터", "비")
+                self.assertEqual(sunday.condition.kind, "rain")
+
     def test_day_that_is_dry_in_both_forecasts_shows_the_word_of_the_service(self):
         _, sunday = panels(forecast(span(2, 0, 3, "눈"), days={1: {"afternoon": "구름많음"}}), day(0), day(1))
         self.assert_words(sunday, "", "", "구름많음")
