@@ -81,9 +81,25 @@ The daily forecast gives two conditions for a day, one for the morning and one f
 1. The half with rain or snow. When both halves have it, the half with the higher chance, and on a tie the morning. A chance of `-` ranks lowest. The week block then names no half. When the two halves differ in kind and one of them has snow, the condition is `비/눈` with the sleet icon. Rain in one half and a shower in the other is rain.
 2. Without rain or snow, the afternoon, or the morning when the afternoon is not given.
 
+### The condition words
+
+The script removes the spaces from a condition word and takes the first row of this table that matches. The first four kinds are wet.
+
+| The word contains | Words of the service | Icon | Headline | Band and panel |
+|---|---|---|---|---|
+| `눈`, and `비` or `빗방울` | `비/눈`, `가끔 비 또는 눈`, `비 또는 눈 계속` | Sleet | `비나 눈이` | `비/눈` |
+| `소나기` | `소나기` | Shower | `소나기가` | `소나기` |
+| `눈` | `눈`, `한때 눈`, `가끔 눈`, `눈 계속`, `흐리고 눈` | Snow | `눈이` | `눈` |
+| `비` or `빗방울` | `비`, `한때 비`, `가끔 비`, `비 계속` | Rain | `비가` | `비` |
+| `흐림` or `흐리` | `흐림` | Overcast | | |
+| `구름` | `구름 많음`, `구름많음` | Cloudy | | |
+| `맑` | `맑음` | Clear | | |
+
+The top of the day card shows the word of the service. A panel of the two-day card shows that word for a dry day. For a wet day it shows the part of the day and the word of the last column, such as `밤부터 눈` or `오후 비/눈`. The words come from forecasts of January 2027 for many places. None of them held `소나기` or `빗방울`.
+
 ### The headline
 
-The script makes the headline from rules. A wet hour or half is one whose condition word names rain, snow, sleet or a shower. The rules use these hourly rows:
+The script makes the headline from rules. A wet hour or half is one with a wet condition word. The rules use these hourly rows:
 
 - Today card: from the next hour to the end of today or the end of the chart, whichever is later.
 - Day card: the 24 hours of that day, or none when it has no chart.
@@ -128,8 +144,8 @@ The kind comes from all the wet rows and halves that the headline covers. For a 
 - **R5: Headline.** The headline and the line below it follow the rules in "The headline".
 - **R6: Words of each source.** The hourly forecast can say `밤 10시부터` while the daily forecast says `오후` for the same snow. The card keeps both and changes neither. The same holds for an hourly temperature that lies outside the low and the high of its day.
 - **R7: Missing values.** A value that the service does not give is shown as `-`, never as zero.
-- **R8: Conditions.** Clear, cloudy, overcast, rain, snow, sleet and shower each have an icon. In an hourly condition, clear has a night form from 19:00 to 5:59. A condition word without an icon is shown as the word alone.
-- **R9: Fit.** No text leaves the card, and none covers other text or an icon. This holds for temperatures from -30 to 45 degrees and for the longest condition words of the service. The script estimates widths from a fixed table of character widths, and places each item after the one before it. Text that is too wide gets a smaller size. The guarantee is for the PNG with the fonts that the drawing names: Pretendard, and Noto Sans KR (also called Noto Sans CJK KR). The table holds the larger width of the two designs.
+- **R8: Conditions.** Each kind in "The condition words" has an icon. In an hourly condition, clear has a night form from 19:00 to 5:59. A condition word without an icon is shown as the word alone.
+- **R9: Fit.** No text leaves the card, and none covers other text or an icon. This holds for temperatures from -30 to 45 degrees and for the longest condition words in the table, such as `비 또는 눈 계속`. The script estimates widths from a fixed table of character widths, and places each item after the one before it. Text that is too wide gets a smaller size. The guarantee is for the PNG with the fonts that the drawing names: Pretendard, and Noto Sans KR (also called Noto Sans CJK KR). The table holds the larger width of the two designs.
 - **R10: Place.** The card names the place as the policy names it, with the neighbourhood. Without a row in the policy, it names the district and the neighbourhood.
 - **R11: Theme.** `templates/weather-policy.md` gets a `## Card` heading with one value: `dark`, `light` or `off`. A note without the heading, or a missing note, means `dark`. The procedure reads the value and changes it only on the user's word.
 - **R12: When.** A card is made only when all of these are true. Otherwise the script is not run.
