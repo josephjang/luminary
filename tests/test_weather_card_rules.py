@@ -1,4 +1,4 @@
-"""The weather card: how its words follow rain or snow through a day and past it, on fixed forecasts. No network."""
+"""The weather card: how its words follow rain or snow, how its drawing follows the plan, and how it fails, on fixed forecasts. No network."""
 
 import errno
 import io
