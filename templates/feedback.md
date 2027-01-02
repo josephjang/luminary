@@ -15,7 +15,7 @@ violations: []
 <!-- One note per correction, at <area>/feedback/<id>.md, written as skills/record/SKILL.md says.
      Keep the headings below as they are, in English. Write the bodies in the configured language.
      target: outbound (sent outside), note (written to the notes), answer (said in chat) or plan.
-     status: prose (a rule in words), check (enforced by a mechanism; put its id in check) or retired.
+     status: prose (a rule in words), applied (absorbed into principles.md, AGENTS.md, a skill procedure, or a policy note; link the destination in Origin or Rule), check (enforced by a mechanism; put its id in check) or retired.
      violations: paths of later run records that broke this rule again. Two of them make a candidate for a mechanism. -->
 
 ## What was wrong
