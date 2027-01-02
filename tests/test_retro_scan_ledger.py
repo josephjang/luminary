@@ -103,6 +103,39 @@ class TestCarryForwardRecords(LedgerCase):
         self.assertEqual(ids(feedback["older_prose_batch"]), ["fb:2026-12-14-day-before", "fb:2026-12-15-misread"])
 
 
+class TestRunRecordLoading(LedgerCase):
+    def test_a_malformed_record_is_reported_once_and_still_scanned(self) -> None:
+        self.write("runs/2027/2027-01-01-work.md", "---\ndate: 2027-01-01\nnot yaml\n---\n## Learned\n- candidate: x\n")
+        self.write("runs/2026/2026-12-15-retro.md", "---\ndate: 2026-12-15\nskill: retro\nnot yaml\n---\n")
+        result = self.scan()
+        self.assertEqual(
+            result["warnings"],
+            [
+                "Unparsed frontmatter line in 2026/2026-12-15-retro.md: not yaml",
+                "Unparsed frontmatter line in 2027/2027-01-01-work.md: not yaml",
+            ],
+        )
+        self.assertEqual(result["watermarks"]["retro_runs_count"], 1)
+        self.assertEqual(result["runs"]["recent_runs_scanned"], 1)
+
+    def test_an_unreadable_record_is_reported_once_and_left_out(self) -> None:
+        # A folder with the name of a record cannot be read as a file on any platform.
+        (self.area / "runs/2027/2027-01-01-folder.md").mkdir(parents=True)
+        self.write("runs/2027/2027-01-01-work.md", "---\ndate: 2027-01-01\n---\n")
+        result = self.scan()
+        (warning,) = result["warnings"]
+        self.assertIn("Could not read run record 2027/2027-01-01-folder.md: ", warning)
+        self.assertEqual(result["runs"]["recent_runs_scanned"], 1)
+
+    def test_records_come_in_path_order_with_their_keys(self) -> None:
+        for name in ("2027/b.md", "2026/c.md", "a.md", "2027/skipped.txt"):
+            self.write(f"runs/{name}", "---\nskill: email\n---\nbody\n")
+        records = scan._load_runs(self.area / "runs", [])
+        self.assertEqual([record.run_key for record in records], ["2026/c.md", "2027/b.md", "a.md"])
+        self.assertEqual((records[0].frontmatter, records[0].body), ({"skill": "email"}, "body\n"))
+        self.assertEqual(scan._load_runs(self.area / "missing", []), [])
+
+
 class TestCandidatesInOneRecord(LedgerCase):
     def candidates(self, learned: str, *, policy: str = "") -> list[dict]:
         self.write("policies/retro.md", policy)
@@ -262,7 +295,8 @@ class TestLedgerTableCells(LedgerCase):
         self.assertEqual(result["warnings"], [])
         everything = self.scan(include_deferred=True)["continuity_items"]
         self.assertEqual(everything[1]["note"], "see [[note|alias]], revisit 2027-06-01")
-        ledger = scan.load_retro_history(self.area / "runs", AS_OF, scan.PolicyConfig(), [])["latest_ledger"]
+        records = scan._load_runs(self.area / "runs", [])
+        ledger = scan.load_retro_history(records, AS_OF, scan.PolicyConfig(), [])["latest_ledger"]
         self.assertEqual(ledger["fb:p"]["recorded_violations"], 3)
         self.assertEqual(ledger["fb:p"]["note"], "a | b, violations=3 |")
 

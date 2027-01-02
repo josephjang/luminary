@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import Any
+from typing import Any, NamedTuple
 import unicodedata
 
 # Numbers are bounded by "no further digit", not by \b: a CJK letter is a word character, so \b fails
@@ -427,10 +427,16 @@ def _normalize_run_date(fm: dict[str, Any], run_path: Path) -> str:
     return d.isoformat() if d else "0000-00-00"
 
 
-def load_retro_history(
-    runs_dir: Path, as_of: date, cfg: PolicyConfig, warnings: list[str]
-) -> dict[str, Any]:
-    retro_runs: list[dict[str, Any]] = []
+class RunRecord(NamedTuple):
+    run_key: str
+    path: Path
+    frontmatter: dict[str, Any]
+    body: str
+
+
+def _load_runs(runs_dir: Path, warnings: list[str]) -> list[RunRecord]:
+    """Read every run record once, in path order; one that cannot be read is left out with a warning."""
+    records: list[RunRecord] = []
     if runs_dir.is_dir():
         for path in sorted(runs_dir.rglob("*.md")):
             run_key = path.relative_to(runs_dir).as_posix()
@@ -439,26 +445,34 @@ def load_retro_history(
             except OSError as exc:
                 warnings.append(f"Could not read run record {run_key}: {exc}")
                 continue
-            fm, body = parse_frontmatter(text, run_key, warnings)
-            if _frontmatter_text(fm, "skill").casefold() != "retro":
-                continue
-            outcome = _frontmatter_text(fm, "outcome").casefold()
-            if outcome in ("blocked", "cancelled"):
-                continue
-            result_sec = _extract_section(body, "Result")
-            meta = _parse_retro_meta(result_sec)
-            rows = _parse_ledger_rows(result_sec, run_key, warnings)
-            fm_date = _normalize_run_date(fm, path)
-            retro_runs.append(
-                {
-                    "run_key": run_key,
-                    "date": fm_date,
-                    "outcome": outcome,
-                    "meta": meta,
-                    "rows": rows,
-                    "sort_key": _retro_sort_key(meta, fm_date, run_key),
-                }
-            )
+            records.append(RunRecord(run_key, path, *parse_frontmatter(text, run_key, warnings)))
+    return records
+
+
+def load_retro_history(
+    records: list[RunRecord], as_of: date, cfg: PolicyConfig, warnings: list[str]
+) -> dict[str, Any]:
+    retro_runs: list[dict[str, Any]] = []
+    for run_key, path, fm, body in records:
+        if _frontmatter_text(fm, "skill").casefold() != "retro":
+            continue
+        outcome = _frontmatter_text(fm, "outcome").casefold()
+        if outcome in ("blocked", "cancelled"):
+            continue
+        result_sec = _extract_section(body, "Result")
+        meta = _parse_retro_meta(result_sec)
+        rows = _parse_ledger_rows(result_sec, run_key, warnings)
+        fm_date = _normalize_run_date(fm, path)
+        retro_runs.append(
+            {
+                "run_key": run_key,
+                "date": fm_date,
+                "outcome": outcome,
+                "meta": meta,
+                "rows": rows,
+                "sort_key": _retro_sort_key(meta, fm_date, run_key),
+            }
+        )
 
     retro_runs.sort(key=lambda r: r["sort_key"])
 
@@ -1018,12 +1032,11 @@ def _has_positive_recall_miss(corrections_text: str, empty_markers_cf: set[str])
 
 
 def scan_runs(
-    runs_dir: Path,
+    records: list[RunRecord],
     as_of: date,
     cfg: PolicyConfig,
     history: dict[str, Any],
     include_deferred: bool,
-    warnings: list[str],
 ) -> dict[str, Any]:
     empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
     empty_markers_cf.update({"none", "no", "false"})
@@ -1037,30 +1050,22 @@ def scan_runs(
     recent_records: list[dict[str, Any]] = []
     older_records: list[dict[str, Any]] = []
 
-    if runs_dir.is_dir():
-        for path in sorted(runs_dir.rglob("*.md")):
-            run_key = path.relative_to(runs_dir).as_posix()
-            try:
-                text = path.read_text(encoding="utf-8-sig", errors="replace")
-            except OSError as exc:
-                warnings.append(f"Could not read run record {run_key}: {exc}")
-                continue
-            fm, body = parse_frontmatter(text, run_key, warnings)
-            if _frontmatter_text(fm, "skill").casefold() == "retro":
-                continue
-            run_date = _normalize_run_date(fm, path)
-            rec = {
-                "run_key": run_key,
-                "run_stem": path.stem,
-                "date": run_date,
-                "body": body,
-            }
-            if run_date >= cutoff:
-                if recent_up_to is None or run_key > recent_up_to:
-                    recent_records.append(rec)
-            else:
-                if older_down_to != "exhausted" and (older_down_to is None or run_key < older_down_to):
-                    older_records.append(rec)
+    for run_key, path, fm, body in records:
+        if _frontmatter_text(fm, "skill").casefold() == "retro":
+            continue
+        run_date = _normalize_run_date(fm, path)
+        rec = {
+            "run_key": run_key,
+            "run_stem": path.stem,
+            "date": run_date,
+            "body": body,
+        }
+        if run_date >= cutoff:
+            if recent_up_to is None or run_key > recent_up_to:
+                recent_records.append(rec)
+        else:
+            if older_down_to != "exhausted" and (older_down_to is None or run_key < older_down_to):
+                older_records.append(rec)
 
     # Recent runs oldest first, older runs newest first. Both follow the run key, which the watermarks
     # compare, so a run left out of a batch is never behind the watermark of that batch.
@@ -1191,16 +1196,16 @@ def scan_area(
             resolved_policy = default_policy
 
     cfg = parse_policy(resolved_policy, warnings)
-    runs_dir = area_path / "runs"
     decisions_path = area_path / "decisions.md"
     feedback_dir = area_path / "feedback"
 
-    history = load_retro_history(runs_dir, as_of, cfg, warnings)
+    records = _load_runs(area_path / "runs", warnings)
+    history = load_retro_history(records, as_of, cfg, warnings)
     decisions = scan_decisions(
         decisions_path, as_of, cfg, history["latest_ledger"], include_deferred, warnings
     )
     feedback = scan_feedback(feedback_dir, as_of, cfg, history, include_deferred, warnings)
-    runs = scan_runs(runs_dir, as_of, cfg, history, include_deferred, warnings)
+    runs = scan_runs(records, as_of, cfg, history, include_deferred)
     continuity = build_continuity_items(
         as_of,
         cfg,
