@@ -404,8 +404,8 @@ violations:
         # First retro run on 2027-01-02
         r1 = scan.scan_area(area, datetime.date(2027, 1, 2))
         self.assertEqual(r1["watermarks"]["cutoff"], "2026-12-26")
-        # Same-day run zebra is NOT sealed behind suggested_recent_up_to!
-        self.assertEqual(r1["watermarks"]["suggested_recent_up_to"], "2027/2027-01-01-past.md")
+        # Neither the run of the day nor that of the day before is sealed behind suggested_recent_up_to
+        self.assertEqual(r1["watermarks"]["suggested_recent_up_to"], "none")
         # Older runs drain newest-first (old-b first, 1 remaining)
         self.assertEqual(r1["runs"]["older_runs_scanned"], 1)
         self.assertEqual(r1["runs"]["older_runs_with_candidates"][0]["run_key"], "2026/2026-12-24-old-b.md")
@@ -420,7 +420,6 @@ violations:
                 ("cand:2027-01-02-zebra#2", "candidate-mechanism", "Same day zebra", "adopted", "done"),
                 ("cand:2027-01-01-past#1", "candidate-mechanism", "Past principle", "queued-mechanism", "implement later"),
             ],
-            recent_up_to="2027/2027-01-01-past.md",
             older_down_to="2026/2026-12-24-old-b.md",
             remaining="0/0/1",
         )
@@ -442,6 +441,8 @@ violations:
         ]
         self.assertIn("cand:2027-01-02-alpha#1", recent_cand_ids)
         self.assertNotIn("cand:2027-01-02-zebra#2", recent_cand_ids)
+        # By now these days are sealed
+        self.assertEqual(r2["watermarks"]["suggested_recent_up_to"], "2027/2027-01-02-zebra.md")
         # Older drain exhausted
         self.assertEqual(r2["runs"]["older_runs_with_candidates"][0]["run_key"], "2026/2026-12-20-old-a.md")
         self.assertEqual(r2["runs"]["remaining_older_runs"], 0)
