@@ -294,13 +294,16 @@ def title_of(days):
 
 
 def panel(view, day):
-    condition = view.condition(day)
-    if condition.kind not in WET:
-        return Panel(day, condition, dict.fromkeys(SHAPES, condition.word))
-    word = WET[condition.kind][1]
-    rows = view.rows([day.date])
-    of_the_day = dict.fromkeys(SHAPES, f"{condition.half} {word}".strip())
+    condition, rows = view.condition(day), view.rows([day.date])
     start = next((i for i in rows if view.wet[i]), None)
+    if condition.kind not in WET:
+        if start is None:
+            return Panel(day, condition, dict.fromkeys(SHAPES, condition.word))
+        # Only the hours show rain or snow. A dry word here would deny what the headline says.
+        kind = blend(view.kinds(rows))
+        condition = Condition(kind, WET[kind][1])
+    word = WET[condition.kind][1]
+    of_the_day = dict.fromkeys(SHAPES, f"{condition.half} {word}".strip())
     if start is None:
         return Panel(day, condition, of_the_day)
     begun, end = view.stretch(start)
