@@ -191,8 +191,11 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
                 return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
             if start != rows[0]:
                 return Rain([(view.name(day), True), (f"에 {WET[blend(kinds)][0]} 옵니다", False)], True)
-            # Every row is wet. On days after the last hour, the daily forecast says how long it goes on.
+            # Every row is wet. The hours of a day between the asked ones can show the end.
             last = view.hours[end].at
+            if end < len(view.hours) - 1 and last.date() < days[-1] and not hour_named:
+                return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
+            # On days after the last hour, the daily forecast says how long it goes on.
             for later in view.days:
                 if last.date() + timedelta(days=last.hour == 23) <= later.date <= days[-1] and not hour_named:
                     condition = view.condition(later)

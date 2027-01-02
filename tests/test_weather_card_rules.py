@@ -2,7 +2,7 @@
 
 import unittest
 
-from test_weather_card import card, day, forecast, span
+from test_weather_card import card, day, forecast, headline, span
 
 
 def panels(view, *days):
@@ -53,6 +53,34 @@ class PanelWordTests(unittest.TestCase):
         _, sunday = panels(forecast(span(2, 0, 3, "눈"), days={1: {"afternoon": "구름많음"}}), day(0), day(1))
         self.assert_words(sunday, "구름많음")
         self.assertEqual(sunday.condition.kind, "cloudy")
+
+
+class DaysApartTests(unittest.TestCase):
+    """Saturday and Thursday are asked, and the hourly rows reach Wednesday 0:00."""
+
+    def test_end_that_the_hours_show_is_not_continued_by_the_daily_forecast(self):
+        daily = {
+            "rain on the next day": {1: {"afternoon": "비"}},
+            "snow up to Thursday": {number: {"morning": "눈", "afternoon": "눈"} for number in range(6)},
+            "nothing later": {},
+        }
+        for name, days in daily.items():
+            with self.subTest(name):
+                view = forecast(span(0, 13, 23, "눈"), days=days)
+                self.assertEqual(headline(view, day(0), day(5)), "오늘 밤까지 눈이 옵니다")
+
+    def test_end_on_an_unasked_day_is_named(self):
+        view = forecast({**span(0, 13, 23, "눈"), **span(1, 0, 8, "눈")}, days={1: {"morning": "눈", "afternoon": "눈"}})
+        self.assertEqual(headline(view, day(0), day(5)), "일요일 오전까지 눈이 옵니다")
+
+    def test_daily_forecast_continues_snow_that_reaches_the_last_hour(self):
+        snow = {number: {"morning": "눈", "afternoon": "눈"} for number in range(6)}
+        self.assertEqual(headline(forecast(skies="눈", days=snow), day(0), day(5)), "눈이 계속 옵니다")
+        self.assertEqual(headline(forecast(skies="눈", days={4: snow[4]}), day(0), day(5)), "수요일까지 눈이 옵니다")
+
+    def test_snow_through_the_last_asked_day_still_goes_on(self):
+        view = forecast({**span(0, 13, 23, "눈"), **span(1, 0, 23, "눈")})
+        self.assertEqual(headline(view, day(0), day(1)), "눈이 계속 옵니다")
 
 
 if __name__ == "__main__":
