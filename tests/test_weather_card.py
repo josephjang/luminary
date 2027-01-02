@@ -1,5 +1,7 @@
 """The weather card: its rules, its layouts and its failures, on fixed forecasts. No network."""
 
+import contextlib
+import io
 import itertools
 import os
 import re
@@ -11,6 +13,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "weather"))
 import card
@@ -591,6 +594,17 @@ class CommandTests(unittest.TestCase):
                      if name not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
             subprocess.run([sys.executable, str(Path(folder) / "card.py"), "--help"], env=clean, check=True, stdout=subprocess.DEVNULL)
             self.assertEqual(sorted(p.name for p in Path(folder).iterdir()), ["card.py", "kma.py"])
+
+    def test_both_scripts_print_korean_on_a_console_that_does_not_hold_it(self):
+        arguments = {kma: ["daily", "1", "--expect", " "], card: ["1", "--expect", " ", "--place", PLACE, "--output", "unused.svg"]}
+        for module, given in arguments.items():
+            with self.subTest(module.__name__):
+                out, err = (io.TextIOWrapper(io.BytesIO(), encoding="ascii", errors=errors) for errors in ("strict", "backslashreplace"))
+                with (contextlib.redirect_stdout(out), contextlib.redirect_stderr(err),
+                      patch.object(sys, "argv", [f"{module.__name__}.py", *given])):
+                    self.assertEqual(module.main(), 1)
+                self.assertEqual([(stream.encoding, stream.errors) for stream in (out, err)],
+                                 [("utf-8", "strict"), ("utf-8", "backslashreplace")])
 
     def test_output_that_cannot_be_written(self):
         code, out, err, _ = self.run_card("--output", "/nowhere/card.svg")
