@@ -180,7 +180,11 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 
 ## Verification
 
-- Pending implementation; will record `git diff --check HEAD`, full `python3 -B -m unittest discover -s tests -v` counts, and dry-run verification of `skills/retro/scan.py` after implementation.
+- `git diff --check HEAD`: passed with zero whitespace or conflict-marker issues.
+- `python3 -B -m unittest discover -s tests -v`: 295 tests ran and passed (286 existing tests plus 9 unit and contract test suites in `tests/test_retro_scan.py` covering localized policy parsing, `decisions.md` classification and Unicode slug disambiguation, extended-date handling, `feedback/` frontmatter parsing and `kept`/`queued-check`/drift resurfacing, lossless `cutoff`/`recent_up_to`/`older_down_to` watermarks with same-day slug safety and interrupted-partial skip, CLI read-only invariance, trigger parity, `.agents/skills` symlink resolution, cross-platform safety, and zero user-specific leaks).
+- Read-only smoke test of `skills/retro/scan.py` against a real multi-hundred-run localized vault completed in ~0.3s with zero warnings and zero disk writes.
+- Implementation commits (by subject): `feat(retro): Add read-only scanner for learning records`, `feat(retro): Add retro skill procedure, adapter, and policy template`, `feat(record): Align candidate prefixes, applied status, and wiring`, `test(retro): Add offline unit and contract tests for retro`.
+- Not yet verified in the repository: a full interactive `retro` session writing live user decisions to `<area>/decisions.md`, `<area>/principles.md`, `<area>/feedback/`, and `<area>/policies/<skill>.md`, which runs outside the repository against the user's vault after adoption.
 
 ## References
 
