@@ -874,59 +874,37 @@ def scan_feedback(
 def _extract_candidates_from_learned(
     learned_text: str, run_stem: str, cfg: PolicyConfig
 ) -> list[dict[str, Any]]:
-    cleaned = _strip_comments_and_fences(learned_text)
-    structured: list[dict[str, Any]] = []
-    bullets: list[str] = []
-
-    for line in cleaned.splitlines():
-        m_s = STRUCTURED_CANDIDATE_RE.match(line)
-        if m_s:
-            c_kind = f"candidate-{m_s.group(1).casefold()}"
-            proj = m_s.group(2).strip() if m_s.group(2) else None
-            text = m_s.group(3).strip()
-            structured.append(
-                {
-                    "kind": c_kind,
-                    "project": proj,
-                    "text": text,
-                    "structured": True,
-                }
-            )
-            continue
-        m_b = re.match(r"^\s*[-*]\s+(.+?)\s*$", line)
-        if m_b:
-            bullets.append(m_b.group(1).strip())
-
-    raw_items: list[dict[str, Any]] = []
-    if structured:
-        raw_items = structured
-    else:
-        cand_terms = [t.casefold() for t in cfg.candidate_terms if t.strip()]
-        neg_terms = [t.casefold() for t in cfg.negation_terms if t.strip()]
-        for b in bullets:
-            low = b.casefold()
-            if any(nt in low for nt in neg_terms):
-                continue
-            if any(ct in low for ct in cand_terms):
-                c_kind = "candidate-principle" if "principle" in low else "candidate-mechanism"
-                raw_items.append(
-                    {
-                        "kind": c_kind,
-                        "project": None,
-                        "text": b,
-                        "structured": False,
-                    }
-                )
-
+    cand_terms = [t.casefold() for t in cfg.candidate_terms if t.strip()]
+    neg_terms = [t.casefold() for t in cfg.negation_terms if t.strip()]
     result: list[dict[str, Any]] = []
-    for idx, entry in enumerate(raw_items, start=1):
+    # The number in an item_id is the bullet's position among all bullets of the section, so a change
+    # of the policy's terms never moves a ledger row to another candidate.
+    position = 0
+
+    for line in _strip_comments_and_fences(learned_text).splitlines():
+        m_bullet = re.match(r"^\s*[-*]\s+(.+?)\s*$", line)
+        if not m_bullet:
+            continue
+        position += 1
+        m_structured = STRUCTURED_CANDIDATE_RE.match(line)
+        if m_structured:
+            kind = f"candidate-{m_structured.group(1).casefold()}"
+            project = m_structured.group(2).strip() if m_structured.group(2) else None
+            text = m_structured.group(3).strip()
+        else:
+            text = m_bullet.group(1).strip()
+            low = text.casefold()
+            if any(term in low for term in neg_terms) or not any(term in low for term in cand_terms):
+                continue
+            kind = "candidate-principle" if "principle" in low else "candidate-mechanism"
+            project = None
         result.append(
             {
-                "item_id": f"cand:{run_stem}#{idx}",
-                "kind": entry["kind"],
-                "project": entry["project"],
-                "text": entry["text"],
-                "structured": entry["structured"],
+                "item_id": f"cand:{run_stem}#{position}",
+                "kind": kind,
+                "project": project,
+                "text": text,
+                "structured": m_structured is not None,
             }
         )
     return result
