@@ -20,6 +20,7 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.fallback = _between(self.proc, "### Fallback without shell", "## 2. Synthesize and Filter")
         self.synthesize =_between(self.proc, "## 2. Synthesize and Filter", "## 3. Present and Decide")
         self.close = _between(self.proc, "## 4. Close Learning Records", "## 5. Record and Ledger")
+        self.later = _between(self.proc, "## Later answers", "## Invariants")
         self.invariants = self.proc.split("## Invariants", 1)[1]
 
     def test_shipped_mechanism_closes_only_with_its_adoption_entry(self) -> None:
@@ -72,6 +73,17 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("in its own append-only run records, where the newest row per item counts", ledger)
         # The procedure follows the exception, not the rule
         self.assertIn("continuity lives solely in append-only `skill: retro` run records", self.invariants)
+
+    def test_later_answer_is_edited_in_place_only_when_no_newer_row_overrides_it(self) -> None:
+        in_place = _between(self.later, "   - **In place**", "\n   - **")
+        self.assertIn("only when this session created that retro run record and no newer one has a row", in_place)
+        self.assertIn("Immediately before the edit, search", in_place)
+        self.assertIn("with a later `made` for each answered `item_id`", in_place)
+
+        new_record = self.later.split("   - **In a new record**", 1)[1]
+        self.assertIn("in a later session or when a newer retro has such a row", new_record)
+        self.assertIn("with `scanner carry-forward`", new_record)
+        self.assertIn("and no newer retro has a row for an answered item", self.invariants)
 
 
 if __name__ == "__main__":
