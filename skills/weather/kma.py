@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
+from typing import NamedTuple
 
 SITE = "https://www.weather.go.kr/w"
 KST = timezone(timedelta(hours=9))
@@ -31,6 +32,52 @@ MAX_FOUND = 10  # the search returns no more areas than this and does not say wh
 
 class CheckFailed(Exception):
     pass
+
+
+# Everything that a failed request, a failed check or a response that cannot be read raises here.
+FAILURES = (CheckFailed, OSError, http.client.HTTPException, ValueError, TypeError, KeyError, ET.ParseError)
+
+
+def reason(failure):
+    # A response that is cut off or malformed is an HTTPException, which is not an OSError.
+    if isinstance(failure, (CheckFailed, OSError, http.client.HTTPException)):
+        return str(failure)
+    # The text of any other error, such as 'dongCode', does not say by itself what failed.
+    return f"the response cannot be read ({type(failure).__name__}: {failure})"
+
+
+class Hour(NamedTuple):
+    at: datetime
+    temperature: float
+    sky: str
+    chance: float  # of rain or snow, in percent
+    rain: float  # mm
+    snow: float  # cm
+    wind: float  # m/s
+    humidity: float
+
+
+class Hourly(NamedTuple):
+    area: str
+    issued: datetime
+    hours: list[Hour]
+
+
+class Day(NamedTuple):
+    date: date
+    low: str  # the temperatures and the chances are the service's own digits
+    high: str
+    morning: str | None  # None is a value that the service does not give
+    afternoon: str | None
+    morning_chance: str | None
+    afternoon_chance: str | None
+    whole: bool  # the service gives one forecast for the whole day
+
+
+class Daily(NamedTuple):
+    short_term_issued: datetime
+    mid_term_issued: datetime
+    days: list[Day]
 
 
 def get(path, **params):
@@ -91,12 +138,11 @@ def number(row, field):
     return value
 
 
-def hourly(code, expect, now, only=None):
+def read_hourly(code, expect, now):
     root, area = read_feed(code, expect)
     issued = datetime.strptime(root.findtext(".//header/tm") or "", "%Y%m%d%H%M").replace(tzinfo=KST)
     check_age(issued, now)
-    header = f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly"
-    rows = []
+    hours = []
     at, offset = issued, None
     for row in root.iterfind(".//data"):
         # The feed gives an hour from 1 to 24 and a day index; the date follows from the issue time.
@@ -112,18 +158,26 @@ def hourly(code, expect, now, only=None):
             offset = days - index
         if days - index != offset:
             raise CheckFailed(f"the rows' days do not follow the issue time {issued:%Y-%m-%d %H:%M}")
-        rows.append((
-            at.date(),
-            f"{at:%Y-%m-%d %H:%M}  {number(row, 'temp'):g}C  {text_of(row, 'wfKor')}"
-            f"  rain {number(row, 'pop'):g}%  {number(row, 'pcp'):.1f}mm  snow {number(row, 'sno'):.1f}cm"
-            f"  wind {number(row, 'ws'):.1f}m/s  humidity {number(row, 'reh'):g}%",
+        hours.append(Hour(
+            at, number(row, "temp"), text_of(row, "wfKor"), number(row, "pop"), number(row, "pcp"),
+            number(row, "sno"), number(row, "ws"), number(row, "reh"),
         ))
-    if not rows:
+    if not hours:
         raise CheckFailed("the response has no rows")
-    lines = [line for day, line in rows if only in (None, day)]
+    return Hourly(area, issued, hours)
+
+
+def hourly(code, expect, now, only=None):
+    area, issued, hours = read_hourly(code, expect, now)
+    lines = [
+        f"{hour.at:%Y-%m-%d %H:%M}  {hour.temperature:g}C  {hour.sky}"
+        f"  rain {hour.chance:g}%  {hour.rain:.1f}mm  snow {hour.snow:.1f}cm"
+        f"  wind {hour.wind:.1f}m/s  humidity {hour.humidity:g}%"
+        for hour in hours if only in (None, hour.at.date())
+    ]
     if not lines:
-        raise CheckFailed(f"the feed has no row on {only}; its last date is {rows[-1][0]}")
-    return [header, *lines]
+        raise CheckFailed(f"the feed has no row on {only}; its last date is {hours[-1].at.date()}")
+    return [f"{area} ({code}), issued {issued:%Y-%m-%d %H:%M} KST, source: KMA hourly", *lines]
 
 
 def page_issued(page, kind, now):
@@ -151,35 +205,45 @@ def read_days(page):
     return [day for day in days if not day.get("duplicated")]
 
 
-def day_row(day, is_today):
-    # Today's morning and afternoon are null once they are over, and late in the evening both are: they are
-    # printed as "-". A rain chance the service gives as "-" stays "-". Anything else that cannot be read fails.
-    def field(key, pattern, unit=""):
+def read_day(day, is_today):
+    # Today's morning and afternoon are null once they are over, and late in the evening both are. They are
+    # None here, as is a rain chance that the service gives as "-". Anything else that cannot be read fails.
+    def field(key, pattern):
         value = day.get(key)
         if value is None and is_today and key[:3] in ("wea", "pop"):
-            return "-"
+            return None
         if value == "-" and key.startswith("pop"):
-            return "-"
+            return None
         if not isinstance(value, str) or not re.fullmatch(pattern, value.strip()):
             raise CheckFailed(f"the day {day.get('date')} has no {key} that can be read: {value!r}")
-        return value.strip() + unit
+        return value.strip()
 
     if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(day.get("date"))):
         raise CheckFailed(f"a day has no date that can be read: {day.get('date')!r}")
-    sky, rain = r"(?!-$).+", r"\d{1,3}"
-    low, high = field("tmnText", r"-?\d+(?:\.\d+)?℃"), field("tmxText", r"-?\d+(?:\.\d+)?℃")
+    sky, rain, degrees = r"(?!-$).+", r"\d{1,3}", r"-?\d+(?:\.\d+)?℃"
+    low, high = field("tmnText", degrees), field("tmxText", degrees)
     morning, afternoon = field("weatherAmKo", sky), field("weatherPmKo", sky)
-    rain_am, rain_pm = field("popAmText", rain, "%"), field("popPmText", rain, "%")
+    morning_chance, afternoon_chance = field("popAmText", rain), field("popPmText", rain)
     one_entry = day.get("midtermForecast") and len(day.get("items") or []) == 1
-    if one_entry and (morning, rain_am) == (afternoon, rain_pm):
-        return f"{day['date']}  종일 {morning}  최저 : {low} 최고 : {high}  강수확률 {rain_am}"
+    whole = bool(one_entry and (morning, morning_chance) == (afternoon, afternoon_chance))
+    return Day(date.fromisoformat(day["date"]), low.removesuffix("℃"), high.removesuffix("℃"),
+               morning, afternoon, morning_chance, afternoon_chance, whole)
+
+
+def day_row(day):
+    def chance(value):
+        return "-" if value is None else f"{value}%"
+
+    low_and_high = f"최저 : {day.low}℃ 최고 : {day.high}℃"
+    if day.whole:
+        return f"{day.date}  종일 {day.morning}  {low_and_high}  강수확률 {chance(day.morning_chance)}"
     return (
-        f"{day['date']}  오전 {morning} 오후 {afternoon}  최저 : {low} 최고 : {high}"
-        f"  오전 강수확률 {rain_am} 오후 강수확률 {rain_pm}"
+        f"{day.date}  오전 {day.morning or '-'} 오후 {day.afternoon or '-'}  {low_and_high}"
+        f"  오전 강수확률 {chance(day.morning_chance)} 오후 강수확률 {chance(day.afternoon_chance)}"
     )
 
 
-def daily(code, expect, now):
+def read_daily(code, expect, now):
     # The page carries no area name, so the code is confirmed by a search. The search matches one word,
     # the neighbourhood, and returns at most ten areas; it also finds no name with dots and no whole city.
     # Only an area it leaves out is confirmed by the hourly feed, so that `daily` can stand in for the feed.
@@ -202,11 +266,16 @@ def daily(code, expect, now):
     today = f"{now:%Y-%m-%d}"
     if days[0].get("date") != today:
         raise CheckFailed(f"the page starts at {days[0].get('date')}, not today")
+    return Daily(short, mid, [read_day(day, day["date"] == today) for day in days])
+
+
+def daily(code, expect, now):
+    short, mid, days = read_daily(code, expect, now)
     header = (
         f"{expect} ({code}), short-term issued {short:%Y-%m-%d %H:%M} KST,"
         f" mid-term issued {mid:%Y-%m-%d %H:%M} KST, source: KMA daily"
     )
-    return [header, *(day_row(day, day["date"] == today) for day in days)]
+    return [header, *map(day_row, days)]
 
 
 def main():
@@ -244,14 +313,8 @@ def main():
                 lines = hourly(args.code, expect, now, args.date)
             else:
                 lines = daily(args.code, expect, now)
-    except (CheckFailed, OSError, http.client.HTTPException) as error:
-        # A response that is cut off or malformed is an HTTPException, which is not an OSError.
-        print(f"kma.py: {args.command} failed: {error}", file=sys.stderr)
-        return 1
-    except (ValueError, TypeError, KeyError, ET.ParseError) as error:
-        # The text of such an error, such as 'dongCode', does not say by itself what failed.
-        reason = f"the response cannot be read ({type(error).__name__}: {error})"
-        print(f"kma.py: {args.command} failed: {reason}", file=sys.stderr)
+    except FAILURES as failure:
+        print(f"kma.py: {args.command} failed: {reason(failure)}", file=sys.stderr)
         return 1
     print("\n".join(lines))
     return 0

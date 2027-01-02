@@ -1,0 +1,25 @@
+서울특별시 중구 명동 (1114055000), issued 2027-01-02 11:00 KST, source: KMA hourly
+2027-01-03 00:00  -9C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 2.1m/s  humidity 65%
+2027-01-03 01:00  -10C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.8m/s  humidity 65%
+2027-01-03 02:00  -10C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.8m/s  humidity 65%
+2027-01-03 03:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.6m/s  humidity 65%
+2027-01-03 04:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.6m/s  humidity 65%
+2027-01-03 05:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.4m/s  humidity 65%
+2027-01-03 06:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.4m/s  humidity 65%
+2027-01-03 07:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.1m/s  humidity 65%
+2027-01-03 08:00  -11C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 0.9m/s  humidity 65%
+2027-01-03 09:00  -10C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.3m/s  humidity 60%
+2027-01-03 10:00  -9C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.6m/s  humidity 50%
+2027-01-03 11:00  -7C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.3m/s  humidity 45%
+2027-01-03 12:00  -5C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.3m/s  humidity 45%
+2027-01-03 13:00  -3C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 0.5m/s  humidity 45%
+2027-01-03 14:00  -2C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 0.1m/s  humidity 45%
+2027-01-03 15:00  -1C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 0.8m/s  humidity 45%
+2027-01-03 16:00  -1C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 1.3m/s  humidity 50%
+2027-01-03 17:00  -2C  맑음  rain 0%  0.0mm  snow 0.0cm  wind 0.8m/s  humidity 55%
+2027-01-03 18:00  -3C  구름 많음  rain 20%  0.0mm  snow 0.0cm  wind 0.8m/s  humidity 65%
+2027-01-03 19:00  -3C  구름 많음  rain 20%  0.0mm  snow 0.0cm  wind 1.6m/s  humidity 65%
+2027-01-03 20:00  -3C  구름 많음  rain 20%  0.0mm  snow 0.0cm  wind 1.1m/s  humidity 70%
+2027-01-03 21:00  -4C  구름 많음  rain 20%  0.0mm  snow 0.0cm  wind 0.6m/s  humidity 75%
+2027-01-03 22:00  -4C  구름 많음  rain 20%  0.0mm  snow 0.0cm  wind 0.8m/s  humidity 80%
+2027-01-03 23:00  -4C  눈  rain 60%  0.2mm  snow 1.3cm  wind 1.3m/s  humidity 85%
