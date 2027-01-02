@@ -2,7 +2,7 @@
 
 This is the branch of the weather procedure for a question that met every condition of section 2 in `skills/weather/SKILL.md`. The script `skills/weather/card.py` reads the forecast, decides the card from the asked days, draws it, and prints every figure that the answer needs. Its rules are in `docs/changes/2027-01-02-weather-card.md`.
 
-When a step below ends in "no card", go to section 3 of `skills/weather/SKILL.md` and answer with text, as if no card had been tried. Keep the reason for the `Card:` line.
+When a step below ends in "no card", go to section 3 of `skills/weather/SKILL.md` and answer with text, as if no card had been tried. Only a script that cannot be run is different: section 2 says where to go then. Keep the reason for the `Card:` line.
 
 ## 1. The asked days
 
@@ -26,6 +26,7 @@ A question about a part of a day, such as "tonight", is about that day. Two plac
 - The label is the name of the place in the policy, with the neighbourhood: for a row with the name `시청`, `시청(명동)`. Of several names, take the one in the request, or else the first. Without a row, it is the district and the neighbourhood: `중구 명동`.
 - The adapter gives the shape and the directory. Use a new file there each time, never one in the notes or in a commit. The policy's Card gives the theme.
 - When the script exits with an error, there is no card. The reason is the line that it printed.
+- When the script cannot be run, because there is no shell tool or the call is declined, there is no card. The reason is that the script could not be run. The commands of `kma.py` count as failed with it, because they read the same forecast. Go straight to the web search in section 3 of `skills/weather/SKILL.md`, and say in the answer and under failures in the `Weather:` line that the script could not be run. Do not try the declined call again in another form.
 - When the question was about a part of a day, compare its hours with the `chart:` line. When the chart does not reach all of them, there is no card.
 
 Then render the file and put it into the reply as the adapter says. When the adapter says that the chat needs a renderer and the machine has none, there is no card.

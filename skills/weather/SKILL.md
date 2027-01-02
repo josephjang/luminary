@@ -75,7 +75,7 @@ A run with `skill: weather` also has one `Card:` line per place:
 
 `Card: <full name> <code> | <the card and its shape, or none> | <the reason for none, or ->`
 
-The card and its shape are as the script printed them, such as `day, portrait`. The reason is the first one that applied: the condition of section 2 that was not true, or the "no card" of `skills/weather/card.md`. For a script that failed, it is the line that the script printed.
+The card and its shape are as the script printed them, such as `day, portrait`. The reason is the first one that applied: the condition of section 2 that was not true, or the "no card" of `skills/weather/card.md`. For a script that failed, it is the line that the script printed, and for one that could not be run, that it could not be run.
 
 Add `(assumed)` after the code when the area was assumed. A place without a code has its name and `-`. A place the user said is theirs is a fact only when it says something a later task would use; the Places row is its home.
 
