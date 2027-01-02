@@ -301,5 +301,38 @@ class TestObservedFieldWithAnEmptyMarker(unittest.TestCase):
                 self.assertEqual(self._scan_observed("none yet", due), (0, []))
 
 
+class TestInvalidDueDate(unittest.TestCase):
+    def _scan_due(self, due: str, observed: str = "(empty)") -> dict:
+        return scan_decisions(f"### 2026-11-01 Sample\n- Observation date: {due}\n- Observed: {observed}\n")
+
+    def test_it_is_reported_and_the_entry_waits_as_event_due(self) -> None:
+        for due, date_text in (
+            ("2026-11-31", "2026-11-31"),
+            ("5 runs or 2026-13-01", "2026-13-01"),
+            ("2026-02-29 (extended from 2026-01-31)", "2026-02-29"),
+            ("after the release (by 2026-11-31)", "2026-11-31"),
+        ):
+            with self.subTest(due=due):
+                result = self._scan_due(due)
+                self.assertEqual(
+                    [(d["item_id"], d["effective_due_date"]) for d in result["decisions"]["event_due"]],
+                    [("dec:2026-11-01-sample", None)],
+                )
+                self.assertEqual(result["decisions"]["overdue_date"], [])
+                self.assertEqual(len(result["warnings"]), 1)
+                self.assertIn("dec:2026-11-01-sample ", result["warnings"][0])
+                self.assertIn(f"'{date_text}' in: '{due}'", result["warnings"][0])
+
+    def test_valid_dates_and_closed_entries_are_not_reported(self) -> None:
+        for due, observed in (
+            ("2026-11-30", "(empty)"),
+            ("2026-11-30 (extended from 2026-10-32)", "(empty)"),
+            ("after the release", "(empty)"),
+            ("2026-11-31", "works"),
+        ):
+            with self.subTest(due=due, observed=observed):
+                self.assertEqual(self._scan_due(due, observed)["warnings"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
