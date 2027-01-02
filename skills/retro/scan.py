@@ -8,6 +8,7 @@ using only the Python 3 standard library, with zero writes to disk.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from enum import Enum
@@ -37,6 +38,11 @@ VIOLATIONS_COUNT_RE = re.compile(r"\bviolations\s*=\s*(\d+)(?!\d)", re.IGNORECAS
 # In a markdown table, \| is a pipe inside a cell and any other pipe ends the cell.
 CELL_SEPARATOR_RE = re.compile(r"(?<!\\)\|")
 REVISIT_DATE_RE = re.compile(r"\brevisit(?:\s*[:=]\s*|\s+)(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
+
+# A line that opens a fenced code block. After backticks, a further backtick makes it inline code instead.
+FENCE_OPEN_RE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})")
+# Written right after a backtick, the comment opener is quoted code, not a comment.
+COMMENT_OPEN_RE = re.compile(r"(?<!`)<!--")
 
 DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
 DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candidate")
@@ -74,24 +80,46 @@ class PolicyConfig:
     health_digest: bool = True
 
 
-def _strip_comments_and_fences(text: str) -> str:
+def _line_end(text: str, pos: int) -> int:
+    end = text.find("\n", pos)
+    return end if end != -1 else len(text)
+
+
+def _iter_markdown_lines(text: str) -> Iterator[tuple[str, bool]]:
+    """Yield each line outside HTML comments, with whether it is in a fenced code block.
+
+    The lines that open and close a block are in it. A comment opener inside a block, or one that is
+    never closed, is plain text.
+    """
     text = text.replace("\r\n", "\n")
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
-    out: list[str] = []
-    in_fence = False
-    fence_char = ""
-    for line in text.splitlines():
-        stripped = line.lstrip()
-        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
-            in_fence = True
-            fence_char = stripped[:3]
-            continue
-        if in_fence:
-            if stripped.startswith(fence_char):
-                in_fence = False
-            continue
-        out.append(line)
-    return "\n".join(out)
+    fence = ""
+    pos = 0
+    while pos < len(text):
+        end = _line_end(text, pos)
+        if fence:
+            line = text[pos:end]
+            yield line, True
+            # Only a bare run of the same character, at least as long as the opening one, closes the block.
+            run = line.strip()
+            if len(run) >= len(fence) and not run.strip(fence[0]):
+                fence = ""
+        else:
+            while not FENCE_OPEN_RE.match(text[pos:end]):
+                opener = COMMENT_OPEN_RE.search(text, pos, end)
+                close = text.find("-->", opener.end()) if opener else -1
+                if close == -1:
+                    break
+                text = text[: opener.start()] + text[close + len("-->") :]
+                end = _line_end(text, pos)
+            line = text[pos:end]
+            m_open = FENCE_OPEN_RE.match(line)
+            fence = m_open.group(1) if m_open else ""
+            yield line, bool(fence)
+        pos = end + 1
+
+
+def _strip_comments_and_fences(text: str) -> str:
+    return "\n".join(line for line, in_fence in _iter_markdown_lines(text) if not in_fence)
 
 
 def _strip_quotes(value: str) -> str:
@@ -265,37 +293,18 @@ def parse_frontmatter(text: str, source_name: str, warnings: list[str]) -> tuple
 
 
 def _extract_section(body: str, heading: str) -> str:
-    lines = body.replace("\r\n", "\n").splitlines()
     target = heading.strip().casefold()
     in_section = False
-    in_fence = False
-    fence_char = ""
     captured: list[str] = []
 
-    for line in lines:
-        stripped = line.lstrip()
-        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
-            in_fence = True
-            fence_char = stripped[:3]
-            if in_section:
-                captured.append(line)
-            continue
-        if in_fence:
-            if stripped.startswith(fence_char):
-                in_fence = False
-            if in_section:
-                captured.append(line)
-            continue
-
-        m_h2 = re.match(r"^##\s+(.+?)\s*$", line)
+    for line, in_fence in _iter_markdown_lines(body):
+        m_h2 = None if in_fence else re.match(r"^##\s+(.+?)\s*$", line)
         if m_h2:
             if in_section:
                 break
-            if m_h2.group(1).strip().casefold() == target:
-                in_section = True
-            continue
-
-        if in_section:
+            in_section = m_h2.group(1).strip().casefold() == target
+        elif in_section:
+            # Fenced lines stay: a record may hold its metadata line or its ledger in a code block.
             captured.append(line)
 
     return "\n".join(captured)
@@ -652,7 +661,7 @@ def scan_decisions(
         }
 
     try:
-        raw = decisions_path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        raw = decisions_path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         warnings.append(f"Could not read decisions file {decisions_path}: {exc}")
         return {
@@ -670,24 +679,8 @@ def scan_decisions(
     entries: list[tuple[str, list[str]]] = []
     cur_heading: str | None = None
     cur_lines: list[str] = []
-    in_fence = False
-    fence_char = ""
 
-    for line in raw.splitlines():
-        stripped = line.lstrip()
-        if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
-            in_fence = True
-            fence_char = stripped[:3]
-            if cur_heading is not None:
-                cur_lines.append(line)
-            continue
-        if in_fence:
-            if stripped.startswith(fence_char):
-                in_fence = False
-            if cur_heading is not None:
-                cur_lines.append(line)
-            continue
-
+    for line in _strip_comments_and_fences(raw).splitlines():
         if line.startswith(prefix) and not line.startswith(prefix.rstrip() + "#"):
             if cur_heading is not None:
                 entries.append((cur_heading, cur_lines))
