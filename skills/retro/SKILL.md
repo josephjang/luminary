@@ -57,7 +57,7 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
 
 Work strictly in memory before asking the user; make no edits yet.
 
-1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs so an already-implemented mechanism can be proposed for `adopted` closure in the ledger.
+1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs for whether the mechanism has shipped. Propose a shipped one for `adopted` only together with its adoption entry in `<area>/decisions.md`: when the entry exists, name it; when the mechanism shipped without one, draft the missing entry (the record of the need, the expected effect, and the observation date) and put it in the same agenda item.
 2. **Decisions (`decisions.overdue_date`, `decisions.event_due`)**:
    - For each `overdue_date` entry in the batch, read the run records and feedback notes it cites or relates to, and draft a concise proposed observed effect (`Observed` / localized equivalent), or recommend extending the deadline or reversing the decision.
    - For `event_due` entries, inspect recent runs to see whether any entry's trigger event has already occurred; promote only triggered entries into the decision agenda. Never include `no_due` entries.
@@ -107,7 +107,7 @@ Apply **only** what the user explicitly approved. Re-read every shared vault fil
   - `observed`: fill the observed-effect section with the confirmed text.
   - `extended`: replace the due line's primary ISO date with the new ISO date and put the previous deadline and reason in a trailing parenthetical note (so the effective due date advances cleanly without self-poisoning future scans).
   - `reversed`: append a dated reversal entry.
-  - `adopted`: append a dated adoption entry (with expected effect and observation date) **only for immediately effective adoptions** (adopted principles written to `principles.md`, and policy changes that warrant a decision record). Do **not** append a `decisions.md` adoption entry for approved but unimplemented mechanisms or checks (`queued-check`, `queued-mechanism`); their adoption entry is written when the implementation session ships them so observation clocks do not start before code exists.
+  - `adopted`: append a dated adoption entry (with expected effect and observation date) **only for adoptions already in effect**: adopted principles written to `principles.md`, policy changes that warrant a decision record, and a mechanism that has shipped without its entry. For a shipped mechanism, append the missing entry the user approved, or confirm that the existing one is there, and only then close its ledger row as `adopted`; without approval the row stays `queued-mechanism`. Do **not** append a `decisions.md` adoption entry for approved but unimplemented mechanisms or checks (`queued-check`, `queued-mechanism`); their adoption entry is written when the implementation session ships them so observation clocks do not start before code exists.
 - **`<area>/principles.md`**: add adopted principles (situation, scope, refutation condition, source records) or newly designated candidates on user approval.
 - **`<area>/policies/<skill>.md`**: on explicit user approval, apply skill-specific rules derived from `feedback/` directly to that skill's vault policy note, matching its existing heading and table/list structure, and close the source feedback note as `status: applied` in the same step.
 - **`<area>/feedback/<id>.md`**:
@@ -158,4 +158,4 @@ When the user answers deferred items or revises an earlier retro outcome:
 5. Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
 6. Every member of a clustered agenda item receives its own canonical `item_id` row in the ledger.
 7. Cross-session later answers never edit a prior session's run record; they write a new carry-forward `skill: retro` run record.
-8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro.
+8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro, and a shipped mechanism is not closed as `adopted` while its entry is missing.
