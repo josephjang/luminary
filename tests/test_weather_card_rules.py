@@ -62,6 +62,14 @@ class PanelWordTests(unittest.TestCase):
         self.assertEqual(sunday.condition.kind, "cloudy")
 
 
+class DayOfDateTests(unittest.TestCase):
+    def test_every_day_of_the_week_block_is_found_by_its_date(self):
+        # The forecast starts on Sunday, so a day number counted from Saturday would be one off.
+        view = forecast(now=(3, 0, 30))
+        dates = [day(number) for number in range(1, 9)]
+        self.assertEqual([view.day(date).date for date in dates], dates)
+
+
 class DaysApartTests(unittest.TestCase):
     """Saturday and Thursday are asked, and the hourly rows reach Wednesday 0:00."""
 
