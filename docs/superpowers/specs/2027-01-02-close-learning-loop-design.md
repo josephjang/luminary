@@ -145,7 +145,8 @@ Keeps headings and setting names in English and user values in the user's config
 3. **Feedback (`<area>/feedback/*.md`) (*state-without-cursor and resurfacing rules: designer call*):**
    - Parses YAML frontmatter without third-party packages (`id`, `date`, `domains`, `target`, `rule`, `status`, `check`, `violations`).
    - Does not rely on a separate feedback cursor; open state is derived directly from each file's `status` plus the latest retro ledger row for `fb:<id>`:
-     - `applied`, `check`, `retired`: closed; never surfaced.
+     - `check`, `retired`: closed; never surfaced.
+     - `applied`: closed **unless** `len(violations)` is now strictly greater than the count recorded when the rule was absorbed (stored in `note`, e.g., `violations=1`), in which case it resurfaces as `kept` does, since nothing enforces an absorbed rule. Without a recorded count it stays closed.
      - `prose` with latest outcome `kept`: suppressed **unless** `len(violations)` is now strictly greater than the count recorded when `kept` was decided (stored in `note`, e.g., `violations=1`), in which case it resurfaces automatically.
      - `prose` with latest outcome `queued-check` (and `check: none`): suppressed until its revisit date or, without one, until the revisit window (default `14` days) elapses, then resurfaced as a reminder so abandoned follow-up checks are not silently lost.
      - `prose` with latest outcome `defer`: suppressed until its revisit date/condition is met.
@@ -181,7 +182,7 @@ Keeps headings and setting names in English and user values in the user's config
      - `decisions.md`: fill in confirmed observations, extend deadlines with reason, append reversals, and append adoption entries for **immediately effective adoptions** (adopted principles in `principles.md`, and policy changes that warrant a decision entry). Approved **unimplemented** mechanisms and checks (`queued-check` / `queued-mechanism`) do **not** get a `decisions.md` adoption entry during retro; their adoption entry (with expected effect and observation date) is written when the implementation session ships them, so observation clocks do not start before code exists (*designer call*).
      - `principles.md`: add adopted principle (situation, scope, refutation condition, source records) or candidate principle on user decision.
      - `<area>/policies/<skill>.md` *(user decision)*: on user approval, directly apply skill-specific rules derived from `feedback/` to the corresponding skill's policy note in the vault (re-reading immediately before editing), and close the source feedback note as `status: applied` in the same step.
-     - `feedback/<id>.md`: update `status` to `applied` / `check` / `retired` and note the target/reason. When the user chooses `kept` or `queued-check`, keep `status: prose` and record the outcome and current violation count or revisit trigger in the retro ledger.
+     - `feedback/<id>.md`: update `status` to `applied` / `check` / `retired` and note the target/reason. When the user chooses `kept` or `queued-check`, keep `status: prose` (or set it back from `applied`) and record the outcome and current violation count or revisit trigger in the retro ledger. Record the current violation count for `applied` too.
    - Do not modify repository code, scripts, or skill procedures (`skills/`, `.claude/`, `AGENTS.md`) during the retro. Emit any accepted repository implementation work (converting a feedback rule into a deterministic check, modifying a skill procedure, or building a new mechanism) under a **"Follow-up implementation items"** section so it can be executed in a separate session or fed into `work-intake`.
 6. **Record & Ledger:**
    - Write a standard run record (`skill: retro`) following `skills/record/SKILL.md`.
@@ -191,7 +192,7 @@ Keeps headings and setting names in English and user values in the user's config
      - Ledger table: `item_id | kind | title | outcome | note`
        - `kind`: `decision`, `feedback`, `candidate-principle`, `candidate-mechanism`
        - `outcome`: `observed`, `extended`, `reversed`, `adopted`, `applied`, `queued-check`, `queued-mechanism`, `retired`, `kept`, `rejected`, `defer`
-       - `note`: destination link, `violations=<n>` (for `kept`), revisit trigger (`revisit YYYY-MM-DD` or condition for `defer` / `queued-*`), or reason.
+       - `note`: destination link, `violations=<n>` (for `kept` and `applied`), revisit trigger (`revisit YYYY-MM-DD` or condition for `defer` / `queued-*`), or reason.
      - Follow-up implementation items list (or `none`).
      - `Record check:` line.
    - **Later answers:** Just like `work-intake`, if the user answers or revises an item from a recent retro in a follow-up turn, apply the learning-record write and update that ledger row without re-running a full scan.

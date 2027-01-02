@@ -25,7 +25,7 @@ When the user answers or revises an item from a previous retro, go straight to "
 - **Kind**: `decision`, `feedback`, `candidate-principle`, or `candidate-mechanism`.
 - **Outcome**:
   - For `decision`: `observed`, `extended`, `reversed`, `defer`.
-  - For `feedback`: `applied` (the rule stands at its destination: `principles.md`, `AGENTS.md`, a skill procedure, or `<area>/policies/<skill>.md`; for `AGENTS.md` or a procedure, only after the edit has shipped), `queued-check` (approved repository work for this rule, either a deterministic check or an edit to `AGENTS.md` or a skill procedure, to be done in a follow-up session; file stays `status: prose`, and `note` says which work it is), `retired`, `kept` (remains `status: prose`; resurfaces automatically if `violations` grows), `defer`.
+  - For `feedback`: `applied` (the rule stands at its destination: `principles.md`, `AGENTS.md`, a skill procedure, or `<area>/policies/<skill>.md`; for `AGENTS.md` or a procedure, only after the edit has shipped; resurfaces when `violations` grows after that), `queued-check` (approved repository work for this rule, either a deterministic check or an edit to `AGENTS.md` or a skill procedure, to be done in a follow-up session; file stays `status: prose`, and `note` says which work it is), `retired`, `kept` (remains `status: prose`; resurfaces automatically if `violations` grows), `defer`.
   - For `candidate-principle` / `candidate-mechanism`: `adopted`, `queued-mechanism` (approved mechanism to build in a follow-up session), `rejected`, `retired`, `defer`.
 
 ## Preconditions
@@ -50,7 +50,7 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
 1. Find the newest non-blocked/non-cancelled `skill: retro` run record carrying a valid `retro:` metadata line to read `cutoff`, `recent_up_to`, and `older_down_to`. Then search every non-blocked/non-cancelled `skill: retro` run record, not only that one, for ledger rows, and keep the newest row per `item_id`, by `made`: a record holds only the rows its own run presented or changed.
 2. Apply those rows, with the outcomes as the Vocabulary defines them, to everything the next steps collect, before any batch limit counts it:
    - Skip an item whose row is closed (`adopted`, `rejected`, `retired`, `reversed`). Judge an `observed` or `extended` decision by its entry as it now stands.
-   - Skip a `kept` or `applied` feedback note unless it lists more `violations` than its row recorded (2 or more when the row gives no count).
+   - Skip a `kept` or `applied` feedback note unless it lists more `violations` than its row recorded. When the row gives no count, a `kept` note returns with 2 or more, and an `applied` one stays closed. A file with `status: applied` whose newest row is `defer` or `queued-*` is open, not closed, when it lists more `violations` than its newest `applied` row recorded.
    - Hide a `defer` item until its `revisit` date, and a `queued-*` item until its `revisit` date or, without one, until `queued_revisit_days` have passed since its row. Then list it as a continuity item with the row's `note`, also when no later step collects it, unless its source is closed by now. A `defer` row without a date is ready at every run, and nothing is hidden when the user asked for all deferred or queued items.
    - Whatever the rules above say, list a feedback file that is still `status: prose` although its row says `applied`, `retired` or `check`, and name the mismatch.
 3. Read `<area>/decisions.md` and collect up to the policy's `overdue_decisions` empty-observation entries with due dates `<= as-of`. Collect as well, outside that limit, the empty-observation entries whose due text names an event and no date that has passed; they are the `event_due` entries that Stage 2 checks.
@@ -71,6 +71,7 @@ Work strictly in memory before asking the user; make no edits yet.
 3. **Feedback (`feedback.repeated_prose`, `recent_prose`, `older_prose_batch`)**:
    - Read each selected feedback file in full to understand its rule, origin, and violations.
    - Group closely related feedback notes into one agenda item when they require a single decision, keeping every member's `item_id` tracked.
+   - An item with `status: applied` was absorbed and then broken again (`resurfaced_reason`, `previous_violations_count`). Check the rule at its destination and the new violations, and propose `queued-check`, a clearer rule at the destination (`applied` again), `kept`, `retired`, or `defer`.
    - Propose a concrete disposition for each: `applied` (naming the exact destination: `principles.md` or `<area>/policies/<skill>.md`), `queued-check` (naming the check to build, or the edit to `AGENTS.md` or a skill procedure to make, in a follow-up session), `kept`, `retired`, or `defer`.
    - Before proposing `<area>/policies/<skill>.md` as the destination, read `skills/<skill>/SKILL.md` and that skill's policy template (`templates/<skill>-policy.md`), and name the section which that procedure reads for such a rule. When no section it reads can hold the rule, propose another disposition, such as `queued-check` for the procedure change that would make room for it. Reading repository files is allowed; the repository boundary in Stage 4 forbids only edits.
 4. **Candidates (`runs.recent_runs_with_candidates`, `older_runs_with_candidates`)**:
@@ -124,6 +125,7 @@ Apply **only** what the user explicitly approved. Re-read every shared vault fil
   - `check`: only when an actual check ID already exists.
   - `queued-check`: for an approved check, or an approved edit to `AGENTS.md` or a skill procedure, that has not shipped; record it in the ledger and keep `status: prose`.
   - `kept` / `defer`: keep `status: prose`.
+  - For a note that is `applied` and was broken again: on `queued-check`, or on `kept` when the user reopens the rule, set `status: prose`, so the reminder is not suppressed as closed. On `defer`, leave the file as it is; the scanner lists the item again from the ledger.
 - **Repository boundary**: never modify repository code, scripts, templates, `AGENTS.md`, or skill procedures (`skills/`, `.claude/`) during a retro run. Emit all accepted repository work (new deterministic checks, new skills, procedure edits) under **Follow-up implementation items** in both the answer and the run record.
 
 ## 5. Record and Ledger
@@ -142,7 +144,7 @@ The `## Result` section must include:
    | --- | --- | --- | --- | --- |
 
    - Every clustered/deduplicated member gets its **own row** with its canonical `item_id`, the shared `outcome`, and a cross-reference in `note` so no member resurfaces unreviewed.
-   - For `kept`, include `violations=<n>` (current count on disk) in `note`.
+   - For `kept` and `applied`, include `violations=<n>` (current count on disk) in `note`. Without it, an `applied` rule that is broken again never resurfaces.
    - For `defer`, include the reason and optional `revisit YYYY-MM-DD` (or revisit condition) in `note`.
    - For `queued-check` and `queued-mechanism`, include the follow-up summary (for `queued-check`, whether it is a check or an edit, and of which file) and optional `revisit YYYY-MM-DD` in `note`.
 4. **Follow-up implementation items**: bulleted list of accepted repository work for a dedicated implementation session or `work-intake`, or `none`.

@@ -45,6 +45,7 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("before any batch limit counts it", apply_rows)
         self.assertIn("Skip an item whose row is closed", apply_rows)
         self.assertIn("Skip a `kept` or `applied` feedback note unless", apply_rows)
+        self.assertIn("a `kept` note returns with 2 or more, and an `applied` one stays closed", apply_rows)
         self.assertIn("also when no later step collects it", apply_rows)
         self.assertIn("still `status: prose` although its row says", apply_rows)
 
@@ -85,6 +86,17 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("in a later session or when a newer retro has such a row", new_record)
         self.assertIn("with `scanner carry-forward`", new_record)
         self.assertIn("and no newer retro has a row for an answered item", self.invariants)
+
+    def test_absorbed_rule_can_resurface_when_it_is_broken_again(self) -> None:
+        outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
+        self.assertIn("resurfaces when `violations` grows after that), `queued-check`", outcomes)
+        # The scanner compares with the count in the ledger row
+        record = _between(self.proc, "## 5. Record and Ledger", "## Later answers")
+        self.assertIn("For `kept` and `applied`, include `violations=<n>`", record)
+
+        statuses = _between(self.close, "- **`<area>/feedback/<id>.md`**", "- **Repository boundary**")
+        reopened = _between(statuses, "  - For a note that is `applied` and was broken again:", "\n")
+        self.assertIn("on `queued-check`, or on `kept` when the user reopens the rule, set `status: prose`", reopened)
 
     def test_approved_repository_edit_stays_open_until_it_ships(self) -> None:
         outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
