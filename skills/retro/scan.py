@@ -238,7 +238,10 @@ KEYED_POLICY_SECTIONS = frozenset(section for section, _ in POLICY_SETTINGS)
 
 def parse_policy(policy_path: Path | None, warnings: list[str]) -> PolicyConfig:
     cfg = PolicyConfig()
-    if policy_path is None or not policy_path.is_file():
+    if policy_path is None:
+        return cfg
+    if not policy_path.is_file():
+        warnings.append(f"Policy file {policy_path} does not exist; the built-in defaults are used.")
         return cfg
 
     try:
@@ -1300,7 +1303,7 @@ def scan_area(
 
     return {
         "as_of": as_of.isoformat(),
-        "policy_used": resolved_policy.as_posix() if resolved_policy else None,
+        "policy_used": resolved_policy.as_posix() if resolved_policy and resolved_policy.is_file() else None,
         "limits": {
             "initial_recent_days": cfg.initial_recent_days,
             "overdue_decisions": cfg.overdue_decisions,
@@ -1409,10 +1412,6 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     policy_path = Path(args.policy) if args.policy else None
-    if policy_path is not None and not policy_path.is_file():
-        print(f"error: policy file does not exist: {policy_path}", file=sys.stderr)
-        return 2
-
     result = scan_area(area_path, as_of, policy_path, include_deferred=args.include_deferred)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

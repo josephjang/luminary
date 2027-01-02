@@ -513,6 +513,34 @@ violations:
             rc_bad = scan.main(["--area", str(area), "--as-of", "not-a-date"])
         self.assertEqual(rc_bad, 2)
 
+    def test_a_missing_policy_path_gives_the_defaults_and_a_warning(self) -> None:
+        area = self._make_area()
+        # The area's own policy is not used in place of the one that was named
+        own = _write(area / "policies" / "retro.md", "## Batch limits\n- older_runs: 3\n")
+        missing = area / "policies" / "nope.md"
+
+        def run(*options: str) -> tuple[int, dict]:
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                rc = scan.main(["--area", str(area), "--as-of", "2027-01-02", "--json", *options])
+            return rc, json.loads(out.getvalue() or "{}")
+
+        rc, result = run("--policy", str(missing))
+        self.assertEqual(rc, 0)
+        self.assertEqual(result["limits"]["older_runs"], scan.PolicyConfig().older_runs)
+        self.assertIsNone(result["policy_used"])
+        (warning,) = result["warnings"]
+        self.assertIn(str(missing), warning)
+        self.assertIn("built-in defaults", warning)
+
+        rc, result = run("--policy", str(own))
+        self.assertEqual((rc, result["limits"]["older_runs"], result["warnings"]), (0, 3, []))
+        self.assertEqual(result["policy_used"], own.as_posix())
+
+        own.unlink()
+        rc, result = run()
+        self.assertEqual((rc, result["policy_used"], result["warnings"]), (0, None, []))
+
 
 class TestRetroContracts(unittest.TestCase):
     def _extract_when_to_use(self, path: Path) -> str:
