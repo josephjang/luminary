@@ -34,8 +34,8 @@ Then render the file and put it into the reply as the adapter says. When the ada
 
 Write one or two lines of conclusion, then the place, the date, the issue times and the source. Say so when the area was assumed. Every figure comes from the lines that the script printed for this card. Do not run `kma.py` for it, because a new forecast can be issued between two reads.
 
-- The low and the high of a day are those of its `day:` line. They come from the daily forecast, also for a coming day. This is the one exception to the rule for a whole coming day in section 3 of `skills/weather/SKILL.md`. It keeps the text and the card equal.
-- A `day:` line can end with an hourly temperature outside that range. For today, and for the asked day of a card with a chart, say that the two sources differ, with both figures.
+- The low and the high of a day are those of its `day:` line. They come from the daily forecast, for today and for a coming day. Two rules in section 3 of `skills/weather/SKILL.md` are therefore not used next to a card: the one that takes a whole coming day from `hourly`, and the one that widens today's range to the hourly rows. This keeps the text and the card equal.
+- A `day:` line can end with an hourly temperature outside that range. Say then that the two sources differ, with both figures. This holds for every asked day and on every card, also on one without a chart. For today the script counts only the hours still ahead.
 - The `issued:` line has three times. Give all three, or the first two as one when they are equal.
 
-In the `Weather:` line, the source is the `source:` line. The times are those of that source in the `issued:` line.
+In the `Weather:` line, the source is the `source:` line. When that line says `daily` and the text names an hourly temperature from a `day:` line, the source is `hourly + daily`. The times are those of that source in the `issued:` line.
