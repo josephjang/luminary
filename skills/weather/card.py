@@ -14,7 +14,8 @@
   --this-week      the week, with the days that are left until Sunday marked
 
 Every figure comes from the checked values of kma.py. On success the script writes the file and prints the facts
-of the card for the text next to it. On any failure it writes nothing, prints the reason to stderr and exits with 1.
+of the card for the text next to it. When a check fails or the file cannot be written, there is no card: the script
+prints the reason to stderr and exits with 1. An argument that is missing or cannot be read exits with 2 and the usage.
 The rules are explained in docs/changes/2027-01-02-weather-card.md.
 """
 import sys

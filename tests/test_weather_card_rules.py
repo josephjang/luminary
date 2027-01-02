@@ -1,9 +1,12 @@
 """The weather card: how its words follow rain or snow through a day and past it, on fixed forecasts. No network."""
 
+import tempfile
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from test_weather_card import card, day, forecast, headline, span
+from test_weather_kma import MYEONGDONG, NOW, captured, saved
 
 
 def panels(view, *days):
@@ -175,6 +178,34 @@ class MissingHourTests(unittest.TestCase):
     def test_rows_that_end_early_are_no_gap(self):
         view = self.without(*((number, hour) for number in (1, 2, 3, 4) for hour in range(24)))
         self.assertEqual(len(view.hours), 11)
+
+
+class ExitCodeTests(unittest.TestCase):
+    """The exit codes that the help of the script names."""
+
+    def run_card(self, *args):
+        with tempfile.TemporaryDirectory() as folder, captured(card, saved, NOW) as texts:
+            path = Path(folder) / "card.svg"
+            try:
+                code = card.main([MYEONGDONG[0], "--expect", MYEONGDONG[1], "--output", str(path), *args])
+            except SystemExit as stop:
+                code = stop.code
+            written = path.exists()
+        return (code, *texts, written)
+
+    def test_argument_that_is_missing_or_cannot_be_read(self):
+        place = ("--place", "명동")
+        cases = {"--place": (), "--days": (*place, "--days", "2027-13-01"), "--shape": (*place, "--shape", "round")}
+        for name, args in cases.items():
+            with self.subTest(name):
+                code, out, err, written = self.run_card(*args)
+                self.assertEqual((code, out, written), (2, "", False))
+                self.assertIn("usage: ", err)
+                self.assertIn(name, err.splitlines()[-1])
+
+    def test_failed_check(self):
+        code, out, err, written = self.run_card("--place", " ")
+        self.assertEqual((code, out, err, written), (1, "", "card.py: no card: --place is empty\n", False))
 
 
 if __name__ == "__main__":
