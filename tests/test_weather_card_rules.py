@@ -57,6 +57,23 @@ class PanelWordTests(unittest.TestCase):
         _, wednesday = panels(forecast({**span(3, 18, 23, "눈"), (4, 0): "눈"}), day(3), day(4))
         self.assert_words(wednesday, "", "", "눈")
 
+    def test_daily_forecast_gives_the_words_of_a_day_that_the_hours_do_not_cover_to_its_end(self):
+        # After 84 rows the last one is Wednesday 0:00, after 106 it is 22:00, and after 107 it is 23:00.
+        start, end = {(4, 0): "눈"}, {**span(3, 18, 23, "눈"), **span(4, 0, 2, "눈")}
+        cases = [("from", start, 84, ("오후", "", "눈")), ("from", start, 106, ("오후", "", "눈")), ("from", start, 107, ("새벽", "부터", "눈")),
+                 ("until", end, 106, ("오후", "", "눈")), ("until", end, 107, ("새벽", "까지", "눈"))]
+        for form, wet, rows, words in cases:
+            with self.subTest(form, rows=rows):
+                _, wednesday = panels(forecast(wet, days={4: {"afternoon": "눈"}}, rows=rows), day(3), day(4))
+                self.assert_words(wednesday, *words)
+
+    def test_hours_that_do_not_cover_a_dry_day_to_its_end_give_their_kind_without_a_time(self):
+        view = forecast({(4, 0): "눈"})
+        _, wednesday = panels(view, day(3), day(4))
+        self.assert_words(wednesday, "", "", "눈")
+        self.assertEqual(wednesday.condition.kind, "snow")
+        self.assertEqual(headline(view, day(3), day(4)), "수요일 새벽부터 눈이 옵니다")  # the headline keeps the start that the hour shows
+
     def test_day_that_is_dry_in_both_forecasts_shows_the_word_of_the_service(self):
         _, sunday = panels(forecast(span(2, 0, 3, "눈"), days={1: {"afternoon": "구름많음"}}), day(0), day(1))
         self.assert_words(sunday, "", "", "구름많음")

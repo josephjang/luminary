@@ -349,14 +349,13 @@ def panel(view, day):
         kind = blend(view.kinds(rows))
         condition = Condition(kind, WET[kind][1])
     when, particle = condition.half, ""
-    if start is not None:
+    # Rows that end before the day does say nothing about the rest of it, but the daily forecast does.
+    if start is not None and view.hours[rows[-1]].at.hour == 23:
         begun, end = view.stretch(start)
         if not begun:
             when, particle = part_of_day(view.hours[start].at.hour), "부터"
         elif end >= rows[-1]:
-            # Rows that end earlier do not say how the day goes on, but the daily forecast does.
-            if view.hours[rows[-1]].at.hour == 23:
-                when = "계속"
+            when = "계속"
         elif not any(view.wet[i] for i in rows if i > end):  # if it returns the same day, "until" would read as a dry rest
             when, particle = part_of_day(view.hours[end].at.hour), "까지"
     return Panel(day, condition, when, particle, WET[condition.kind][1])
