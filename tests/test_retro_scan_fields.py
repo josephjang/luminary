@@ -264,6 +264,32 @@ class TestFeedbackFrontmatter(unittest.TestCase):
         self.assertEqual(result["warnings"], ["Unparsed frontmatter line in 2026-12-30-note.md: - b.md"])
 
 
+class TestRecordDate(unittest.TestCase):
+    def test_notes_and_runs_are_dated_by_the_same_rule(self) -> None:
+        for field, name, expected in (
+            ("date: 2026-12-30", "2026-12-29-x", "2026-12-30"),
+            ("date: 2026-12-30 10:00", "x", "2026-12-30"),
+            ("date: soon", "2026-12-29-x", "2026-12-29"),
+            ("date: 2026-13-01", "2026-12-29-x", "2026-12-29"),
+            ("date:", "2026-12-29-x", "2026-12-29"),
+            ("type: note", "2026-12-29-x", "2026-12-29"),
+            ("date: soon", "x", "0000-00-00"),
+            ("type: note", "x", "0000-00-00"),
+        ):
+            with self.subTest(field=field, name=name), tempfile.TemporaryDirectory() as td:
+                area = Path(td)
+                for folder in ("feedback", "runs"):
+                    (area / folder).mkdir()
+                    (area / folder / f"{name}.md").write_text(
+                        f"---\n{field}\n---\n## Learned\n- candidate mechanism: one\n", encoding="utf-8"
+                    )
+                result = scan.scan_area(area, AS_OF)
+                (note,) = result["feedback"]["recent_prose"] + result["feedback"]["older_prose_batch"]
+                runs = result["runs"]
+                (run,) = runs["recent_runs_with_candidates"] + runs["older_runs_with_candidates"]
+                self.assertEqual((note["date"], run["date"]), (expected, expected))
+
+
 class TestRecallMissesInCorrections(unittest.TestCase):
     def _count(self, corrections: str) -> int:
         with tempfile.TemporaryDirectory() as td:
