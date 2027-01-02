@@ -127,6 +127,10 @@ class Forecast:
         self.begun = (all(hour.at != next_hour - timedelta(hours=1) for hour in over)
                       or any(kind_of(hour.sky) in WET and next_hour - hour.at <= PAUSE for hour in over))
 
+    def day(self, date):
+        """The day of a date in the week block."""
+        return self.days[(date - self.today).days]
+
     def rows(self, days):
         return [i for i, hour in enumerate(self.hours) if hour.at.date() in days]
 
@@ -148,7 +152,7 @@ class Forecast:
         after = self.hours[-1].at + timedelta(hours=1)
         if after.date() > last_day:
             return False
-        day = self.days[(after.date() - self.today).days]
+        day = self.day(after.date())
         return kind_of((day.morning if after.hour < 12 else day.afternoon) or "") in WET
 
     def condition(self, day):
@@ -231,7 +235,7 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
                     kinds.append(condition.kind)
             return Rain([(f"{WET[blend(kinds)][0]} ", False), ("계속", True), (" 옵니다", False)], True)
         if daily and day != view.today:
-            condition = view.condition(view.days[(day - view.today).days])
+            condition = view.condition(view.day(day))
             if condition.kind in WET:
                 name = "" if hour_named else view.name(day, tomorrow)
                 when = f"{name} {condition.half}".strip()
@@ -384,7 +388,7 @@ def plan(view, days=(), week=None):
     else:
         rows = view.rows(about)
         if kind == "day":
-            day = view.days[block.index(asked[0])]
+            day = view.day(asked[0])
             title = ("내일 " if block[1] == day.date else "") + f"{month_and_day(day.date)} {weekday(day.date)}요일"
             line = f"최고 {degrees(day.high)}, 최저 {degrees(day.low)}"
             if len(rows) == 24:
@@ -395,7 +399,7 @@ def plan(view, days=(), week=None):
             else:
                 rows = []
         elif kind == "two-day":
-            panels = [panel(view, view.days[block.index(day)]) for day in asked]
+            panels = [panel(view, view.day(day)) for day in asked]
             title = ("주말 " if [day.weekday() for day in asked] == [5, 6] else "") + title
         found = rain(view, rows, about, kind == "day")
         headline = found.sentence if found else temperature_of_days(view, about, kind != "day")
@@ -497,7 +501,7 @@ def figures(drawing, plan, *, x, y, size, room, icon_size, icon_y, word_y, word_
         hour = plan.view.hours[0]
         large, small, condition = degrees(hour.temperature), "", condition_of_hour(hour)
     else:
-        day = plan.view.days[[day.date for day in plan.view.days].index(plan.marked[0])]
+        day = plan.view.day(plan.marked[0])
         large, small, condition = degrees(day.high), degrees(day.low), plan.view.condition(day)
     gap = 18
     across = [width(large, size, TIGHT * size), width(small, size * 0.45), max(icon_size, width(condition.word, word_size))]
