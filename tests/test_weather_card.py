@@ -19,6 +19,8 @@ from test_weather_kma import MYEONGDONG, NOW, captured, saved
 
 SATURDAY = date(2027, 1, 2)
 PLACE = "시청(명동)"
+# What the daily forecast has for a day whose two halves are over.
+OVER = {"morning": None, "afternoon": None, "morning_chance": None, "afternoon_chance": None}
 
 
 def day(number):
@@ -105,13 +107,11 @@ class DayConditionTests(unittest.TestCase):
         self.assertEqual((found.kind, found.word), ("rain", "비"))
 
     def test_late_evening_shows_the_next_hour_of_today(self):
-        over = {"morning": None, "afternoon": None, "morning_chance": None, "afternoon_chance": None}
-        view = forecast(days={0: over}, now=(2, 21, 30), wet={(0, 22): "흐림"})
+        view = forecast(days={0: OVER}, now=(2, 21, 30), wet={(0, 22): "흐림"})
         self.assertEqual(view.condition(view.days[0]).word, "흐림")
 
     def test_last_minutes_of_today_have_no_condition(self):
-        over = {"morning": None, "afternoon": None, "morning_chance": None, "afternoon_chance": None}
-        found = self.condition(number=0, now=(2, 23, 30), **over)
+        found = self.condition(number=0, now=(2, 23, 30), **OVER)
         self.assertEqual((found.kind, found.word), (None, "-"))
 
 
@@ -447,11 +447,10 @@ class DrawingTests(unittest.TestCase):
                 self.assertEqual([what for *_, what in boxes(self.draw(forecast(now=now))) if what.startswith("clear")], [icon])
 
     def test_clear_has_a_night_form_where_the_next_hour_stands_for_today(self):
-        over = {0: {"morning": None, "afternoon": None, "morning_chance": None, "afternoon_chance": None}}
         for now, icon in (((2, 12, 30), "clear"), ((2, 21, 30), "clear-night")):
             for shape in card.SHAPES:
                 with self.subTest(now, shape=shape):
-                    view = forecast(days=over, now=now)
+                    view = forecast(days={0: OVER}, now=now)
                     icons = lambda *days, **week: [what for *_, what in boxes(self.draw(view, *days, shape=shape, **week))
                                                    if what.startswith("clear")]
                     self.assertEqual(icons(week="all"), [icon] + ["clear"] * 7)
