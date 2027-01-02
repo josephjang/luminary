@@ -141,6 +141,16 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("an approved edit to `AGENTS.md` or a skill procedure, that has not shipped", queued)
         self.assertIn("keep `status: prose`", queued)
 
+    def test_scanner_command_single_quotes_vault_paths(self) -> None:
+        adapter = (REPO_ROOT / ".claude" / "skills" / "retro" / "SKILL.md").read_text(encoding="utf-8")
+        for doc in (self.proc, adapter):
+            self.assertIn("--area '<area-abs-path>'", doc)
+            self.assertIn("--policy '<area-abs-path>/policies/retro.md'", doc)
+            self.assertNotIn('"<area-abs-path>"', doc)
+            self.assertNotIn('"<area-abs-path>/policies/retro.md"', doc)
+        self.assertIn("Never put a path in double quotes or leave it bare", adapter)
+        self.assertIn(r"'\''", adapter)
+
 
 if __name__ == "__main__":
     unittest.main()
