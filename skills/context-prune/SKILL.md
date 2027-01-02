@@ -17,7 +17,7 @@ A run has five stages: select, analyze and draft, approve, apply, record. Stop a
 - **Designated synthesis sections:** the three fixed English headings `## Current`, `## Open`, and `## References` placed above `## Timeline`. Body text under them is written in the configured `language`. These are the only headings above `## Timeline` that `context-prune` may create or update, and only after user approval.
 - **User-authored prose:** frontmatter, `# <Title>`, every paragraph, callout, table, or heading above `## Timeline` outside the designated synthesis sections, all non-bullet content inside a pre-existing designated heading, and any section below `## Timeline`. User-authored prose is strictly untouched.
 - **Archive file:** the external per-note archive file at `<archive>/<relative-path-without-ext>-archive.md`, mirroring the active note's path relative to `notes` so identical basenames in different folders never collide. It holds `# <Title> Archive`, a backlink to the active note, and `## Archived Timeline`.
-- **Reference note:** a plain markdown topic note under `reference` holding one-off research, as `skills/record/SKILL.md` ("Vocabulary") defines it (`# <Title>` and `## Timeline`). Reference notes are not targets of `context-prune` and are not archived.
+- **Reference note:** a plain markdown topic note under `reference` holding one-off research, as `skills/record/SKILL.md` ("Vocabulary") defines it (`# <Title>` and `## Timeline`). Reference notes are not targets of `context-prune`, get no synthesis sections, and are not archived.
 - **Snapshot:** the exact full content and `## Timeline` line list read in Stage 2 before drafting, used in Stage 4 to detect concurrent changes and preserve post-snapshot tail appends.
 - **Disposition:** one of four outcomes assigned to every snapshot `## Timeline` line in Stage 2:
   - `keep`: stays in active `## Timeline`. A line inside the recent keep window (default 7 days) is kept even when it is distilled, unless a newer entry on the same subject supersedes it or it moves to another note.
@@ -44,19 +44,18 @@ A run that stops here says why, writes a run record with `skill: context-prune` 
 1. The configuration, `self.md`, and `principles.md` have been read, as in every session.
 2. `context` is non-empty and `archive` is configured (non-empty) and passes path-boundary validation. If `context` or `archive` is missing, empty, or invalid, stop and tell the user which key must be set or fixed in `luminary.local.toml`. Never edit `luminary.local.toml` unasked.
 3. Read `<area>/policies/context-prune.md` if it exists; otherwise use built-in defaults (`timeline lines: 20`, `file size KB: 15`, `recent keep days: 7`, `Protected notes: none`, `Link style: wikilink`, `Visuals: disabled`). If optional `reference` or `## Visuals` fails path-boundary validation, treat that optional feature as disabled and report the misconfiguration.
-4. Reject any target note under `<area>`, `read_only`, `context_exclude`, `<archive>`, `<reference>`, or a hidden folder.
 
 ## 1. Select
 
-A note is eligible when it passes Precondition 4 and its `## Timeline` has at least one line.
+A context note ("Vocabulary") is eligible when its `## Timeline` has at least one line. A note outside `context` or under an excluded path is never eligible, even when named.
 
-- **The user named notes, by path or by subject:** resolve each to one path, asking when several fit, and go to Stage 2 with the eligible ones. Report the others and do not edit them. A named note may be a protected one.
+- **The user named notes, by path or by subject:** resolve each to one path, asking when several fit, and go to Stage 2 with the eligible ones. Report the others with the reason and do not edit them. A named note may be a protected one.
 - **Otherwise, scan:** list the markdown paths of the context notes, skip those listed under `## Protected notes`, and inspect the eligible ones against the policy or default thresholds:
   - `## Timeline` line count >= `timeline lines` (default `20`), or
   - file size >= `file size KB` (default `15`), or
   - mixed distinct topics inside one note, or
   - missing `## Current` on a long timeline.
-- **When the scan finds no candidate,** say so with the number of notes inspected, write the run record (`skill: context-prune`, `outcome: done`, no ledger rows), and end.
+- **When the scan finds no candidate, or no named note is eligible,** say so with the number of notes inspected, write the run record (`skill: context-prune`, `outcome: done`, no ledger rows), and end.
 - Present the candidates of a scan in a compact table (path, size, timeline lines, signal) and ask the user which note(s) to draft in this run, recommending a bounded batch of 1 to 3 notes so drafts stay reviewable.
 - **Without a question tool:** present the candidate table in chat, write a run record (`skill: context-prune`, `outcome: partial`, no ledger rows), and stop until the user names target note(s) in a follow-up turn.
 
@@ -80,8 +79,7 @@ For each selected target note:
    - When `split-context` moves a large or superseded block of entries into a writable active `context` note, this run may also draft `## Current`, `## Open`, and `## References` for that split target and archive its superseded lines into `<archive>/<target-rel>-archive.md`. Give the split target its own draft block in Stage 3 and its own ledger row in Stage 5 so counts are never double-counted.
    - If the split target receiving single-pass synthesis is an *existing* context note, run the same Step 1 full read and snapshot on that target, highlight any changed/removed existing synthesis bullets in Stage 3, and state explicitly whether the target's prior timeline lines are kept or archived.
    - An existing target listed under `## Protected notes` that the user did not name only receives lines: propose no synthesis or archiving for it.
-   - One target has one draft block, one ledger row, and one write, also when several notes of the batch send lines to it or when it is itself a selected note.
-   - Notes under `reference` stay lightweight plain topic notes (`# <Title>` and `## Timeline` following neighboring frontmatter conventions) without synthesis sections or archive files.
+   - One target has one draft block, one ledger row, and one write, also when several notes of the batch send lines to it. Only a selected note is written twice: it first receives its lines, which all stay active, and its own update follows.
 6. **Optional visuals (`## Visuals`):**
    - Only when the policy's `## Visuals` section configures a valid attachment folder, format, and visual skill/tool, check whether a diagram, graphic, or chart would genuinely make `## Current` easier to understand than prose or a table.
    - Propose each new visual with its visual type, what it clarifies, a create-only versioned asset path (`<attachment folder>/YYYY-MM-DD-<slug>.<format>`), and its embed location in `## Current`.
@@ -112,7 +110,7 @@ Change an existing file with the smallest edit that does it, made on the content
 
 ### Checks and the move operation
 
-- **Divergence check** (the source note, and an existing split target that receives synthesis): re-read the note whole and compare it with its Stage 2 snapshot. Only pure tail appends to `## Timeline` may differ. Any other change (to user-authored prose, to `## Current`/`## Open`/`## References`, or to a snapshot `## Timeline` line) is a conflict: leave the note as it is, mark its row `Outcome: conflict`, report every destination already written, and ask the user to re-draft against the updated note. Read the appended lines too: when one contradicts an approved bullet or settles an open one, get the corrected bullet approved, then repeat this check. The other approved edits need no new approval.
+- **Divergence check** (the source note, and an existing split target that receives synthesis): re-read the note whole and compare it with its Stage 2 snapshot. Only pure tail appends to `## Timeline` may differ, including the lines this run moved there. Any other change (to user-authored prose, to `## Current`/`## Open`/`## References`, or to a snapshot `## Timeline` line) is a conflict: leave the note as it is, mark its row `Outcome: conflict`, report every destination already written, and ask the user to re-draft against the updated note. Read the appended lines too: when one contradicts an approved bullet or settles an open one, get the corrected bullet approved, then repeat this check. The other approved edits need no new approval.
 - **Move operation** (every move of lines into an archive file, a split target, or a reference note). With 0 lines to move, skip it and create no file.
   1. Resolve the destination as "Path-boundary validation" says.
   2. When the file does not exist, create it with a create-only operation. An archive file holds `# <Title> Archive`, `Source: [[<rel>]]` (or a markdown link per `## Link style`), and the lines under `## Archived Timeline`. A split target or reference note follows the frontmatter conventions of its neighbours (no Luminary-specific keys, no routing `aliases`) and holds `# <Title>` and the lines under `## Timeline`.
@@ -123,13 +121,13 @@ Change an existing file with the smallest edit that does it, made on the content
 
 0. **Pre-flight re-read:** immediately after approval and before any write, run the divergence check on every source note and on every existing split target that receives synthesis. A target that was to receive lines from a note now in conflict is re-drafted with that note.
 1. **Split targets, reference targets, and approved visuals:**
-   - A target that only receives lines: the move operation, once, with the lines of every source note.
+   - A target that only receives lines, or a selected note that receives lines from another: the move operation, once, with the lines of every source note.
    - A *new* split target receiving synthesis: reserve it with the create-only operation. If the create-only operation fails because another session created that path first, that is a conflict; ask the user to re-draft against the existing file. Otherwise move its archived lines into `<archive>/<target-rel>-archive.md`, then write the target with its synthesis sections and its remaining lines.
-   - An *existing* split target receiving synthesis: move its archived lines into its archive file, then update it as step 3 updates the source. In the same edit, append the incoming lines that stay active at the end of its `## Timeline`.
+   - An *existing* split target receiving synthesis (not a selected note): move its archived lines into its archive file, then update it as step 3 updates the source, adding `## Timeline` at its end first when it is missing. In the same edit, append the incoming lines that stay active at the end of its `## Timeline`.
    - For each approved visual: generate the asset at the create-only versioned path inside the validated attachment folder using the policy's configured visual skill/tool, and verify it before embedding using the policy's `## Link style`. Never overwrite or delete existing asset files on disk. If the visual skill/tool is unavailable or fails verification, fall back cleanly: omit the embed, proceed with approved text edits, and report the visual failure in the answer and run record.
 2. **Each source note's archive file:** the move operation.
 3. **Pre-edit re-read and update of each source note:** run the divergence check, then the arrival check. When both pass:
-   - Preserve every post-snapshot `## Timeline` line added by a concurrent session verbatim at the end of `## Timeline`.
+   - Preserve every post-snapshot `## Timeline` line, from a concurrent session or moved there by this run, verbatim at the end of `## Timeline`.
    - Preserve all user-authored prose verbatim.
    - Insert or replace only the designated synthesis sections, placing new ones immediately above `## Timeline` and keeping pre-existing headings in place.
    - Remove only the approved `archive`, `split-context`, and `move-reference` lines from `## Timeline`.
