@@ -121,7 +121,9 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
     - Ledger table: `item_id | kind | title | outcome | note` with canonical `kind` (`decision`, `feedback`, `candidate-principle`, `candidate-mechanism`) and canonical `outcome` (`observed`, `extended`, `reversed`, `adopted`, `applied`, `queued-check`, `queued-mechanism`, `retired`, `kept`, `rejected`, `defer`). For `kept`, `note` includes `violations=<n>`. For `defer` and `queued-*`, `note` preserves reasoning and optional `revisit YYYY-MM-DD`.
     - `Follow-up implementation items` list (or `none`).
     - `Record check:` line.
-  - **Later answers:** when the user answers or revises an item from a previous retro in a follow-up turn, locate that retro run record, apply any newly approved learning-record writes (re-reading before editing), and update that ledger row without running a full scan.
+  - **Later answers:** when the user answers or revises an item from a previous retro in a follow-up turn:
+    - If it is the **same session** that created that retro run record, re-read that session's own record immediately before editing, apply any newly approved learning-record writes, and update the ledger row in place.
+    - If it is a **later session**, never edit a run record created by another session (`skills/record/SKILL.md` Invariant 1). Instead, apply any newly approved learning-record writes (re-reading each shared vault file first) and write a new `skill: retro` run record that carries forward the newest completed retro's `cutoff`, `recent_up_to`, `older_down_to`, and `remaining` counts verbatim with `scanner carry-forward`, containing only the newly answered or revised ledger rows and any resulting follow-up items.
 
 - **R9: Write-side key alignment (`skills/record/SKILL.md`, `templates/run.md`, `templates/feedback.md`).**
   - Update `skills/record/SKILL.md` (Step 1 Draft) and `templates/run.md` (`## Learned` guidance) to specify the `- candidate principle: ` and `- candidate mechanism: ` bullet prefixes (with optional `[project: <name>]` scope tag for non-Luminary projects).
