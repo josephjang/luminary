@@ -309,7 +309,10 @@ def panel(view, day):
         whole = view.hours[rows[-1]].at.hour == 23
         return Panel(day, condition, dict.fromkeys(SHAPES, f"계속 {word}") if whole else of_the_day)
     part = part_of_day(view.hours[end if begun else start].at.hour)
-    return Panel(day, condition, {"landscape": f"{part}{'까지' if begun else '부터'} {word}", "portrait": f"{part} {word}"})
+    if begun:
+        return Panel(day, condition, dict.fromkeys(SHAPES, f"{part}까지 {word}"))
+    # The narrow panel drops "from". It keeps "until", because without it a snow that ends reads as one that starts.
+    return Panel(day, condition, {"landscape": f"{part}부터 {word}", "portrait": f"{part} {word}"})
 
 
 def plan(view, days=(), week=None):
@@ -583,8 +586,9 @@ def week_in_rows(drawing, plan, y0, row):
 def panels(drawing, plan, shape, x0, y, across, gap):
     """One panel for each of two days: the high on the left, and the icon with its word on the right."""
     wide, names = (across - gap) / 2, {plan.view.today: "오늘 ", plan.view.today + timedelta(days=1): "내일 "}
-    words = [width(panel.words[shape], 26) for panel in plan.panels]
-    group = max(96, *words)
+    # A long word gets smaller type, so that the high stays the largest text.
+    word_size = min(fit(panel.words[shape], 26, 0.45 * wide) for panel in plan.panels)
+    group = max(96, *(width(panel.words[shape], word_size) for panel in plan.panels))
     high_size = min(fit(degrees(panel.day.high), 108, wide - 24 - 12 - group - 20) for panel in plan.panels)
     for i, panel in enumerate(plan.panels):
         x, day, wet = x0 + i * (wide + gap), panel.day, panel.condition.kind in WET
@@ -594,7 +598,7 @@ def panels(drawing, plan, shape, x0, y, across, gap):
         middle = x + wide - max(78, 20 + group / 2)
         if panel.condition.kind:
             drawing.icon(icon_of(panel.condition), middle, y + 82, 96)
-        drawing.text(middle, y + 162, panel.words[shape], 26, "accent" if wet else "ink", "middle", 800)
+        drawing.text(middle, y + 162, panel.words[shape], word_size, "accent" if wet else "ink", "middle", 800)
         drawing.text(x + 24, y + 166, degrees(day.high), high_size, weight=800, spacing=TIGHT)
         drawing.text(x + 30, y + 212, f"최저 {degrees(day.low)}", 30, "mute", weight=800)
 
