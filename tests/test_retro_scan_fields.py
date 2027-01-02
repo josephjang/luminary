@@ -425,6 +425,63 @@ class TestObservedFieldWithAnEmptyMarker(unittest.TestCase):
                 self.assertEqual(self._scan_observed("none yet", due), (0, []))
 
 
+class TestObservedTextBelowItsLabel(unittest.TestCase):
+    def _is_open(self, below: str) -> bool:
+        result = scan_decisions(f"### 2026-11-01 Sample\n- Observation date: 2026-12-01\n- Observed:\n{below}\n")
+        self.assertEqual(result["decisions"]["total_entries"], 1)
+        self.assertEqual(result["warnings"], [])
+        return bool(result["decisions"]["overdue_date"])
+
+    def test_text_of_the_same_list_item_is_the_observation(self) -> None:
+        for below in (
+            "Worked well.",
+            " Worked well.",
+            "**Worked** well.",
+            "-5% errors",
+            "#3 was closed by it.",
+            "  Worked well.",
+            "\tWorked well.",
+            "\n  Worked well.",
+            "\n\tWorked well.",
+            "\n  - Worked well.",
+        ):
+            with self.subTest(below=below):
+                self.assertFalse(self._is_open(below))
+
+    def test_text_outside_the_list_item_is_not_the_observation(self) -> None:
+        for below in (
+            "",
+            "\nWorked well.",
+            "- Worked well.",
+            "* Worked well.",
+            "+ Worked well.",
+            "1. Worked well.",
+            "#### Notes",
+            "> Quoted from the proposal.",
+            "---",
+            "* * *",
+            "Observed:",
+            "```\nexample\n```\nAn unrelated paragraph.",
+            "<!-- note -->\nAn unrelated paragraph.",
+            "- Related: a\nAn unrelated line.",
+        ):
+            with self.subTest(below=below):
+                self.assertTrue(self._is_open(below))
+
+    def test_every_line_up_to_a_blank_one_is_read(self) -> None:
+        # The marker alone would leave the observation empty; the lines after it fill it.
+        for below, is_open in (("none\nfailed in 10 runs", False), ("none\n\nfailed in 10 runs", True)):
+            with self.subTest(below=below):
+                decisions = f"### 2026-11-01 Sample\n- Observation date: 2026-12-01\n- Observed:\n{below}\n"
+                self.assertEqual(bool(scan_decisions(decisions)["decisions"]["overdue_date"]), is_open)
+
+    def test_a_field_right_below_ends_the_observation(self) -> None:
+        for due in ("Observation date: 2026-12-01", "**Observation date:** 2026-12-01"):
+            with self.subTest(due=due):
+                (found,) = scan_decisions(f"### 2026-11-01 Sample\nObserved:\n{due}\n")["decisions"]["overdue_date"]
+                self.assertEqual(found["effective_due_date"], "2026-12-01")
+
+
 class TestDateInADueNote(unittest.TestCase):
     def test_only_the_primary_clause_gives_the_date(self) -> None:
         for due, expected in (
