@@ -17,6 +17,7 @@ class RetroProcedureContractsTest(unittest.TestCase):
 
     def setUp(self) -> None:
         self.proc = (REPO_ROOT / "skills" / "retro" / "SKILL.md").read_text(encoding="utf-8")
+        self.vocabulary = _between(self.proc, "## Vocabulary", "## Preconditions")
         self.fallback = _between(self.proc, "### Fallback without shell", "## 2. Synthesize and Filter")
         self.synthesize =_between(self.proc, "## 2. Synthesize and Filter", "## 3. Present and Decide")
         self.close = _between(self.proc, "## 4. Close Learning Records", "## 5. Record and Ledger")
@@ -84,6 +85,25 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("in a later session or when a newer retro has such a row", new_record)
         self.assertIn("with `scanner carry-forward`", new_record)
         self.assertIn("and no newer retro has a row for an answered item", self.invariants)
+
+    def test_approved_repository_edit_stays_open_until_it_ships(self) -> None:
+        outcomes = _between(self.vocabulary, "  - For `feedback`:", "\n")
+        self.assertIn("either a deterministic check or an edit to `AGENTS.md` or a skill procedure", outcomes)
+        self.assertIn("for `AGENTS.md` or a procedure, only after the edit has shipped", outcomes)
+
+        # An elapsed reminder can close once the work is there
+        continuity = _between(self.synthesize, "1. **Continuity items", "2. **Decisions")
+        self.assertIn("For an elapsed `queued-check`, check whether the work its `note` names has shipped", continuity)
+        self.assertIn("`applied` when the rule stands in `AGENTS.md` or the skill procedure", continuity)
+
+        proposals = _between(self.synthesize, "3. **Feedback", "4. **Candidates")
+        self.assertIn("or the edit to `AGENTS.md` or a skill procedure to make", proposals)
+
+        statuses = _between(self.close, "- **`<area>/feedback/<id>.md`**", "- **Repository boundary**")
+        self.assertIn("`applied`: only once the rule stands at its destination", statuses)
+        queued = _between(statuses, "  - `queued-check`:", "\n")
+        self.assertIn("an approved edit to `AGENTS.md` or a skill procedure, that has not shipped", queued)
+        self.assertIn("keep `status: prose`", queued)
 
 
 if __name__ == "__main__":
