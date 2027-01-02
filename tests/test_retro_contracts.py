@@ -151,6 +151,11 @@ class RetroProcedureContractsTest(unittest.TestCase):
         self.assertIn("Never put a path in double quotes or leave it bare", adapter)
         self.assertIn(r"'\''", adapter)
 
+    def test_stage2_sets_final_kind_for_unstructured_candidates(self) -> None:
+        cands = _between(self.synthesize, "4. **Candidates", "5. **Apply `agenda_soft_cap`")
+        self.assertIn("structured: false", cands)
+        self.assertIn("set `candidate-principle` or `candidate-mechanism` from the bullet's actual text", cands)
+
 
 if __name__ == "__main__":
     unittest.main()

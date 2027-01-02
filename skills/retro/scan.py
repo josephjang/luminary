@@ -1042,6 +1042,7 @@ def _extract_candidates_from_learned(
             low = text.casefold()
             if any(term in low for term in neg_terms) or not any(term in low for term in cand_terms):
                 continue
+            # Heuristic guess for unstructured prose; Stage 2 sets the final kind from the text.
             kind = "candidate-principle" if "principle" in low else "candidate-mechanism"
             project = None
         result.append(
