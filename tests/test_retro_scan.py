@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -154,7 +155,7 @@ skill: retro
 - Observation date: 2026-12-11
 - Observed: tbd
 
-### Undated punctuation only !!!
+### Undated plain title
 - Observation date: 2026-12-12
 - Observed: (empty)
 """,
@@ -171,11 +172,22 @@ skill: retro
         # Oldest effective due date first
         dates = [d["effective_due_date"] for d in dec["overdue_date"]]
         self.assertEqual(dates, ["2026-12-01", "2026-12-05", "2026-12-10", "2026-12-11", "2026-12-12"])
-        # Unicode-preserving slug + disambiguation + undated hash fallback
+        # Unicode-preserving slug + disambiguation + undated entry
         ids = [d["item_id"] for d in dec["overdue_date"]]
         self.assertIn("dec:2026-11-12-\u30c6\u30b9\u30c8\u6c7a\u5b9a-a", ids)
         self.assertIn("dec:2026-11-12-\u30c6\u30b9\u30c8\u6c7a\u5b9a-a#2", ids)
-        self.assertTrue(any(i.startswith("dec:undated-") and len(i) > len("dec:undated-") for i in ids))
+        self.assertIn("dec:undated-undated-plain-title", ids)
+
+    def test_symbol_only_heading_falls_back_to_hash_slug(self) -> None:
+        digest = hashlib.sha256("!!!".encode("utf-8")).hexdigest()[:8]
+        self.assertEqual(scan._unicode_slug("!!!"), digest)
+        # The hash is taken of the normalized text, so full-width marks give the same slug
+        self.assertEqual(scan._unicode_slug("\uff01\uff01\uff01"), digest)
+
+        area = self._make_area()
+        _write(area / "decisions.md", "### !!!\n- Observation date: 2026-12-12\n- Observed: (empty)\n")
+        res = scan.scan_area(area, datetime.date(2027, 1, 2))
+        self.assertEqual([d["item_id"] for d in res["decisions"]["overdue_date"]], [f"dec:undated-{digest}"])
 
     def test_feedback_state_resolution_kept_resurface_queued_and_malformed(self) -> None:
         area = self._make_area()
