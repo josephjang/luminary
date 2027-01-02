@@ -1,0 +1,113 @@
+"""The commands of the national weather reader, on responses saved on 2027-01-02. No network."""
+
+import contextlib
+import io
+import sys
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "weather"))
+import kma
+
+SAVED = Path(__file__).parent / "fixtures" / "weather"
+MYEONGDONG = ("1114055000", "서울특별시 중구 명동")
+BUKMYEON = ("4794032000", "경상북도 울릉군 북면")  # the search leaves this area out, so the feed confirms it
+NAMES = {"1114055000": "myeongdong", "4794032000": "bukmyeon", "명동": "myeongdong", "북면": "bukmyeon"}
+NOW = datetime(2027, 1, 2, 13, 2, tzinfo=kma.KST)
+
+
+def saved(path, **params):
+    name = NAMES[params.get("zone") or params.get("code") or params["query"]]
+    kind = {"hr1-forecast.do": "feed.xml", "digital-forecast.do": "page.html", "place-search.do": "search.json"}
+    return (SAVED / f"{name}-{kind[path.rsplit('/', 1)[1]]}").read_text(encoding="utf-8")
+
+
+def run(*args, get=saved, now=NOW):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+    err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+    with (patch.object(kma, "get", get), patch.object(kma, "datetime", Clock),
+          patch.object(sys, "argv", ["kma.py", *args]),
+          contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+        code = kma.main()
+    texts = []
+    for stream in (out, err):
+        stream.flush()
+        texts.append(stream.buffer.getvalue().decode("utf-8"))
+    return (code, *texts)
+
+
+class CommandOutputTests(unittest.TestCase):
+    """What other skills read from the commands stays the same, to the byte."""
+
+    def assert_saved(self, name, *args):
+        code, out, err = run(*args)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, (SAVED / name).read_text(encoding="utf-8"))
+
+    def test_hourly(self):
+        for name, (code, area) in {"myeongdong": MYEONGDONG, "bukmyeon": BUKMYEON}.items():
+            with self.subTest(name):
+                self.assert_saved(f"{name}-hourly.txt", "hourly", code, "--expect", area)
+
+    def test_hourly_of_one_date(self):
+        code, area = MYEONGDONG
+        self.assert_saved("myeongdong-hourly-2027-01-03.txt",
+                          "hourly", code, "--expect", area, "--date", "2027-01-03")
+
+    def test_daily(self):
+        for name, (code, area) in {"myeongdong": MYEONGDONG, "bukmyeon": BUKMYEON}.items():
+            with self.subTest(name):
+                self.assert_saved(f"{name}-daily.txt", "daily", code, "--expect", area)
+
+    def test_find(self):
+        self.assert_saved("myeongdong-find.txt", "find", "명동")
+
+
+class CommandFailureTests(unittest.TestCase):
+    def assert_fails(self, reason, *args, **kwargs):
+        code, out, err = run(*args, **kwargs)
+        self.assertEqual((code, out), (1, ""))
+        self.assertEqual(err, f"kma.py: {args[0]} failed: {reason}\n")
+
+    def test_date_outside_the_feed(self):
+        code, area = MYEONGDONG
+        self.assert_fails("the feed has no row on 2027-01-09; its last date is 2027-01-06",
+                          "hourly", code, "--expect", area, "--date", "2027-01-09")
+
+    def test_another_area(self):
+        self.assert_fails("the response is for '서울특별시 중구 명동', not '서울특별시 중구 필동'",
+                          "hourly", MYEONGDONG[0], "--expect", "서울특별시 중구 필동")
+
+    def test_old_forecast(self):
+        late = datetime(2027, 1, 2, 18, 0, tzinfo=kma.KST)
+        for command in ("hourly", "daily"):
+            with self.subTest(command):
+                self.assert_fails("the forecast was issued at 2027-01-02 11:00",
+                                  command, MYEONGDONG[0], "--expect", MYEONGDONG[1], now=late)
+
+    def test_value_that_the_feed_does_not_have(self):
+        def without_wind(path, **params):
+            return saved(path, **params).replace("<ws>", "<ws>-999.0</ws><old>", 1).replace("</ws>\n<wd>", "</old>\n<wd>", 1)
+        self.assert_fails("a row has no ws that can be read: '-999.0'",
+                          "hourly", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=without_wind)
+
+    def test_day_that_cannot_be_read(self):
+        def without_low(path, **params):
+            return saved(path, **params).replace('"tmnText":"-11\\u2103"', '"tmnText":"-"', 1)
+        self.assert_fails("the day 2027-01-02 has no tmnText that can be read: '-'",
+                          "daily", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=without_low)
+
+    def test_malformed_response(self):
+        self.assert_fails("the response cannot be read (ParseError: syntax error: line 1, column 0)",
+                          "hourly", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=lambda path, **params: "no feed")
+
+
+if __name__ == "__main__":
+    unittest.main()
