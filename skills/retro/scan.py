@@ -511,14 +511,22 @@ def _is_empty_marker(value: str, empty_markers_cf: set[str]) -> bool:
     return False
 
 
+def _casefold_prefix_end(text: str, folded_prefix: str) -> int | None:
+    """Return the length of the shortest prefix of text that casefolds to folded_prefix, or None."""
+    # Casefolding can lengthen text (sharp s becomes "ss") but never shortens it.
+    for end in range(min(len(text), len(folded_prefix)) + 1):
+        if text[:end].casefold() == folded_prefix:
+            return end
+    return None
+
+
 def _match_field_line(line: str, label: str) -> str | None:
     stripped = re.sub(r"^\s*[-*]\s+", "", line).strip()
     stripped = stripped.replace("**", "")
-    lbl = label.strip().rstrip(":").casefold()
-    low = stripped.casefold()
-    if not low.startswith(lbl):
+    end = _casefold_prefix_end(stripped, label.strip().rstrip(":").casefold())
+    if end is None:
         return None
-    rest = stripped[len(lbl) :].lstrip()
+    rest = stripped[end:].lstrip()
     if rest.startswith(":"):
         return rest[1:].strip()
     # Handle localized labels that carry a parenthetical note before ':'
