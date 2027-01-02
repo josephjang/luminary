@@ -438,6 +438,59 @@ class TestLedgerState(LedgerCase):
                 self.assertEqual(result["feedback"]["recent_prose"], [])
                 self.assertEqual(result["warnings"], [])
 
+    def test_an_absorbed_rule_returns_only_when_it_was_broken_since(self) -> None:
+        for note, violations, returned in (
+            ("policies/email.md, violations=1", 1, False),
+            ("policies/email.md, violations=1", 2, True),
+            ("policies/email.md, violations=0", 1, True),
+            ("policies/email.md", 3, False),  # no count to compare with
+        ):
+            with self.subTest(note=note, violations=violations):
+                self.retro("2026-12-15", f"fb:2026-12-01-rule | feedback | R | applied | {note}")
+                self.feedback("2026-12-01", "rule", violations=violations, status="applied")
+                result = self.scan()
+                found = result["feedback"]["recent_prose"]
+                self.assertEqual(ids(found), ["fb:2026-12-01-rule"] if returned else [])
+                if returned:
+                    self.assertEqual(found[0]["resurfaced_reason"], "new_violations")
+                    self.assertEqual(found[0]["previous_violations_count"], violations - 1)
+                self.assertEqual(result["feedback"]["repeated_prose"], [])
+                self.assertEqual(result["continuity_items"], [])
+                self.assertEqual(result["warnings"], [])
+
+    def test_new_violations_do_not_reopen_other_closed_notes(self) -> None:
+        for status, outcome in (("check", "check"), ("retired", "retired"), ("applied", "kept")):
+            with self.subTest(status=status, outcome=outcome):
+                self.retro("2026-12-15", f"fb:2026-12-01-rule | feedback | R | {outcome} | violations=1")
+                self.feedback("2026-12-01", "rule", violations=3, status=status)
+                result = self.scan()
+                self.assertEqual(result["feedback"]["recent_prose"], [])
+                self.assertEqual(result["warnings"], [])
+
+    def test_a_note_absorbed_outside_a_retro_stays_closed(self) -> None:
+        self.feedback("2026-12-01", "never-reviewed", violations=3, status="applied")
+        self.feedback("2026-12-02", "deferred-before", violations=3, status="applied")
+        self.retro("2026-12-15", "fb:2026-12-02-deferred-before | feedback | R | defer | paused")
+        result = self.scan()
+        for bucket in ("repeated_prose", "recent_prose", "older_prose_batch"):
+            self.assertEqual(result["feedback"][bucket], [])
+        self.assertEqual(result["continuity_items"], [])
+
+    def test_an_absorbed_rule_broken_again_and_left_open_is_not_lost(self) -> None:
+        self.feedback("2026-12-01", "rule", violations=2, status="applied")
+        self.retro("2026-12-15", "fb:2026-12-01-rule | feedback | R | applied | violations=1")
+        for outcome, note, listed in (
+            ("defer", "unanswered", ["fb:2026-12-01-rule"]),
+            ("defer", "revisit 2027-06-01", []),
+            ("queued-check", "revisit 2027-01-01", ["fb:2026-12-01-rule"]),
+            ("applied", "left as it is, violations=2", []),
+        ):
+            with self.subTest(outcome=outcome, note=note):
+                self.retro("2026-12-20", f"fb:2026-12-01-rule | feedback | R | {outcome} | {note}")
+                result = self.scan()
+                self.assertEqual(ids(result["continuity_items"]), listed)
+                self.assertEqual(result["feedback"]["recent_prose"], [])
+
     def test_an_unclear_observed_text_is_not_reported_for_a_closed_decision(self) -> None:
         self.write(
             "decisions.md", "### 2026-11-01 D1\n- Observation date: 2026-12-01\n- Observed: none yet\n"

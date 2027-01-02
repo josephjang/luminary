@@ -56,7 +56,9 @@ DEFAULT_NEGATION_TERMS = ("not a candidate", "no candidate")
 CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
 # A ledger outcome that closes a feedback note sets the file status of the same name.
 CLOSED_LEDGER_OUTCOMES = CLOSED_FEEDBACK_STATUSES | {"adopted", "rejected", "reversed"}
-KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | {"defer", "extended", "kept", "observed", "queued-check", "queued-mechanism"}
+# An outcome that leaves the item waiting for a later retro.
+OPEN_LEDGER_OUTCOMES = frozenset({"defer", "queued-check", "queued-mechanism"})
+KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | OPEN_LEDGER_OUTCOMES | {"extended", "kept", "observed"}
 
 # Open candidates of recent runs in one scan: well above the agenda cap, so that duplicates can still be
 # clustered, but few enough for a session to read after a long gap between retros.
@@ -528,16 +530,26 @@ def load_retro_history(
             note = row.get("note", "").strip()
             revisit_m = REVISIT_DATE_RE.search(note)
             viol_m = VIOLATIONS_COUNT_RE.search(note)
+            recorded_violations = int(viol_m.group(1)) if viol_m else None
+            outcome = row.get("outcome", "").strip().casefold()
+            if outcome == "applied":
+                applied_violations = recorded_violations
+            elif outcome in OPEN_LEDGER_OUTCOMES and item_id in latest_ledger:
+                applied_violations = latest_ledger[item_id]["applied_violations"]
+            else:
+                applied_violations = None
             latest_ledger[item_id] = {
                 "item_id": item_id,
                 "kind": row.get("kind", "").strip().casefold(),
                 "title": row.get("title", "").strip(),
-                "outcome": row.get("outcome", "").strip().casefold(),
+                "outcome": outcome,
                 "note": note,
                 "run_key": r["run_key"],
                 "as_of": row_as_of,
                 "revisit_date": revisit_m.group(1) if revisit_m else None,
-                "recorded_violations": int(viol_m.group(1)) if viol_m else None,
+                "recorded_violations": recorded_violations,
+                # The count when the rule was absorbed; a deferral or a queued check after that keeps it.
+                "applied_violations": applied_violations,
             }
 
     if last_scanned_run is not None:
@@ -594,7 +606,7 @@ def _resolve_ledger_state(
     outcome = row["outcome"]
     if outcome in CLOSED_LEDGER_OUTCOMES:
         return LedgerState.CLOSED
-    if outcome not in ("defer", "queued-check", "queued-mechanism"):
+    if outcome not in OPEN_LEDGER_OUTCOMES:
         return LedgerState.NONE
 
     revisit = _parse_iso_date(row["revisit_date"])
@@ -917,9 +929,13 @@ def scan_feedback(
         else:
             violations = []
 
+        ledger_row = latest_ledger.get(item_id)
         if status in CLOSED_FEEDBACK_STATUSES:
-            closed_ids.add(item_id)
-            continue
+            # Nothing enforces an absorbed rule, so one that was broken again since then is open.
+            absorbed_at = ledger_row["applied_violations"] if ledger_row and status == "applied" else None
+            if absorbed_at is None or len(violations) <= absorbed_at:
+                closed_ids.add(item_id)
+                continue
 
         if check_val.casefold() not in ("none", "-"):
             closed_ids.add(item_id)
@@ -944,27 +960,24 @@ def scan_feedback(
             "violations_count": len(violations),
         }
 
-        ledger_row = latest_ledger.get(item_id)
         if ledger_row is not None:
             out = ledger_row["outcome"]
             state = _resolve_ledger_state(ledger_row, as_of, cfg, include_deferred)
+            rec_v = ledger_row["recorded_violations"]
+            kept_and_broken = out == "kept" and len(violations) >= (2 if rec_v is None else rec_v + 1)
+            if kept_and_broken or status == out == "applied":
+                item["resurfaced_reason"] = "new_violations"
+                item["previous_violations_count"] = rec_v
+                recent_prose.append(item)
+                continue
+            if out == "kept":
+                continue
             if state is LedgerState.CLOSED:
                 warnings.append(
                     f"Reconciliation mismatch: {item_id} is status '{status}' on disk but latest retro ledger outcome is '{out}' ({ledger_row['run_key']})."
                 )
                 item["reconciliation_mismatch"] = out
                 recent_prose.append(item)
-                continue
-            if out == "kept":
-                rec_v = ledger_row["recorded_violations"]
-                resurfaced = (
-                    (rec_v is not None and len(violations) > rec_v)
-                    or (rec_v is None and len(violations) >= 2)
-                )
-                if resurfaced:
-                    item["resurfaced_reason"] = "new_violations"
-                    item["previous_violations_count"] = rec_v
-                    recent_prose.append(item)
                 continue
             if state in (LedgerState.SUPPRESSED, LedgerState.READY):
                 # Surfaced via continuity_items when ready; do not duplicate in normal buckets
