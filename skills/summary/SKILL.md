@@ -183,7 +183,7 @@ Write the run record as `skills/record/SKILL.md` says, in the format of `templat
 
 - Result, after the ledger: one line per statement the check removed or corrected, with what the draft said and what the passage says, or, for permitted visual evidence, the inspected image identity, region or relationship and observed support; and the lines of the format that could not be met. Visual corrections count in `removed` just as textual corrections do.
 - Result, for expanded X reading: the `X coverage:` entry that "X coverage record" in [x-expanded.md](x-expanded.md#x-coverage-record) defines.
-- Facts: what a source says is general knowledge, not a fact. What the user says about their own world during the run is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
+- Facts: what a source says is general knowledge, not a fact. What this run made (the summary, a link to it, and what the part for the user suggests) is not filed as a research pointer either. What the user says about their own world during the run is a fact, filed as `skills/record/SKILL.md` ("File the facts") says.
 - Corrections: a statement the user finds in the summary that the source does not make is a correction, with its feedback note.
 - Learned: a line of the format that could not be met (a candidate change to the format, which the user decides); the same correction appearing in an earlier row too, the earlier rows found as Recall step 2 finds them, in callers' records as well; a thing the points named that the notes said nothing about; anything that made the run harder.
 
