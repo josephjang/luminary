@@ -175,6 +175,41 @@ def scan_decisions(decisions: str) -> dict:
         return scan.scan_area(area, AS_OF)
 
 
+class TestByteOrderMark(unittest.TestCase):
+    """Some Windows editors put a byte order mark at the start of a UTF-8 file."""
+
+    FILES = {
+        "policies/retro.md": "## Batch limits\n- older_runs: 3\n",
+        "decisions.md": "### 2026-11-01 First\n- Observation date: 2026-12-10\n- Observed: (empty)\n",
+        "feedback/r.md": "---\nid: r\ndate: 2026-12-01\nstatus: retired\n---\n",
+        "runs/2026/2026-12-15-retro.md": "---\ndate: 2026-12-15\nskill: retro\noutcome: done\n---\n## Result\n"
+        "- retro: as-of 2026-12-15 | made 2026-12-15 10:00 | cutoff 2026-12-08"
+        " | recent_up_to 2026/2026-12-14-z.md | older_down_to exhausted | remaining 0/0/0 | scanner script\n",
+        "runs/2026/2026-12-16-work.md": "---\ndate: 2026-12-20\n---\n## Learned\n- candidate mechanism: one\n",
+    }
+
+    def _scan(self, encoding: str) -> dict:
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        area = Path(td.name)
+        for name, text in self.FILES.items():
+            path = area / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding=encoding)
+        result = scan.scan_area(area, AS_OF)
+        del result["policy_used"]  # the path of the temporary folder
+        return result
+
+    def test_every_file_is_read_as_without_the_mark(self) -> None:
+        result = self._scan("utf-8-sig")
+        self.assertEqual(result["limits"]["older_runs"], 3)
+        self.assertEqual([d["item_id"] for d in result["decisions"]["overdue_date"]], ["dec:2026-11-01-first"])
+        self.assertEqual(result["feedback"]["older_prose_batch"], [])
+        self.assertEqual(result["watermarks"]["previous_recent_up_to"], "2026/2026-12-14-z.md")
+        self.assertEqual([run["date"] for run in result["runs"]["recent_runs_with_candidates"]], ["2026-12-20"])
+        self.assertEqual(result, self._scan("utf-8"))
+
+
 class TestCodeBlocksAndComments(unittest.TestCase):
     OPEN = "### 2026-11-01 Open\n- Observation date: 2026-12-01\n- Observed: (empty)\n"
 
