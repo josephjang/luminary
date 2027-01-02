@@ -106,6 +106,8 @@ class Forecast:
         ahead = self.hours[:CHART]
         if len(ahead) < CHART or ahead[-1].at - ahead[0].at != timedelta(hours=CHART - 1):
             raise NoCard(f"hourly: fewer than {CHART} consecutive hours from the next one on")
+        if any(later.at - hour.at != timedelta(hours=1) for hour, later in pairwise(self.hours)):
+            raise NoCard("hourly: an hour is missing between the next one and the last one")
         self.days = daily.days[:WEEK]
         if [day.date for day in self.days] != [self.today + timedelta(days=n) for n in range(WEEK)]:
             raise NoCard("daily: fewer than eight consecutive days from today")

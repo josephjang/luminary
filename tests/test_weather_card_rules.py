@@ -114,5 +114,28 @@ class NextHourTests(unittest.TestCase):
         self.assertEqual([point.at.hour for point in card.plan(view).chart if point.wet], [15])
 
 
+class MissingHourTests(unittest.TestCase):
+    """A forecast without one of its later hours is a failed check, whatever card was asked for."""
+
+    def without(self, *missing):
+        view = forecast({**span(0, 13, 23, "눈"), **span(1, 12, 14, "눈")})
+        hours = [hour for hour in view.hourly.hours if (hour.at.day - 2, hour.at.hour) not in missing]
+        return card.Forecast(view.now, view.hourly._replace(hours=hours), view.daily)
+
+    def test_gap_after_the_chart_of_today(self):
+        gaps = {"half a day": [(1, hour) for hour in range(12)], "the first hour after the chart": [(1, 0)], "the last but one": [(3, 23)]}
+        for name, missing in gaps.items():
+            with self.subTest(name), self.assertRaisesRegex(card.NoCard, "hourly: an hour is missing between the next one and the last one"):
+                self.without(*missing)
+
+    def test_gap_within_the_chart_of_today_has_its_own_reason(self):
+        with self.assertRaisesRegex(card.NoCard, "hourly: fewer than 11 consecutive hours from the next one on"):
+            self.without((0, 20))
+
+    def test_rows_that_end_early_are_no_gap(self):
+        view = self.without(*((number, hour) for number in (1, 2, 3, 4) for hour in range(24)))
+        self.assertEqual(len(view.hours), 11)
+
+
 if __name__ == "__main__":
     unittest.main()
