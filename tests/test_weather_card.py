@@ -561,6 +561,19 @@ class CommandTests(unittest.TestCase):
         self.assert_no_card("daily: the page has no list of days", "--week", get=broken_page)
         self.assert_no_card("hourly: no network", get=no_network)
 
+    def test_card_does_not_need_the_place_search(self):
+        requests = []
+
+        def without_search(path, **params):
+            requests.append(path.rsplit("/", 1)[1])
+            if path.endswith("place-search.do"):
+                raise OSError("search timed out")
+            return saved(path, **params)
+
+        code, _, err, written = self.run_card(get=without_search)
+        self.assertEqual((code, err, list(written)), (0, "", ["card.svg"]))
+        self.assertEqual(requests, ["hr1-forecast.do", "digital-forecast.do"])
+
     def test_day_that_no_card_can_show(self):
         self.assert_no_card("every asked day is over", "--days", "2027-01-01")
         self.assert_no_card("2027-01-10 is after 2027-01-09, the last day of the week block", "--days", "2027-01-10")

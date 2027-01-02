@@ -109,6 +109,13 @@ class CommandFailureTests(unittest.TestCase):
         self.assert_fails("the day 2027-01-02 has no tmnText that can be read: '-'",
                           "daily", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=without_low)
 
+    def test_daily_confirms_the_area_with_the_search(self):
+        def without_search(path, **params):
+            if path.endswith("place-search.do"):
+                raise OSError("search timed out")
+            return saved(path, **params)
+        self.assert_fails("search timed out", "daily", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=without_search)
+
     def test_malformed_response(self):
         self.assert_fails("the response cannot be read (ParseError: syntax error: line 1, column 0)",
                           "hourly", MYEONGDONG[0], "--expect", MYEONGDONG[1], get=lambda path, **params: "no feed")

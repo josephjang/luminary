@@ -245,10 +245,10 @@ def day_row(day):
     )
 
 
-def read_daily(code, expect, now):
-    # The page carries no area name, so the code is confirmed by a search. The search matches one word,
-    # the neighbourhood, and returns at most ten areas; it also finds no name with dots and no whole city.
-    # Only an area it leaves out is confirmed by the hourly feed, so that `daily` can stand in for the feed.
+def confirm_area(code, expect):
+    # The search matches one word, the neighbourhood, and returns at most ten areas; it also finds no name
+    # with dots and no whole city. Only an area it leaves out is confirmed by the hourly feed, so that `daily`
+    # can stand in for the feed.
     found = find(expect.split()[-1].split("/")[0])
     if not any(a["dongCode"] == code and same_area(a["address"], expect) for a in found):
         try:
@@ -257,6 +257,13 @@ def read_daily(code, expect, now):
             raise CheckFailed(
                 f"neither a search nor the hourly feed confirms '{expect}' with the code {code}: {error}"
             ) from None
+
+
+def read_daily(code, expect, now, confirmed=False):
+    # The page carries no area name, so the code is confirmed first. A caller that has read the hourly feed
+    # passes `confirmed`, because the feed has then confirmed the code already.
+    if not confirmed:
+        confirm_area(code, expect)
     page = get("wnuri-fct2021/main/digital-forecast.do", code=code, unit="m/s", hr1="Y")
     days = read_days(page)
     if not days:

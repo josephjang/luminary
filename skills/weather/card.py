@@ -743,13 +743,15 @@ def facts(plan, shape):
 
 
 def read(code, expect, now):
-    values = []
-    for source, reader in (("hourly", kma.read_hourly), ("daily", kma.read_daily)):
+    def checked(source, reader, **given):
         try:
-            values.append(reader(code, expect, now))
+            return reader(code, expect, now, **given)
         except kma.FAILURES as failure:
             raise NoCard(f"{source}: {kma.reason(failure)}") from None
-    return Forecast(now, *values)
+
+    hourly = checked("hourly", kma.read_hourly)
+    # The hourly feed has confirmed the area, so a search for it could only lose the card.
+    return Forecast(now, hourly, checked("daily", kma.read_daily, confirmed=True))
 
 
 def write(path, text):
