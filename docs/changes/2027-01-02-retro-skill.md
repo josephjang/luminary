@@ -61,7 +61,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
 - **R3: Read-only cross-platform scanner (`skills/retro/scan.py`).**
   - Uses Python 3 standard library only (compatible with Python 3.10+), explicit UTF-8 file reads (`encoding="utf-8", errors="replace"` for resilience), `pathlib`, and zero POSIX-only APIs (such as `os.getuid`). Performs zero writes on disk.
   - CLI interface: `python3 skills/retro/scan.py --area <path> --as-of YYYY-MM-DD [--policy <path>] [--include-deferred] [--json]`. When `--policy` is omitted, defaults to `<area>/policies/retro.md` if that file exists, otherwise uses built-in English defaults.
-  - Validates `--as-of` as an ISO date and reports clear errors on missing `--area`. Missing optional files (`decisions.md`, `feedback/`, `runs/`, or `--policy`) are handled gracefully as empty/defaults rather than crashing.
+  - Validates `--as-of` as an ISO date and reports clear errors on missing `--area`. Missing optional files (`decisions.md`, `feedback/`, `runs/`, or `--policy`) are handled gracefully as empty/defaults rather than crashing. A `--policy` path that does not exist gives the built-in defaults, `policy_used: null`, and a warning that names the path.
   - Emits deterministic JSON (with `--json`) or a compact plain-text summary.
 
 - **R4: Lossless retro state machine and watermarks.**
