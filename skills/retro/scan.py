@@ -55,6 +55,10 @@ CLOSED_LEDGER_OUTCOMES = frozenset({"adopted", "applied", "check", "rejected", "
 KNOWN_LEDGER_OUTCOMES = CLOSED_LEDGER_OUTCOMES | {"defer", "extended", "kept", "observed", "queued-check", "queued-mechanism"}
 CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
 
+# Open candidates of recent runs in one scan: well above the agenda cap, so that duplicates can still be
+# clustered, but few enough for a session to read after a long gap between retros.
+RECENT_CANDIDATE_LIMIT = 50
+
 
 class LedgerState(Enum):
     """What an item's newest ledger row means for this scan."""
@@ -1059,59 +1063,55 @@ def scan_runs(
                 if older_down_to != "exhausted" and (older_down_to is None or run_key < older_down_to):
                     older_records.append(rec)
 
-    # Recent: oldest-first ascending
-    recent_records.sort(key=lambda r: (r["date"], r["run_key"]))
-    # Older: newest-first descending
-    older_records.sort(key=lambda r: (r["date"], r["run_key"]), reverse=True)
+    # Recent runs oldest first, older runs newest first. Both follow the run key, which the watermarks
+    # compare, so a run left out of a batch is never behind the watermark of that batch.
+    recent_records.sort(key=lambda r: r["run_key"])
+    older_records.sort(key=lambda r: r["run_key"], reverse=True)
 
-    older_batch_records = older_records[: cfg.older_runs]
-    remaining_older_runs = max(0, len(older_records) - len(older_batch_records))
+    def _open_candidates(rec: dict[str, Any]) -> list[dict[str, Any]]:
+        learned_sec = _extract_section(rec["body"], "Learned")
+        found: list[dict[str, Any]] = []
+        for cand in _extract_candidates_from_learned(learned_sec, rec["run_stem"], cfg):
+            row = latest_ledger.get(cand["item_id"])
+            if _resolve_ledger_state(row, as_of, cfg, include_deferred) is not LedgerState.NONE:
+                continue
+            if cand["project"] and cfg.project_candidates != "separate":
+                continue
+            found.append({**cand, "run_key": rec["run_key"], "date": rec["date"]})
+        return found
 
-    def _build_run_candidates(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        luminary_runs: list[dict[str, Any]] = []
-        project_notes: list[dict[str, Any]] = []
-        for rec in records:
-            learned_sec = _extract_section(rec["body"], "Learned")
-            extracted = _extract_candidates_from_learned(learned_sec, rec["run_stem"], cfg)
-            open_cands: list[dict[str, Any]] = []
-            for cand in extracted:
-                row = latest_ledger.get(cand["item_id"])
-                if _resolve_ledger_state(row, as_of, cfg, include_deferred) is not LedgerState.NONE:
-                    continue
-                cand["run_key"] = rec["run_key"]
-                cand["date"] = rec["date"]
-                if cand["project"]:
-                    if cfg.project_candidates == "separate":
-                        project_notes.append(cand)
-                    continue
-                open_cands.append(cand)
-            if open_cands:
-                luminary_runs.append(
-                    {
-                        "run_key": rec["run_key"],
-                        "date": rec["date"],
-                        "candidates": open_cands,
-                    }
-                )
-        return luminary_runs, project_notes
+    # Whole runs until the limit; the first run with candidates is always taken, so each scan makes progress.
+    recent_batch: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    recent_open = 0
+    for rec in recent_records:
+        candidates = _open_candidates(rec)
+        if recent_open and recent_open + len(candidates) > RECENT_CANDIDATE_LIMIT:
+            break
+        recent_batch.append((rec, candidates))
+        recent_open += len(candidates)
+    remaining_recent_runs = len(recent_records) - len(recent_batch)
 
-    recent_candidates_by_run, recent_proj = _build_run_candidates(recent_records)
-    older_candidates_by_run, older_proj = _build_run_candidates(older_batch_records)
+    older_batch = [(rec, _open_candidates(rec)) for rec in older_records[: cfg.older_runs]]
+    remaining_older_runs = len(older_records) - len(older_batch)
+
+    def _luminary_runs(batch: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+        by_run = [(rec, [c for c in candidates if not c["project"]]) for rec, candidates in batch]
+        return [{"run_key": rec["run_key"], "date": rec["date"], "candidates": own} for rec, own in by_run if own]
 
     # Suggested watermarks when all returned runs in this scan are inspected
-    past_day_recent = [r["run_key"] for r in recent_records if r["date"] < as_of_str]
+    past_day_recent = [rec["run_key"] for rec, _ in recent_batch if rec["date"] < as_of_str]
     suggested_recent_up_to = past_day_recent[-1] if past_day_recent else (recent_up_to or "none")
 
-    if older_down_to == "exhausted" or (remaining_older_runs == 0 and older_batch_records):
+    if older_down_to == "exhausted" or (remaining_older_runs == 0 and older_batch):
         suggested_older_down_to = "exhausted"
-    elif older_batch_records:
-        suggested_older_down_to = older_batch_records[-1]["run_key"]
+    elif older_batch:
+        suggested_older_down_to = older_batch[-1][0]["run_key"]
     elif older_down_to is None and remaining_older_runs == 0:
         suggested_older_down_to = "exhausted"
     else:
         suggested_older_down_to = older_down_to or "none"
 
-    # Health digest over recent non-retro runs
+    # Health digest over all recent non-retro runs, those left for a later scan included
     missing_record_check = 0
     recall_miss_runs = 0
     for rec in recent_records:
@@ -1123,12 +1123,13 @@ def scan_runs(
             recall_miss_runs += 1
 
     return {
-        "recent_runs_scanned": len(recent_records),
-        "recent_runs_with_candidates": recent_candidates_by_run,
-        "older_runs_scanned": len(older_batch_records),
-        "older_runs_with_candidates": older_candidates_by_run,
+        "recent_runs_scanned": len(recent_batch),
+        "recent_runs_with_candidates": _luminary_runs(recent_batch),
+        "remaining_recent_runs": remaining_recent_runs,
+        "older_runs_scanned": len(older_batch),
+        "older_runs_with_candidates": _luminary_runs(older_batch),
         "remaining_older_runs": remaining_older_runs,
-        "project_candidates": recent_proj + older_proj,
+        "project_candidates": [c for _, candidates in recent_batch + older_batch for c in candidates if c["project"]],
         "suggested_recent_up_to": suggested_recent_up_to,
         "suggested_older_down_to": suggested_older_down_to,
         "health_digest": {
@@ -1238,6 +1239,7 @@ def scan_area(
         "runs": {
             "recent_runs_scanned": runs["recent_runs_scanned"],
             "recent_runs_with_candidates": runs["recent_runs_with_candidates"],
+            "remaining_recent_runs": runs["remaining_recent_runs"],
             "older_runs_scanned": runs["older_runs_scanned"],
             "older_runs_with_candidates": runs["older_runs_with_candidates"],
             "remaining_older_runs": runs["remaining_older_runs"],
@@ -1260,7 +1262,7 @@ def _format_text(data: dict[str, Any]) -> str:
         f"continuity ready: {len(data['continuity_items'])}",
         f"decisions: overdue batch {len(d['overdue_date'])} (remaining {d['remaining_overdue']}), event_due {len(d['event_due'])}, upcoming {d['upcoming_count']}, no_due {d['no_due_count']}",
         f"feedback: repeated {len(f['repeated_prose'])}, recent {len(f['recent_prose'])}, older batch {len(f['older_prose_batch'])} (remaining {f['remaining_older_feedback']})",
-        f"runs: recent scanned {r['recent_runs_scanned']} ({len(r['recent_runs_with_candidates'])} with candidates), older scanned {r['older_runs_scanned']} ({len(r['older_runs_with_candidates'])} with candidates, remaining {r['remaining_older_runs']}), project notes {len(r['project_candidates'])}",
+        f"runs: recent scanned {r['recent_runs_scanned']} ({len(r['recent_runs_with_candidates'])} with candidates, remaining {r['remaining_recent_runs']}), older scanned {r['older_runs_scanned']} ({len(r['older_runs_with_candidates'])} with candidates, remaining {r['remaining_older_runs']}), project notes {len(r['project_candidates'])}",
     ]
     if h["enabled"]:
         lines.append(
