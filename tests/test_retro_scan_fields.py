@@ -231,5 +231,75 @@ class TestCodeBlocksAndComments(unittest.TestCase):
             self.assertEqual(scan.scan_area(area, AS_OF)["watermarks"]["last_retro_as_of"], "2026-12-15")
 
 
+class TestObservedFieldWithAnEmptyMarker(unittest.TestCase):
+    def _scan_observed(self, observed: str, due: str = "2026-12-01") -> tuple[int, list[str]]:
+        result = scan_decisions(f"### 2026-11-01 Sample\n- Observation date: {due}\n- Observed: {observed}\n")
+        return len(result["decisions"]["overdue_date"]), result["warnings"]
+
+    def test_a_note_after_the_marker_leaves_it_empty(self) -> None:
+        for observed in (
+            "(empty) until 5 runs",
+            "(Empty): (3 of 5 runs)",
+            "pending (needs traffic)",
+            "Pending (needs traffic).",
+            "none; too early",
+            "- (needs traffic)",
+            "pending\uff08needs traffic\uff09",
+            "\n  - (empty) until 5 runs",
+            "\n  - none",
+        ):
+            with self.subTest(observed=observed):
+                self.assertEqual(self._scan_observed(observed), (1, []))
+
+    def test_an_observation_is_filled(self) -> None:
+        for observed in (
+            "(10 runs) worked",
+            "nonetheless useful (10 runs)",
+            "-5% errors",
+            "\n  - (10 runs) worked",
+            "\n  - Worked.\n  - none failed",
+        ):
+            with self.subTest(observed=observed):
+                self.assertEqual(self._scan_observed(observed), (0, []))
+
+    def test_an_unclear_text_is_filled_with_a_warning(self) -> None:
+        for observed, shown in (
+            ("none yet", "none yet"),
+            ("None of the runs failed", "None of the runs failed"),
+            ("None (of 10 runs) failed", "None (of 10 runs) failed"),
+            ("(empty)\n  - waiting for traffic", "(empty) waiting for traffic"),
+        ):
+            with self.subTest(observed=observed):
+                overdue, warnings = self._scan_observed(observed)
+                self.assertEqual(overdue, 0)
+                self.assertEqual(len(warnings), 1)
+                self.assertIn("dec:2026-11-01-sample ", warnings[0])
+                self.assertIn(f"'{shown}'", warnings[0])
+
+    def test_markers_from_the_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "policies").mkdir()
+            (area / "policies" / "retro.md").write_text(
+                "## Decision fields\n- empty markers: tbd, [open], ...\n", encoding="utf-8"
+            )
+            (area / "decisions.md").write_text(
+                "".join(
+                    f"### 2026-11-0{n} D{n}\n- Observation date: 2026-12-01\n- Observed: {observed}\n\n"
+                    for n, observed in enumerate(("TBD (soon)", "[open]; soon", "...", "(soon) works"), start=1)
+                ),
+                encoding="utf-8",
+            )
+            overdue = scan.scan_area(area, AS_OF)["decisions"]["overdue_date"]
+        self.assertEqual(
+            [d["item_id"] for d in overdue], ["dec:2026-11-01-d1", "dec:2026-11-02-d2", "dec:2026-11-03-d3"]
+        )
+
+    def test_no_warning_before_the_due_date(self) -> None:
+        for due in ("2027-02-01", "after the release", "none"):
+            with self.subTest(due=due):
+                self.assertEqual(self._scan_observed("none yet", due), (0, []))
+
+
 if __name__ == "__main__":
     unittest.main()

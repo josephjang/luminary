@@ -29,6 +29,9 @@ STRUCTURED_CANDIDATE_RE = re.compile(
 )
 # What follows a decision field label: an optional parenthetical note, then an ASCII or full-width colon.
 FIELD_VALUE_RE = re.compile(r"(?:[(（][^)）]*[)）]\s*)?[:：](.*)")
+# What may follow an empty marker in an observed field that is still empty: a note after a semicolon, or one in
+# parentheses that ends the text.
+EMPTY_MARKER_NOTE_RE = re.compile(r"\s*(?:[;；].*|[(（][^()（）]*[)）][\s.,:;]*)")
 # A quote counts only around a whole comma-separated item; any other one, such as an apostrophe, is plain text.
 QUOTED_ITEM_RE = re.compile(r"""\s*(['"])(.*?)\1\s*(?:,|\Z)""", re.DOTALL)
 RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
@@ -584,6 +587,28 @@ def _is_empty_marker(value: str, empty_markers_cf: set[str]) -> bool:
     return False
 
 
+def _is_empty_observation(observed: str, empty_markers_cf: set[str]) -> bool:
+    if _is_empty_marker(observed, empty_markers_cf):
+        return True
+    if "\n" in observed:
+        return False
+    folded = observed.casefold()
+    for marker in empty_markers_cf:
+        if not folded.startswith(marker):
+            continue
+        # No observation starts with a marker in parentheses, such as "(empty)", so any note may follow it.
+        if marker[0] in "(（" and marker[-1] in ")）":
+            return True
+        if EMPTY_MARKER_NOTE_RE.fullmatch(folded, len(marker)):
+            return True
+    return False
+
+
+def _starts_with_empty_marker(text: str, empty_markers_cf: set[str]) -> bool:
+    folded = text.casefold()
+    return any(re.match(re.escape(marker) + r"(?![\w-])", folded) for marker in empty_markers_cf)
+
+
 def _casefold_prefix_end(text: str, folded_prefix: str) -> int | None:
     """Return the length of the shortest prefix of text that casefolds to folded_prefix, or None."""
     # Casefolding can lengthen text (sharp s becomes "ss") but never shortens it.
@@ -646,7 +671,7 @@ def scan_decisions(
     include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
-    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
+    empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip(" .,:;")}
     closed_ids: set[str] = set()
     if not decisions_path.is_file():
         return {
@@ -719,7 +744,7 @@ def scan_decisions(
         for line in lines:
             if in_obs_block:
                 if re.match(r"^(?:\s{2,}|\t+)[-*]\s+", line) or (line.startswith("  ") and line.strip()):
-                    observed_parts.append(line.strip())
+                    observed_parts.append(re.sub(r"^[-*]\s+", "", line.strip()))
                     continue
                 if not line.strip():
                     continue
@@ -738,13 +763,21 @@ def scan_decisions(
                 continue
 
         combined_obs = "\n".join(observed_parts).strip()
-        obs_empty = _is_empty_marker(combined_obs, empty_markers_cf)
+        obs_empty = _is_empty_observation(combined_obs, empty_markers_cf)
         state = _resolve_ledger_state(latest_ledger.get(item_id), as_of, cfg, include_deferred)
-        if not obs_empty or state is LedgerState.CLOSED:
+        if state is LedgerState.CLOSED:
             closed_ids.add(item_id)
             continue
 
         bucket, eff_date = _classify_due_text(due_text, as_of, empty_markers_cf)
+        if not obs_empty:
+            closed_ids.add(item_id)
+            if bucket == "overdue_date" and _starts_with_empty_marker(combined_obs, empty_markers_cf):
+                warnings.append(
+                    f"Decision {item_id} counts as observed, but its observed text starts with an empty marker: '{' '.join(observed_parts)}'."
+                )
+            continue
+
         if bucket == "no_due":
             no_due_count += 1
             continue
