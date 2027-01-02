@@ -103,6 +103,41 @@ class TestCarryForwardRecords(LedgerCase):
         self.assertEqual(ids(feedback["older_prose_batch"]), ["fb:2026-12-14-day-before", "fb:2026-12-15-misread"])
 
 
+class TestRetroHistory(LedgerCase):
+    def history(self) -> scan.RetroHistory:
+        records = scan._load_runs(self.area / "runs", [])
+        return scan.load_retro_history(records, AS_OF, scan.PolicyConfig(), [])
+
+    def test_before_the_first_retro(self) -> None:
+        self.assertEqual(
+            self.history(),
+            scan.RetroHistory(
+                retro_runs_count=0,
+                last_retro_as_of=None,
+                last_retro_run_key=None,
+                cutoff="2026-12-26",
+                recent_up_to=None,
+                older_down_to=None,
+                latest_ledger={},
+            ),
+        )
+
+    def test_positions_are_a_run_key_none_or_exhausted(self) -> None:
+        for recent, older, expected in (
+            ("none", "none", (None, None)),
+            ("-", "-", (None, None)),
+            ("2026/2026-12-14-z.md", "2026/2026-11-01-a.md", ("2026/2026-12-14-z.md", "2026/2026-11-01-a.md")),
+            ("none", "Exhausted", (None, "exhausted")),
+        ):
+            with self.subTest(recent=recent, older=older):
+                self.retro(
+                    "2026-12-15", positions=f"cutoff 2026-12-08 | recent_up_to {recent} | older_down_to {older}"
+                )
+                history = self.history()
+                self.assertEqual((history.recent_up_to, history.older_down_to), expected)
+                self.assertEqual(history.cutoff, "2026-12-08")
+
+
 class TestRunRecordLoading(LedgerCase):
     def test_a_malformed_record_is_reported_once_and_still_scanned(self) -> None:
         self.write("runs/2027/2027-01-01-work.md", "---\ndate: 2027-01-01\nnot yaml\n---\n## Learned\n- candidate: x\n")
@@ -317,7 +352,7 @@ class TestLedgerTableCells(LedgerCase):
         everything = self.scan(include_deferred=True)["continuity_items"]
         self.assertEqual(everything[1]["note"], "see [[note|alias]], revisit 2027-06-01")
         records = scan._load_runs(self.area / "runs", [])
-        ledger = scan.load_retro_history(records, AS_OF, scan.PolicyConfig(), [])["latest_ledger"]
+        ledger = scan.load_retro_history(records, AS_OF, scan.PolicyConfig(), []).latest_ledger
         self.assertEqual(ledger["fb:p"]["recorded_violations"], 3)
         self.assertEqual(ledger["fb:p"]["note"], "a | b, violations=3 |")
 

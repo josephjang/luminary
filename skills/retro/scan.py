@@ -99,6 +99,19 @@ class PolicyConfig:
         return {_normalize_marker(marker) for marker in self.empty_markers} - {""}
 
 
+@dataclass
+class RetroHistory:
+    """What the earlier retro records say: when the last review was, how far reading got, and the ledger."""
+
+    retro_runs_count: int
+    last_retro_as_of: str | None  # None before the first review, as is the run key
+    last_retro_run_key: str | None
+    cutoff: str
+    recent_up_to: str | None  # a run key, or None when no recent run was read
+    older_down_to: str | None  # a run key, None when no older run was read, or "exhausted"
+    latest_ledger: dict[str, dict[str, Any]]  # the newest row of each item_id
+
+
 def _line_end(text: str, pos: int) -> int:
     end = text.find("\n", pos)
     return end if end != -1 else len(text)
@@ -457,7 +470,7 @@ def _load_runs(runs_dir: Path, warnings: list[str]) -> list[RunRecord]:
 
 def load_retro_history(
     records: list[RunRecord], as_of: date, cfg: PolicyConfig, warnings: list[str]
-) -> dict[str, Any]:
+) -> RetroHistory:
     retro_runs: list[dict[str, Any]] = []
     for run_key, path, fm, body in records:
         if _frontmatter_text(fm, "skill").casefold() != "retro":
@@ -548,15 +561,15 @@ def load_retro_history(
         recent_up_to = None
         older_down_to = None
 
-    return {
-        "retro_runs_count": len(retro_runs),
-        "last_retro_as_of": last_retro_as_of,
-        "last_retro_run_key": last_retro_run_key,
-        "cutoff": cutoff_val,
-        "recent_up_to": recent_up_to,
-        "older_down_to": older_down_to,
-        "latest_ledger": latest_ledger,
-    }
+    return RetroHistory(
+        retro_runs_count=len(retro_runs),
+        last_retro_as_of=last_retro_as_of,
+        last_retro_run_key=last_retro_run_key,
+        cutoff=cutoff_val,
+        recent_up_to=recent_up_to,
+        older_down_to=older_down_to,
+        latest_ledger=latest_ledger,
+    )
 
 
 def _ledger_row_age_days(row: dict[str, Any], as_of: date) -> int | None:
@@ -850,7 +863,7 @@ def scan_feedback(
     feedback_dir: Path,
     as_of: date,
     cfg: PolicyConfig,
-    history: dict[str, Any],
+    history: RetroHistory,
     include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
@@ -860,8 +873,8 @@ def scan_feedback(
     recent_prose: list[dict[str, Any]] = []
     older_prose_candidates: list[dict[str, Any]] = []
 
-    latest_ledger = history["latest_ledger"]
-    recent_since = history["last_retro_as_of"] or history["cutoff"]
+    latest_ledger = history.latest_ledger
+    recent_since = history.last_retro_as_of or history.cutoff
 
     files: list[Path] = []
     readable = True
@@ -1037,15 +1050,15 @@ def scan_runs(
     records: list[RunRecord],
     as_of: date,
     cfg: PolicyConfig,
-    history: dict[str, Any],
+    history: RetroHistory,
     include_deferred: bool,
 ) -> dict[str, Any]:
     empty_markers_cf = cfg.normalized_empty_markers() | {"none", "no", "false"}
 
-    cutoff = history["cutoff"]
-    recent_up_to = history["recent_up_to"]
-    older_down_to = history["older_down_to"]
-    latest_ledger = history["latest_ledger"]
+    cutoff = history.cutoff
+    recent_up_to = history.recent_up_to
+    older_down_to = history.older_down_to
+    latest_ledger = history.latest_ledger
     as_of_str = as_of.isoformat()
 
     recent_records: list[dict[str, Any]] = []
@@ -1203,14 +1216,14 @@ def scan_area(
     records = _load_runs(area_path / "runs", warnings)
     history = load_retro_history(records, as_of, cfg, warnings)
     decisions = scan_decisions(
-        decisions_path, as_of, cfg, history["latest_ledger"], include_deferred, warnings
+        decisions_path, as_of, cfg, history.latest_ledger, include_deferred, warnings
     )
     feedback = scan_feedback(feedback_dir, as_of, cfg, history, include_deferred, warnings)
     runs = scan_runs(records, as_of, cfg, history, include_deferred)
     continuity = build_continuity_items(
         as_of,
         cfg,
-        history["latest_ledger"],
+        history.latest_ledger,
         decisions,
         feedback,
         include_deferred,
@@ -1231,12 +1244,12 @@ def scan_area(
             "health_digest": cfg.health_digest,
         },
         "watermarks": {
-            "retro_runs_count": history["retro_runs_count"],
-            "last_retro_as_of": history["last_retro_as_of"],
-            "last_retro_run_key": history["last_retro_run_key"],
-            "cutoff": history["cutoff"],
-            "previous_recent_up_to": history["recent_up_to"] or "none",
-            "previous_older_down_to": history["older_down_to"] or "none",
+            "retro_runs_count": history.retro_runs_count,
+            "last_retro_as_of": history.last_retro_as_of,
+            "last_retro_run_key": history.last_retro_run_key,
+            "cutoff": history.cutoff,
+            "previous_recent_up_to": history.recent_up_to or "none",
+            "previous_older_down_to": history.older_down_to or "none",
             "suggested_recent_up_to": runs["suggested_recent_up_to"],
             "suggested_older_down_to": runs["suggested_older_down_to"],
         },
