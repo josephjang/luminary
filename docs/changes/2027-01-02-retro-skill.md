@@ -82,7 +82,7 @@ Compared with `docs/2027-01-01-work-automation-vision.md`, `retro` implements th
     3. `overdue_date`: effective ISO date exists and `<= as_of` (including mixed event-and-date deadlines whose effective date has passed).
     4. `upcoming`: effective ISO date exists and `> as_of`, and removing that date plus any parenthetical note and punctuation leaves no remaining event-trigger text (evaluated before `event_due`).
     5. `event_due`: all remaining non-empty due text (pure event triggers without an ISO date, or mixed event-and-date deadlines whose effective date is still in the future).
-  - Canonical `item_id`: `dec:<YYYY-MM-DD>-<normalized-title-slug>` (disambiguated with `#<n>` if two entries share date and normalized title).
+  - Canonical `item_id`: `dec:<YYYY-MM-DD>-<unicode-slug>`, where `<unicode-slug>` applies Unicode NFKC normalization, lowercases, retains Unicode alphanumeric characters (`isalnum`), collapses runs of punctuation/whitespace to `-`, and strips leading/trailing `-` (capped at 64 characters). When a heading has no leading ISO date, `<YYYY-MM-DD>` is `undated`; when the slug is empty, fall back to the first 8 hex characters of SHA-256 of the normalized heading text. Two entries sharing the exact same date and slug are disambiguated with `#<n>`.
   - Excludes entries actively `defer` with a future revisit date (unless `--include-deferred`). Returns up to `overdue_decisions` entries from `overdue_date` (oldest effective due date first), the separate `event_due` list (so pure event-triggered entries do not consume the `overdue_date` batch cap), and remaining counts.
 
 - **R6: `feedback/` parsing, state resolution, and bucketing.**
