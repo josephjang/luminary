@@ -24,6 +24,22 @@ def _write(path: Path, content: str) -> Path:
     return path
 
 
+def _write_run(
+    area: Path,
+    day: str,
+    slug: str,
+    *,
+    learned: str,
+    result: str = "- Record check: ok",
+    corrections: str = "- none",
+) -> Path:
+    """Write an ordinary run record dated day; each section body is one or more markdown lines."""
+    return _write(
+        area / "runs" / day[:4] / f"{day}-{slug}.md",
+        f"---\ndate: {day}\noutcome: done\n---\n## Result\n{result}\n## Corrections\n{corrections}\n## Learned\n{learned}\n",
+    )
+
+
 def _write_retro(
     path: Path,
     as_of: str,
@@ -310,7 +326,60 @@ violations:
         self.assertTrue(any("Reconciliation mismatch" in w for w in res["warnings"]))
         self.assertTrue(any("Unparsed frontmatter line" in w for w in res["warnings"]))
 
-    def test_watermarks_same_day_slug_safety_older_drain_and_partial_skip(self) -> None:
+    def test_project_candidates_are_separated_from_luminary_candidates(self) -> None:
+        area = self._make_area()
+        _write_run(
+            area,
+            "2027-01-02",
+            "zebra",
+            learned="- candidate mechanism: [project: alpha] Project item\n- candidate mechanism: Same day zebra",
+        )
+        runs = scan.scan_area(area, datetime.date(2027, 1, 2))["runs"]
+        self.assertEqual(len(runs["project_candidates"]), 1)
+        self.assertEqual(runs["project_candidates"][0]["project"], "alpha")
+        # The project candidate keeps its number, so the Luminary one is #2
+        luminary_ids = [c["item_id"] for run in runs["recent_runs_with_candidates"] for c in run["candidates"]]
+        self.assertEqual(luminary_ids, ["cand:2027-01-02-zebra#2"])
+
+    def test_legacy_prose_skips_negated_candidates(self) -> None:
+        area = self._make_area()
+        _write_run(
+            area,
+            "2027-01-02",
+            "alpha",
+            learned="- Legacy prose mentions candidate mechanism for alpha.\n- This is not a candidate at all.",
+        )
+        recent = scan.scan_area(area, datetime.date(2027, 1, 2))["runs"]["recent_runs_with_candidates"]
+        self.assertEqual(len(recent), 1)
+        self.assertEqual(len(recent[0]["candidates"]), 1)
+        self.assertFalse(recent[0]["candidates"][0]["structured"])
+        self.assertEqual(recent[0]["candidates"][0]["text"], "Legacy prose mentions candidate mechanism for alpha.")
+
+    def test_health_digest_ignores_negated_recall_miss(self) -> None:
+        area = self._make_area()
+        _write_run(area, "2027-01-02", "zebra", corrections="- recall miss: none", learned="- none")
+        digest = scan.scan_area(area, datetime.date(2027, 1, 2))["health_digest"]
+        self.assertEqual(digest["recent_runs"], 1)
+        self.assertEqual(digest["recall_miss_runs"], 0)
+        self.assertEqual(digest["missing_record_check"], 0)
+
+    def test_health_digest_counts_recall_miss_and_missing_record_check(self) -> None:
+        area = self._make_area()
+        _write_run(area, "2027-01-01", "past", learned="- none")
+        _write_run(
+            area,
+            "2027-01-02",
+            "alpha",
+            result="- done without check line",
+            corrections="- recall miss: rule was in notes",
+            learned="- none",
+        )
+        digest = scan.scan_area(area, datetime.date(2027, 1, 2))["health_digest"]
+        self.assertEqual(digest["recent_runs"], 2)
+        self.assertEqual(digest["missing_record_check"], 1)
+        self.assertEqual(digest["recall_miss_runs"], 1)
+
+    def test_continuity_over_several_retros(self) -> None:
         area = self._make_area()
         _write(
             area / "policies" / "retro.md",
@@ -321,22 +390,15 @@ violations:
 """,
         )
         # Older runs (before cutoff 2026-12-26)
-        _write(
-            area / "runs" / "2026" / "2026-12-20-old-a.md",
-            "---\ndate: 2026-12-20\noutcome: done\n---\n## Result\n- Record check: ok\n## Corrections\n- none\n## Learned\n- candidate mechanism: Old A\n",
-        )
-        _write(
-            area / "runs" / "2026" / "2026-12-24-old-b.md",
-            "---\ndate: 2026-12-24\noutcome: done\n---\n## Result\n- Record check: ok\n## Corrections\n- none\n## Learned\n- candidate mechanism: Old B\n",
-        )
+        _write_run(area, "2026-12-20", "old-a", learned="- candidate mechanism: Old A")
+        _write_run(area, "2026-12-24", "old-b", learned="- candidate mechanism: Old B")
         # Recent runs: past day (2027-01-01) and same day (2027-01-02)
-        _write(
-            area / "runs" / "2027" / "2027-01-01-past.md",
-            "---\ndate: 2027-01-01\noutcome: done\n---\n## Result\n- Record check: ok\n## Corrections\n- none\n## Learned\n- candidate principle: Past principle\n",
-        )
-        _write(
-            area / "runs" / "2027" / "2027-01-02-zebra.md",
-            "---\ndate: 2027-01-02\noutcome: done\n---\n## Result\n- Record check: ok\n## Corrections\n- recall miss: none\n## Learned\n- candidate mechanism: [project: alpha] Project item\n- candidate mechanism: Same day zebra\n",
+        _write_run(area, "2027-01-01", "past", learned="- candidate principle: Past principle")
+        _write_run(
+            area,
+            "2027-01-02",
+            "zebra",
+            learned="- candidate mechanism: [project: alpha] Project item\n- candidate mechanism: Same day zebra",
         )
 
         # First retro run on 2027-01-02
@@ -349,12 +411,6 @@ violations:
         self.assertEqual(r1["runs"]["older_runs_with_candidates"][0]["run_key"], "2026/2026-12-24-old-b.md")
         self.assertEqual(r1["runs"]["remaining_older_runs"], 1)
         self.assertEqual(r1["watermarks"]["suggested_older_down_to"], "2026/2026-12-24-old-b.md")
-        # Project candidate separated
-        self.assertEqual(len(r1["runs"]["project_candidates"]), 1)
-        self.assertEqual(r1["runs"]["project_candidates"][0]["project"], "alpha")
-        # Health digest ignores "recall miss: none"
-        self.assertEqual(r1["health_digest"]["recall_miss_runs"], 0)
-        self.assertEqual(r1["health_digest"]["missing_record_check"], 0)
 
         # Save Retro #1 ledger (adopting zebra #2, queueing past #1 as queued-mechanism)
         _write_retro(
@@ -374,10 +430,7 @@ violations:
             "---\ntype: run\ndate: 2027-01-02\nskill: retro\noutcome: partial\n---\n## Result\n- interrupted before writing ledger\n",
         )
         # Now a new same-day run with an EARLIER alphabetical slug arrives on 2027-01-02!
-        _write(
-            area / "runs" / "2027" / "2027-01-02-alpha.md",
-            "---\ndate: 2027-01-02\noutcome: done\n---\n## Result\n- done without check line\n## Corrections\n- recall miss: rule was in notes\n## Learned\n- Legacy prose mentions candidate mechanism for alpha.\n- This is not a candidate at all.\n",
-        )
+        _write_run(area, "2027-01-02", "alpha", learned="- candidate mechanism: Late alpha")
 
         # Second scan on 2027-01-20 (18 days later -> queued-mechanism resurfaces, alpha is NOT skipped, zebra #2 is deduplicated, older reaches exhausted!)
         r2 = scan.scan_area(area, datetime.date(2027, 1, 20))
@@ -389,19 +442,12 @@ violations:
         ]
         self.assertIn("cand:2027-01-02-alpha#1", recent_cand_ids)
         self.assertNotIn("cand:2027-01-02-zebra#2", recent_cand_ids)
-        # Legacy negation filtered out ("not a candidate" not extracted)
-        alpha_run = [r for r in r2["runs"]["recent_runs_with_candidates"] if r["run_key"].endswith("alpha.md")][0]
-        self.assertEqual(len(alpha_run["candidates"]), 1)
-        self.assertFalse(alpha_run["candidates"][0]["structured"])
         # Older drain exhausted
         self.assertEqual(r2["runs"]["older_runs_with_candidates"][0]["run_key"], "2026/2026-12-20-old-a.md")
         self.assertEqual(r2["runs"]["remaining_older_runs"], 0)
         self.assertEqual(r2["watermarks"]["suggested_older_down_to"], "exhausted")
         # Queued-mechanism surfaced after >= 14 days
         self.assertEqual([x["item_id"] for x in r2["continuity_items"]], ["cand:2027-01-01-past#1"])
-        # Health digest caught missing Record check and positive recall miss
-        self.assertEqual(r2["health_digest"]["missing_record_check"], 1)
-        self.assertEqual(r2["health_digest"]["recall_miss_runs"], 1)
 
         # Carry-forward later-answer retro closes queued-mechanism as adopted -> stops resurfacing
         _write_retro(
