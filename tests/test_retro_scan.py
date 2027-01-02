@@ -24,6 +24,42 @@ def _write(path: Path, content: str) -> Path:
     return path
 
 
+def _write_retro(
+    path: Path,
+    as_of: str,
+    rows: list[tuple[str, str, str, str, str]],
+    *,
+    made: str | None = None,
+    cutoff: str | None = None,
+    recent_up_to: str = "none",
+    older_down_to: str = "none",
+    remaining: str = "0/0/0",
+    scanner: str = "script",
+) -> Path:
+    """Write a completed retro record; rows are (item_id, kind, title, outcome, note).
+
+    Without made and cutoff, the record is made at 10:00 on as_of and is a first retro with a 7-day window.
+    """
+    made = made or f"{as_of} 10:00"
+    cutoff = cutoff or (datetime.date.fromisoformat(as_of) - datetime.timedelta(days=7)).isoformat()
+    ledger = "".join(f"| {' | '.join(row)} |\n" for row in rows)
+    return _write(
+        path,
+        f"""---
+type: run
+date: {as_of}
+skill: retro
+outcome: done
+---
+## Result
+- retro: as-of {as_of} | made {made} | cutoff {cutoff} | recent_up_to {recent_up_to} | older_down_to {older_down_to} | remaining {remaining} | scanner {scanner}
+
+| item_id | kind | title | outcome | note |
+| --- | --- | --- | --- | --- |
+{ledger}""",
+    )
+
+
 class TestRetroScanner(unittest.TestCase):
     def _make_area(self) -> Path:
         td = tempfile.TemporaryDirectory()
@@ -246,24 +282,15 @@ violations:
         )
 
         # Prior retro run on 2026-12-15
-        _write(
+        _write_retro(
             area / "runs" / "2026" / "2026-12-15-retro.md",
-            """---
-type: run
-date: 2026-12-15
-skill: retro
-outcome: done
----
-## Result
-- retro: as-of 2026-12-15 | made 2026-12-15 10:00 | cutoff 2026-12-08 | recent_up_to none | older_down_to none | remaining 0/0/0 | scanner script
-
-| item_id | kind | title | outcome | note |
-| --- | --- | --- | --- | --- |
-| fb:2026-12-05-kept-quiet | feedback | Quiet | kept | violations=1 |
-| fb:2026-12-06-kept-resurfaced | feedback | Resurfaced | kept | violations=0 |
-| fb:2026-12-07-queued-elapsed | feedback | Queued | queued-check | build lint check |
-| fb:2026-12-08-drift | feedback | Drift | applied | policies/email.md |
-""",
+            "2026-12-15",
+            [
+                ("fb:2026-12-05-kept-quiet", "feedback", "Quiet", "kept", "violations=1"),
+                ("fb:2026-12-06-kept-resurfaced", "feedback", "Resurfaced", "kept", "violations=0"),
+                ("fb:2026-12-07-queued-elapsed", "feedback", "Queued", "queued-check", "build lint check"),
+                ("fb:2026-12-08-drift", "feedback", "Drift", "applied", "policies/email.md"),
+            ],
         )
 
         res = scan.scan_area(area, datetime.date(2027, 1, 2))
@@ -330,22 +357,16 @@ outcome: done
         self.assertEqual(r1["health_digest"]["missing_record_check"], 0)
 
         # Save Retro #1 ledger (adopting zebra #2, queueing past #1 as queued-mechanism)
-        _write(
+        _write_retro(
             area / "runs" / "2027" / "2027-01-02-retro-1.md",
-            """---
-type: run
-date: 2027-01-02
-skill: retro
-outcome: done
----
-## Result
-- retro: as-of 2027-01-02 | made 2027-01-02 10:00 | cutoff 2026-12-26 | recent_up_to 2027/2027-01-01-past.md | older_down_to 2026/2026-12-24-old-b.md | remaining 0/0/1 | scanner script
-
-| item_id | kind | title | outcome | note |
-| --- | --- | --- | --- | --- |
-| cand:2027-01-02-zebra#2 | candidate-mechanism | Same day zebra | adopted | done |
-| cand:2027-01-01-past#1 | candidate-mechanism | Past principle | queued-mechanism | implement later |
-""",
+            "2027-01-02",
+            [
+                ("cand:2027-01-02-zebra#2", "candidate-mechanism", "Same day zebra", "adopted", "done"),
+                ("cand:2027-01-01-past#1", "candidate-mechanism", "Past principle", "queued-mechanism", "implement later"),
+            ],
+            recent_up_to="2027/2027-01-01-past.md",
+            older_down_to="2026/2026-12-24-old-b.md",
+            remaining="0/0/1",
         )
         # Also write an interrupted partial retro record with NO valid retro: metadata line (must be ignored for watermarks!)
         _write(
@@ -383,21 +404,18 @@ outcome: done
         self.assertEqual(r2["health_digest"]["recall_miss_runs"], 1)
 
         # Carry-forward later-answer retro closes queued-mechanism as adopted -> stops resurfacing
-        _write(
+        _write_retro(
             area / "runs" / "2027" / "2027-01-20-retro-later.md",
-            """---
-type: run
-date: 2027-01-20
-skill: retro
-outcome: done
----
-## Result
-- retro: as-of 2027-01-20 | made 2027-01-20 12:00 | cutoff 2026-12-26 | recent_up_to 2027/2027-01-01-past.md | older_down_to 2026/2026-12-24-old-b.md | remaining 0/0/1 | scanner carry-forward
-
-| item_id | kind | title | outcome | note |
-| --- | --- | --- | --- | --- |
-| cand:2027-01-01-past#1 | candidate-mechanism | Past principle | adopted | shipped in decisions.md |
-""",
+            "2027-01-20",
+            [
+                ("cand:2027-01-01-past#1", "candidate-mechanism", "Past principle", "adopted", "shipped in decisions.md"),
+            ],
+            made="2027-01-20 12:00",
+            cutoff="2026-12-26",
+            recent_up_to="2027/2027-01-01-past.md",
+            older_down_to="2026/2026-12-24-old-b.md",
+            remaining="0/0/1",
+            scanner="carry-forward",
         )
         r3 = scan.scan_area(area, datetime.date(2027, 1, 21))
         self.assertEqual(r3["continuity_items"], [])
@@ -411,20 +429,13 @@ outcome: done
 - Observed: Filled manually outside retro.
 """,
         )
-        _write(
+        _write_retro(
             area / "runs" / "2026" / "2026-12-15-retro.md",
-            """---
-date: 2026-12-15
-skill: retro
-outcome: done
----
-## Result
-- retro: as-of 2026-12-15 | made 2026-12-15 09:00 | cutoff 2026-12-08 | recent_up_to none | older_down_to none | remaining 0/0/0 | scanner script
-
-| item_id | kind | title | outcome | note |
-| --- | --- | --- | --- | --- |
-| dec:2026-12-01-sample-decision | decision | Sample | defer | revisit 2026-12-20 |
-""",
+            "2026-12-15",
+            [
+                ("dec:2026-12-01-sample-decision", "decision", "Sample", "defer", "revisit 2026-12-20"),
+            ],
+            made="2026-12-15 09:00",
         )
         res = scan.scan_area(area, datetime.date(2027, 1, 2))
         self.assertEqual(res["continuity_items"], [])
