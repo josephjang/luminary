@@ -95,9 +95,13 @@ The script makes the headline from rules. A wet hour or half is one whose condit
 |---|---|---|
 | A later row is the first wet one | `밤 10시부터 눈이 옵니다` (snow from 10 pm) | `일요일 밤부터 눈이 옵니다` (snow from Sunday night) |
 | The first of all rows is wet: name the last hour before a dry one | `오후 3시까지 눈이 옵니다` (snow until 3 pm) | `오늘 오후까지 눈이 옵니다` (snow until this afternoon) |
-| Every row is wet | `눈이 계속 옵니다` (snow goes on) | The same |
+| Every row is wet | `눈이 계속 옵니다` (snow goes on) | The same, or `목요일까지 눈이 옵니다` (snow until Thursday) when a later asked day is dry |
 | Only the daily forecast has it, in one half | `오후에 눈이 옵니다` (snow in the afternoon) | `일요일 오후에 눈이 옵니다` (snow on Sunday afternoon) |
 | Only the daily forecast has it, in both halves | `눈이 옵니다` (snow) | `일요일에 눈이 옵니다` (snow on Sunday) |
+
+A dry stretch shorter than six hours between two wet rows counts as wet. This also holds when the second wet row comes after the rows of the card. The rule is only for the headline and the line below it: the chart marks the hours as the service gives them.
+
+On the two-day card and the week card, the hourly rows can end before the asked days do. When every row is wet, the daily forecast then continues them. The headline names the last day before a day without a wet half. It says `계속` only when no asked day is dry.
 
 The first wet row, or the condition of the day, gives the kind: `비가`, `눈이`, `비나 눈이` for sleet, and `소나기가` for a shower.
 
