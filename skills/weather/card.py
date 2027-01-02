@@ -310,6 +310,8 @@ def panel(view, day):
         return Panel(day, condition, dict.fromkeys(SHAPES, f"계속 {word}") if whole else of_the_day)
     part = part_of_day(view.hours[end if begun else start].at.hour)
     if begun:
+        if any(view.wet[i] for i in rows if i > end):
+            return Panel(day, condition, of_the_day)  # it returns the same day, so "until" would read as a dry rest
         return Panel(day, condition, dict.fromkeys(SHAPES, f"{part}까지 {word}"))
     # The narrow panel drops "from". It keeps "until", because without it a snow that ends reads as one that starts.
     return Panel(day, condition, {"landscape": f"{part}부터 {word}", "portrait": f"{part} {word}"})
