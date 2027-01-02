@@ -89,6 +89,15 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("create-only operation fails because another session created that path first", proc)
         self.assertIn("existing* context note", proc)
 
+    def test_context_prune_approval_shows_destinations_and_partial_answers(self) -> None:
+        proc = (REPO_ROOT / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
+        approve = proc.split("## 3. Approve", 1)[1].split("## 4. Apply", 1)[0]
+        self.assertIn("the exact count of lines it receives, and those lines", approve)
+        self.assertIn("After a selective answer", approve)
+        self.assertIn("The record holds counts, not the draft", approve)
+        self.assertIn("is kept even when it is distilled", proc)
+        self.assertIn("snapshot + received == kept + Archived + Split/Moved", proc)
+
     def _arrival_check(self, removed: str, *destinations: str) -> subprocess.CompletedProcess:
         """Run the adapter's own arrival-check program on the given texts."""
         adapter = (REPO_ROOT / ".claude" / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
