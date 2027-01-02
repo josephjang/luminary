@@ -17,8 +17,13 @@ Every figure comes from the checked values of kma.py. On success the script writ
 of the card for the text next to it. On any failure it writes nothing, prints the reason to stderr and exits with 1.
 The rules are explained in docs/changes/2027-01-02-weather-card.md.
 """
-import argparse
 import sys
+
+if __name__ == "__main__":
+    # The output is the only file that a run writes, so the imports below leave no __pycache__.
+    sys.dont_write_bytecode = True
+
+import argparse
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
