@@ -25,7 +25,7 @@ When the user answers or revises an item from a previous retro, go straight to "
 - **Kind**: `decision`, `feedback`, `candidate-principle`, or `candidate-mechanism`.
 - **Outcome**:
   - For `decision`: `observed`, `extended`, `reversed`, `defer`.
-  - For `feedback`: `applied` (absorbed into `principles.md`, `AGENTS.md`, a skill procedure, or `<area>/policies/<skill>.md`), `queued-check` (approved to become a deterministic check in a follow-up session; file stays `status: prose`), `retired`, `kept` (remains `status: prose`; resurfaces automatically if `violations` grows), `defer`.
+  - For `feedback`: `applied` (the rule stands at its destination: `principles.md`, `AGENTS.md`, a skill procedure, or `<area>/policies/<skill>.md`; for `AGENTS.md` or a procedure, only after the edit has shipped), `queued-check` (approved repository work for this rule, either a deterministic check or an edit to `AGENTS.md` or a skill procedure, to be done in a follow-up session; file stays `status: prose`, and `note` says which work it is), `retired`, `kept` (remains `status: prose`; resurfaces automatically if `violations` grows), `defer`.
   - For `candidate-principle` / `candidate-mechanism`: `adopted`, `queued-mechanism` (approved mechanism to build in a follow-up session), `rejected`, `retired`, `defer`.
 
 ## Preconditions
@@ -64,15 +64,15 @@ When shell execution is unavailable or `scan.py` fails to run, do not abort:
 
 Work strictly in memory before asking the user; make no edits yet.
 
-1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs for whether the mechanism has shipped. Propose a shipped one for `adopted` only together with its adoption entry in `<area>/decisions.md`: when the entry exists, name it; when the mechanism shipped without one, draft the missing entry (the record of the need, the expected effect, and the observation date) and put it in the same agenda item.
+1. **Continuity items (`continuity_items`)**: review every ready `defer` item and elapsed `queued-check` / `queued-mechanism` reminder. Summarize the prior reasoning from `note` and note any new evidence since its `last_run`. For an elapsed `queued-mechanism`, check `<area>/decisions.md` and recent runs for whether the mechanism has shipped. Propose a shipped one for `adopted` only together with its adoption entry in `<area>/decisions.md`: when the entry exists, name it; when the mechanism shipped without one, draft the missing entry (the record of the need, the expected effect, and the observation date) and put it in the same agenda item. For an elapsed `queued-check`, check whether the work its `note` names has shipped: propose `check` when the check exists, naming its id, or `applied` when the rule stands in `AGENTS.md` or the skill procedure, naming the place. When it has not shipped, propose to keep it `queued-check`, or `retired` when the user no longer wants the rule.
 2. **Decisions (`decisions.overdue_date`, `decisions.event_due`)**:
    - For each `overdue_date` entry in the batch, read the run records and feedback notes it cites or relates to, and draft a concise proposed observed effect (`Observed` / localized equivalent), or recommend extending the deadline or reversing the decision.
    - For `event_due` entries, inspect recent runs to see whether any entry's trigger event has already occurred; promote only triggered entries into the decision agenda. Never include `no_due` entries.
 3. **Feedback (`feedback.repeated_prose`, `recent_prose`, `older_prose_batch`)**:
    - Read each selected feedback file in full to understand its rule, origin, and violations.
    - Group closely related feedback notes into one agenda item when they require a single decision, keeping every member's `item_id` tracked.
-   - Propose a concrete disposition for each: `applied` (naming the exact destination: `principles.md` or `<area>/policies/<skill>.md`), `queued-check` (naming the check to build in a follow-up session), `kept`, `retired`, or `defer`.
-   - Before proposing `<area>/policies/<skill>.md` as the destination, read `skills/<skill>/SKILL.md` and that skill's policy template (`templates/<skill>-policy.md`), and name the section which that procedure reads for such a rule. When no section it reads can hold the rule, propose another disposition, such as `defer` with the procedure change as a follow-up implementation item. Reading repository files is allowed; the repository boundary in Stage 4 forbids only edits.
+   - Propose a concrete disposition for each: `applied` (naming the exact destination: `principles.md` or `<area>/policies/<skill>.md`), `queued-check` (naming the check to build, or the edit to `AGENTS.md` or a skill procedure to make, in a follow-up session), `kept`, `retired`, or `defer`.
+   - Before proposing `<area>/policies/<skill>.md` as the destination, read `skills/<skill>/SKILL.md` and that skill's policy template (`templates/<skill>-policy.md`), and name the section which that procedure reads for such a rule. When no section it reads can hold the rule, propose another disposition, such as `queued-check` for the procedure change that would make room for it. Reading repository files is allowed; the repository boundary in Stage 4 forbids only edits.
 4. **Candidates (`runs.recent_runs_with_candidates`, `older_runs_with_candidates`)**:
    - Discard legacy free-form false positives (statements that are not actual candidates). Discarded noise inside inspected runs needs no ledger rows because the run watermarks advance past inspected runs.
    - Separate non-Luminary project candidates (explicit `[project: <name>]` tag or clearly targeting another project) according to policy `## Project candidates` (`separate` informational list vs `omit`).
@@ -119,9 +119,10 @@ Apply **only** what the user explicitly approved. Re-read every shared vault fil
 - **`<area>/principles.md`**: add adopted principles (situation, scope, refutation condition, source records) or newly designated candidates on user approval.
 - **`<area>/policies/<skill>.md`**: on explicit user approval, apply skill-specific rules derived from `feedback/` directly to that skill's vault policy note. Write only into the section named in Stage 2, which the target skill's procedure reads, with a value that procedure accepts, and match the section's existing table/list structure. Close the source feedback note as `status: applied` in the same step, only after that write.
 - **`<area>/feedback/<id>.md`**:
-  - `applied`: set `status: applied` and record the destination link in `Origin` or `Rule`.
+  - `applied`: only once the rule stands at its destination, set `status: applied` and record the destination link in `Origin` or `Rule`.
   - `retired`: set `status: retired` and record the reason.
-  - `check`: only when an actual check ID already exists; otherwise record `queued-check` in the ledger and keep `status: prose`.
+  - `check`: only when an actual check ID already exists.
+  - `queued-check`: for an approved check, or an approved edit to `AGENTS.md` or a skill procedure, that has not shipped; record it in the ledger and keep `status: prose`.
   - `kept` / `defer`: keep `status: prose`.
 - **Repository boundary**: never modify repository code, scripts, templates, `AGENTS.md`, or skill procedures (`skills/`, `.claude/`) during a retro run. Emit all accepted repository work (new deterministic checks, new skills, procedure edits) under **Follow-up implementation items** in both the answer and the run record.
 
@@ -143,7 +144,7 @@ The `## Result` section must include:
    - Every clustered/deduplicated member gets its **own row** with its canonical `item_id`, the shared `outcome`, and a cross-reference in `note` so no member resurfaces unreviewed.
    - For `kept`, include `violations=<n>` (current count on disk) in `note`.
    - For `defer`, include the reason and optional `revisit YYYY-MM-DD` (or revisit condition) in `note`.
-   - For `queued-check` and `queued-mechanism`, include the follow-up summary and optional `revisit YYYY-MM-DD` in `note`.
+   - For `queued-check` and `queued-mechanism`, include the follow-up summary (for `queued-check`, whether it is a check or an edit, and of which file) and optional `revisit YYYY-MM-DD` in `note`.
 4. **Follow-up implementation items**: bulleted list of accepted repository work for a dedicated implementation session or `work-intake`, or `none`.
 5. **`Record check:` line** per `skills/record/SKILL.md`.
 
