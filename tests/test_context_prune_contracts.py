@@ -2,9 +2,6 @@
 
 from pathlib import Path
 import re
-import shutil
-import subprocess
-import tempfile
 import tomllib
 import unittest
 
@@ -87,13 +84,10 @@ class ContextPruneContractsTest(unittest.TestCase):
 
         # 6. One move operation, which also serves targets without a timeline
         self.assertEqual(proc.count("**Move operation**"), 1)
-        self.assertIn("adding that heading at the end of the file when it is missing", proc)
-        self.assertIn("append the incoming lines that stay active", proc)
+        self.assertIn("add its timeline heading at the end of the file when it is missing", proc)
         self.assertIn("it must not be the source note itself", proc)
-        self.assertIn("adding `## Timeline` at its end first when it is missing", proc)
 
-        # A selected note that is also a target receives lines before its own update
-        self.assertIn("or a selected note that receives lines from another", proc)
+        # A selected note can also be a target, before or after its own update
         self.assertIn("including the lines this run moved there", proc)
 
         # 7. Single-pass split safety (existing target snapshot + new target collision stop)
@@ -117,37 +111,22 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("When the scan finds no candidate, or no named note is eligible", select)
         self.assertIn("A note outside `context` or under an excluded path is never eligible", select)
 
-    def _arrival_check(self, removed: str, *destinations: str) -> subprocess.CompletedProcess:
-        """Run the adapter's own arrival-check program on the given texts."""
+    def test_context_prune_moves_lines_with_the_script(self) -> None:
+        proc = (REPO_ROOT / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
         adapter = (REPO_ROOT / ".claude" / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
-        program = re.search(r"`awk '(.*?)' <\(sed", adapter)
-        self.assertIsNotNone(program, "Missing arrival-check command in the adapter")
-        with tempfile.TemporaryDirectory() as folder:
-            files = []
-            for index, text in enumerate((removed, *destinations)):
-                path = Path(folder) / f"{index}.md"
-                path.write_text(text, encoding="utf-8")
-                files.append(str(path))
-            return subprocess.run(["awk", program.group(1), *files], capture_output=True, text=True, check=False)
-
-    @unittest.skipUnless(shutil.which("awk"), "awk is not available")
-    def test_arrival_check_counts_lines_in_every_destination(self) -> None:
-        archive = "## Archived Timeline\n- a\n- b\n"
-        self.assertEqual(self._arrival_check("- a\n- b\n", archive).returncode, 0)
-        # CRLF in a destination is not a difference.
-        self.assertEqual(self._arrival_check("- a\n- b\n", archive.replace("\n", "\r\n")).returncode, 0)
-        # Two identical lines need two copies, which two destination files may share.
-        short = self._arrival_check("- a\n- b\n- b\n", archive)
-        self.assertEqual(short.returncode, 1)
-        self.assertIn("MISSING 1: - b", short.stdout)
-        shared = self._arrival_check("- a\n- b\n- b\n", archive, "## Timeline\n- b\n")
-        self.assertEqual(shared.returncode, 0)
-        self.assertIn("3 lines checked", shared.stdout)
-        # A wrong line range that selects nothing does not pass, whatever the destinations hold.
-        for destinations in ((archive,), ("",), (archive, archive)):
-            empty = self._arrival_check("", *destinations)
-            self.assertEqual(empty.returncode, 1)
-            self.assertEqual(empty.stdout, "0 lines checked\n")
+        for name, text in (("procedure", proc), ("adapter", adapter)):
+            self.assertIn("skills/context-prune/move_lines.py", text, name)
+            self.assertIn("--dry-run", text, name)
+            self.assertNotIn("awk", text, name)
+        self.assertTrue((REPO_ROOT / "skills" / "context-prune" / "move_lines.py").is_file())
+        self.assertIn("Never write a whole existing file back; the script of the move operation is the only exception", proc)
+        self.assertIn("A refusal is never worked around with another tool", proc)
+        self.assertIn("Only when Python cannot run", proc)
+        # The synthesis comes between the dry run and the move.
+        order = proc.split("### Order", 1)[1].split("## 5. Record", 1)[0]
+        steps = [order.index(text) for text in ("with `--dry-run`", "**Pre-edit re-read:**", "3. Run the script.")]
+        self.assertEqual(steps, sorted(steps))
+        self.assertLessEqual(len(proc.split()), 3500)
 
     def test_adapters_reserve_paths_without_shell_expansion(self) -> None:
         for skill in ("context-prune", "record"):
@@ -188,7 +167,7 @@ class ContextPruneContractsTest(unittest.TestCase):
         self.assertIn("## Current", agents)
         self.assertIn("## Open", agents)
         self.assertIn("## References", agents)
-        self.assertIn("`context-prune` (`docs/changes/2027-01-01-context-prune-skill.md`)", agents)
+        self.assertIn("`context-prune` (`docs/changes/2027-01-01-context-prune-skill.md`, `docs/changes/2027-01-02-context-prune-move-lines.md`)", agents)
         self.assertIn("When `reference` is unset or invalid, one-off research is filed under `context` too", record_proc)
         self.assertIn("note that collects one-off research", record_proc)
         self.assertIn("says that it is unconfirmed", record_proc)
@@ -213,7 +192,9 @@ class ContextPruneContractsTest(unittest.TestCase):
             REPO_ROOT / "docs" / "superpowers" / "plans" / "2027-01-01-context-prune.md",
             REPO_ROOT / "docs" / "superpowers" / "specs" / "2027-01-01-context-prune-design.md",
             REPO_ROOT / "docs" / "superpowers" / "specs" / "figures" / "2027-01-01-context-prune-flow.svg",
+            REPO_ROOT / "docs" / "changes" / "2027-01-02-context-prune-move-lines.md",
             REPO_ROOT / "skills" / "context-prune" / "SKILL.md",
+            REPO_ROOT / "skills" / "context-prune" / "move_lines.py",
             REPO_ROOT / ".claude" / "skills" / "context-prune" / "SKILL.md",
             REPO_ROOT / "templates" / "context-prune-policy.md",
             REPO_ROOT / "luminary.example.toml",
