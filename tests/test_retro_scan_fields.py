@@ -70,5 +70,52 @@ class TestDecisionFieldLabels(unittest.TestCase):
                 self.assertIsNone(scan._match_field_line(line, "Due:"))
 
 
+class TestCommaSeparatedTerms(unittest.TestCase):
+    def test_split_csv(self) -> None:
+        cases = {
+            "isn't a candidate, no candidate": ["isn't a candidate", "no candidate"],
+            "pas d'effet, vide": ["pas d'effet", "vide"],
+            "'tis, other": ["'tis", "other"],
+            '"a, b", c': ["a, b", "c"],
+            "c, 'a, b' ": ["c", "a, b"],
+            "'it isn't, yet', c": ["it isn't, yet", "c"],
+            '5" wide, 6" wide': ['5" wide', '6" wide'],
+            "`a`, '', , b,": ["a", "b"],
+            "": [],
+            "'": ["'"],
+        }
+        for value, expected in cases.items():
+            with self.subTest(value=value):
+                self.assertEqual(scan._split_csv(value), expected)
+
+    def test_apostrophes_in_policy_terms(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            area = Path(td)
+            (area / "policies").mkdir()
+            (area / "runs").mkdir()
+            (area / "policies" / "retro.md").write_text(
+                "## Decision fields\n- empty markers: pas d'effet, vide\n\n"
+                "## Legacy candidate terms\n- negation terms: isn't a candidate, rejected candidate\n",
+                encoding="utf-8",
+            )
+            (area / "decisions.md").write_text(
+                "### 2026-11-01 Sample\n- Observation date: 2026-12-10\n- Observed: vide\n", encoding="utf-8"
+            )
+            (area / "runs" / "2026-12-30-sample.md").write_text(
+                "---\ndate: 2026-12-30\n---\n## Learned\n- This isn't a candidate here\n- Rejected candidate again\n",
+                encoding="utf-8",
+            )
+            result = scan.scan_area(area, AS_OF)
+        self.assertEqual([d["item_id"] for d in result["decisions"]["overdue_date"]], ["dec:2026-11-01-sample"])
+        self.assertEqual(result["runs"]["recent_runs_scanned"], 1)
+        self.assertEqual(result["runs"]["recent_runs_with_candidates"], [])
+
+    def test_quoted_items_in_an_inline_frontmatter_list(self) -> None:
+        warnings: list[str] = []
+        fm, _ = scan.parse_frontmatter('---\nviolations: ["runs/a, b.md", runs/c.md]\n---\n', "x.md", warnings)
+        self.assertEqual(fm["violations"], ["runs/a, b.md", "runs/c.md"])
+        self.assertEqual(warnings, [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,6 +25,8 @@ STRUCTURED_CANDIDATE_RE = re.compile(
 )
 # What follows a decision field label: an optional parenthetical note, then an ASCII or full-width colon.
 FIELD_VALUE_RE = re.compile(r"(?:[(（][^)）]*[)）]\s*)?[:：](.*)")
+# A quote counts only around a whole comma-separated item; any other one, such as an apostrophe, is plain text.
+QUOTED_ITEM_RE = re.compile(r"""\s*(['"])(.*?)\1\s*(?:,|\Z)""", re.DOTALL)
 RECORD_CHECK_RE = re.compile(r"^\s*(?:-\s+)?Record check\s*:", re.MULTILINE)
 RETRO_META_RE = re.compile(r"^\s*(?:-\s+)?retro\s*:\s*(.+)$", re.MULTILINE)
 MADE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})")
@@ -87,26 +89,20 @@ def _strip_quotes(value: str) -> str:
 
 def _split_csv(value: str) -> list[str]:
     items: list[str] = []
-    buf: list[str] = []
-    quote: str | None = None
-    for ch in value:
-        if quote:
-            if ch == quote:
-                quote = None
-            else:
-                buf.append(ch)
-        elif ch in ("'", '"'):
-            quote = ch
-        elif ch == ",":
-            token = _strip_quotes("".join(buf))
-            if token:
-                items.append(token)
-            buf = []
+    pos = 0
+    while pos < len(value):
+        m = QUOTED_ITEM_RE.match(value, pos)
+        if m:
+            raw = m.group(2)
+            pos = m.end()
         else:
-            buf.append(ch)
-    token = _strip_quotes("".join(buf))
-    if token:
-        items.append(token)
+            comma = value.find(",", pos)
+            end = comma if comma != -1 else len(value)
+            raw = value[pos:end]
+            pos = end + 1
+        token = _strip_quotes(raw)
+        if token:
+            items.append(token)
     return items
 
 
