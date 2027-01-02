@@ -154,8 +154,8 @@ When the user answers deferred items or revises an earlier retro outcome:
 1. Read configuration, `self.md`, and `principles.md` (no full scan required). Locate the newest non-blocked/non-cancelled `skill: retro` run record with a valid `retro:` metadata line (or the run the user names).
 2. Apply any newly approved vault learning-record writes per Stage 4 (re-reading every shared file immediately before editing).
 3. Record the updated outcomes without violating `skills/record/SKILL.md` Invariant 1:
-   - **Same session** that created that retro run record: re-read that record immediately and update the affected ledger rows and follow-up list in place (and update `outcome: done` if all presented items were settled).
-   - **Later session**: never edit a run record created by another session. Reserve and write a new `skill: retro` run record carrying forward the newest valid retro's `cutoff`, `recent_up_to`, `older_down_to`, and `remaining` counts verbatim with `scanner carry-forward`, containing only the newly answered or revised ledger rows and any resulting follow-up items.
+   - **In place**, only when this session created that retro run record and no newer one has a row for an answered item. Immediately before the edit, search the non-blocked/non-cancelled `skill: retro` run records with a later `made` for each answered `item_id`: the newest row per item counts, so a newer row would override the edit. When none has one, re-read this session's record and update the affected ledger rows and follow-up list in place (and update `outcome: done` if all presented items were settled).
+   - **In a new record** otherwise, in a later session or when a newer retro has such a row: never edit a run record created by another session. Reserve and write a new `skill: retro` run record carrying forward the newest valid retro's `cutoff`, `recent_up_to`, `older_down_to`, and `remaining` counts verbatim with `scanner carry-forward`, containing only the newly answered or revised ledger rows and any resulting follow-up items.
 
 ## Invariants
 
@@ -165,5 +165,5 @@ When the user answers deferred items or revises an earlier retro outcome:
 4. No standalone mutable retro-queue or index file is created in the vault; continuity lives solely in append-only `skill: retro` run records.
 5. Same-day runs (`date == as-of`) are never sealed behind `recent_up_to`, and soft-cap truncation never splits a single run or advances a watermark past uninspected runs.
 6. Every member of a clustered agenda item receives its own canonical `item_id` row in the ledger.
-7. Cross-session later answers never edit a prior session's run record; they write a new carry-forward `skill: retro` run record.
+7. Later answers edit a retro run record in place only when this session created it and no newer retro has a row for an answered item; otherwise they write a new carry-forward `skill: retro` run record, and never edit another session's.
 8. Approved unimplemented mechanisms and checks do not receive a `decisions.md` adoption entry during retro, and a shipped mechanism is not closed as `adopted` while its entry is missing.
