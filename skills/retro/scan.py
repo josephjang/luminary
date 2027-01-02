@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from enum import Enum
 import hashlib
 import json
 from pathlib import Path
@@ -37,9 +38,17 @@ DEFAULT_EMPTY_MARKERS = ("(empty)", "-", "none", "pending")
 DEFAULT_CANDIDATE_TERMS = ("candidate principle", "candidate mechanism", "candidate")
 DEFAULT_NEGATION_TERMS = ("not a candidate", "no candidate")
 
-TERMINAL_CANDIDATE_OUTCOMES = frozenset({"adopted", "applied", "rejected", "retired"})
+CLOSED_LEDGER_OUTCOMES = frozenset({"adopted", "applied", "check", "rejected", "retired", "reversed"})
 CLOSED_FEEDBACK_STATUSES = frozenset({"applied", "check", "retired"})
-CLOSED_FEEDBACK_LEDGER_OUTCOMES = frozenset({"applied", "check", "retired"})
+
+
+class LedgerState(Enum):
+    """What an item's newest ledger row means for this scan."""
+
+    NONE = "none"  # no row, or one that leaves the answer to the item's source (observed, extended, kept)
+    CLOSED = "closed"  # settled
+    SUPPRESSED = "suppressed"  # deferred or queued, and not due yet
+    READY = "ready"  # deferred or queued, and due: listed in continuity_items only
 
 
 @dataclass
@@ -487,6 +496,35 @@ def load_retro_history(
     }
 
 
+def _ledger_row_age_days(row: dict[str, Any], as_of: date) -> int | None:
+    row_date = _parse_iso_date(row["as_of"])
+    return (as_of - row_date).days if row_date is not None else None
+
+
+def _resolve_ledger_state(
+    row: dict[str, Any] | None, as_of: date, cfg: PolicyConfig, include_deferred: bool
+) -> LedgerState:
+    if row is None:
+        return LedgerState.NONE
+    outcome = row["outcome"]
+    if outcome in CLOSED_LEDGER_OUTCOMES:
+        return LedgerState.CLOSED
+    if outcome not in ("defer", "queued-check", "queued-mechanism"):
+        return LedgerState.NONE
+
+    revisit = _parse_iso_date(row["revisit_date"])
+    if include_deferred:
+        ready = True
+    elif revisit is not None:
+        ready = revisit <= as_of
+    elif outcome == "defer":
+        ready = True
+    else:
+        age_days = _ledger_row_age_days(row, as_of)
+        ready = age_days is None or age_days >= cfg.queued_revisit_days
+    return LedgerState.READY if ready else LedgerState.SUPPRESSED
+
+
 def _unicode_slug(text: str) -> str:
     norm = unicodedata.normalize("NFKC", text).casefold()
     chars: list[str] = []
@@ -686,7 +724,8 @@ def scan_decisions(
 
         combined_obs = "\n".join(observed_parts).strip()
         obs_empty = _is_empty_marker(combined_obs, empty_markers_cf)
-        if not obs_empty:
+        state = _resolve_ledger_state(latest_ledger.get(item_id), as_of, cfg, include_deferred)
+        if not obs_empty or state is LedgerState.CLOSED:
             closed_ids.add(item_id)
             continue
 
@@ -698,18 +737,11 @@ def scan_decisions(
             upcoming_count += 1
             continue
 
-        ledger_row = latest_ledger.get(item_id)
-        if (
-            ledger_row is not None
-            and ledger_row["outcome"] == "defer"
-            and not include_deferred
-            and ledger_row["revisit_date"] is not None
-        ):
-            rev_d = _parse_iso_date(ledger_row["revisit_date"])
-            if rev_d is not None and rev_d > as_of:
-                if bucket == "overdue_date":
-                    deferred_overdue_count += 1
-                continue
+        if state in (LedgerState.SUPPRESSED, LedgerState.READY):
+            # Surfaced via continuity_items when ready; do not duplicate in normal buckets
+            if state is LedgerState.SUPPRESSED and bucket == "overdue_date":
+                deferred_overdue_count += 1
+            continue
 
         item = {
             "item_id": item_id,
@@ -746,6 +778,7 @@ def scan_feedback(
     as_of: date,
     cfg: PolicyConfig,
     history: dict[str, Any],
+    include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
     closed_ids: set[str] = set()
@@ -822,7 +855,8 @@ def scan_feedback(
         ledger_row = latest_ledger.get(item_id)
         if ledger_row is not None:
             out = ledger_row["outcome"]
-            if out in CLOSED_FEEDBACK_LEDGER_OUTCOMES:
+            state = _resolve_ledger_state(ledger_row, as_of, cfg, include_deferred)
+            if state is LedgerState.CLOSED:
                 warnings.append(
                     f"Reconciliation mismatch: {item_id} is status '{status}' on disk but latest retro ledger outcome is '{out}' ({ledger_row['run_key']})."
                 )
@@ -840,7 +874,7 @@ def scan_feedback(
                     item["previous_violations_count"] = rec_v
                     recent_prose.append(item)
                 continue
-            if out in ("defer", "queued-check"):
+            if state in (LedgerState.SUPPRESSED, LedgerState.READY):
                 # Surfaced via continuity_items when ready; do not duplicate in normal buckets
                 continue
 
@@ -934,6 +968,7 @@ def scan_runs(
     as_of: date,
     cfg: PolicyConfig,
     history: dict[str, Any],
+    include_deferred: bool,
     warnings: list[str],
 ) -> dict[str, Any]:
     empty_markers_cf = {m.strip().rstrip(".,:;").casefold() for m in cfg.empty_markers if m.strip()}
@@ -990,10 +1025,7 @@ def scan_runs(
             open_cands: list[dict[str, Any]] = []
             for cand in extracted:
                 row = latest_ledger.get(cand["item_id"])
-                if row is not None and (
-                    row["outcome"] in TERMINAL_CANDIDATE_OUTCOMES
-                    or row["outcome"] in ("defer", "queued-mechanism")
-                ):
+                if _resolve_ledger_state(row, as_of, cfg, include_deferred) is not LedgerState.NONE:
                     continue
                 cand["run_key"] = rec["run_key"]
                 cand["date"] = rec["date"]
@@ -1061,34 +1093,20 @@ def build_continuity_items(
     as_of: date,
     cfg: PolicyConfig,
     latest_ledger: dict[str, dict[str, Any]],
-    closed_decision_ids: set[str],
-    closed_feedback_ids: set[str],
+    closed_ids: set[str],
     include_deferred: bool,
 ) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
-    for item_id, row in sorted(latest_ledger.items()):
-        outcome = row["outcome"]
-        if outcome == "defer":
-            if item_id.startswith("dec:") and item_id in closed_decision_ids:
-                continue
-            if item_id.startswith("fb:") and item_id in closed_feedback_ids:
-                continue
-            rev_d = _parse_iso_date(row["revisit_date"])
-            ready = include_deferred or rev_d is None or rev_d <= as_of
-            if ready:
-                items.append({**row, "continuity_reason": "defer_ready"})
-        elif outcome == "queued-check":
-            if item_id in closed_feedback_ids:
-                continue
-            row_d = _parse_iso_date(row["as_of"])
-            age_days = (as_of - row_d).days if row_d is not None else cfg.queued_revisit_days
-            if include_deferred or age_days >= cfg.queued_revisit_days:
-                items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
-        elif outcome == "queued-mechanism":
-            row_d = _parse_iso_date(row["as_of"])
-            age_days = (as_of - row_d).days if row_d is not None else cfg.queued_revisit_days
-            if include_deferred or age_days >= cfg.queued_revisit_days:
-                items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
+    for item_id, row in latest_ledger.items():
+        if item_id in closed_ids:
+            continue
+        if _resolve_ledger_state(row, as_of, cfg, include_deferred) is not LedgerState.READY:
+            continue
+        if row["outcome"] == "defer":
+            items.append({**row, "continuity_reason": "defer_ready"})
+        else:
+            age_days = _ledger_row_age_days(row, as_of)
+            items.append({**row, "age_days": age_days, "continuity_reason": "queued_revisit"})
 
     items.sort(key=lambda x: (x["as_of"], x["item_id"]))
     return items
@@ -1116,14 +1134,13 @@ def scan_area(
     decisions = scan_decisions(
         decisions_path, as_of, cfg, history["latest_ledger"], include_deferred, warnings
     )
-    feedback = scan_feedback(feedback_dir, as_of, cfg, history, warnings)
-    runs = scan_runs(runs_dir, as_of, cfg, history, warnings)
+    feedback = scan_feedback(feedback_dir, as_of, cfg, history, include_deferred, warnings)
+    runs = scan_runs(runs_dir, as_of, cfg, history, include_deferred, warnings)
     continuity = build_continuity_items(
         as_of,
         cfg,
         history["latest_ledger"],
-        decisions["closed_ids"],
-        feedback["closed_ids"],
+        decisions["closed_ids"] | feedback["closed_ids"],
         include_deferred,
     )
 

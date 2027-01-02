@@ -133,5 +133,103 @@ class TestCandidatesInOneRecord(LedgerCase):
         self.assertEqual(ids(self.candidates(learned, policy=policy)), ["cand:2027-01-01-mail#1"])
 
 
+class TestLedgerState(LedgerCase):
+    def decisions(self, *dues: str) -> None:
+        """Write decisions D1, D2, ... with an empty observation, one for each due text."""
+        self.write(
+            "decisions.md",
+            "".join(
+                f"### 2026-11-{n:02} D{n}\n- Observation date: {due}\n- Observed: (empty)\n\n"
+                for n, due in enumerate(dues, start=1)
+            ),
+        )
+
+    def test_a_reversed_decision_is_closed(self) -> None:
+        self.decisions("2026-12-01", "After the first release", "2026-12-03")
+        self.retro(
+            "2026-12-15",
+            "dec:2026-11-01-d1 | decision | D1 | reversed | reversal appended",
+            "dec:2026-11-02-d2 | decision | D2 | reversed | reversal appended",
+        )
+        for include_deferred in (False, True):
+            with self.subTest(include_deferred=include_deferred):
+                result = self.scan(include_deferred=include_deferred)
+                self.assertEqual(ids(result["decisions"]["overdue_date"]), ["dec:2026-11-03-d3"])
+                self.assertEqual(result["decisions"]["event_due"], [])
+                self.assertEqual(result["continuity_items"], [])
+
+    def test_ready_deferrals_are_listed_once_and_leave_the_overdue_cap_free(self) -> None:
+        self.decisions(*(f"2026-12-{n:02}" for n in range(1, 8)))
+        deferred = [f"dec:2026-11-{n:02}-d{n}" for n in range(1, 6)]
+        self.retro("2026-12-15", *(f"{item} | decision | D | defer | unanswered" for item in deferred))
+        result = self.scan()
+        self.assertEqual(ids(result["continuity_items"]), deferred)
+        self.assertEqual(ids(result["decisions"]["overdue_date"]), ["dec:2026-11-06-d6", "dec:2026-11-07-d7"])
+        self.assertEqual(result["decisions"]["remaining_overdue"], 0)
+        self.assertEqual(result["decisions"]["deferred_overdue_count"], 0)
+
+    def test_a_deferral_is_hidden_until_its_revisit_date(self) -> None:
+        self.decisions("2026-12-01", "After the first release")
+        self.retro(
+            "2026-12-15",
+            "dec:2026-11-01-d1 | decision | D1 | defer | revisit 2027-01-03",
+            "dec:2026-11-02-d2 | decision | D2 | defer | revisit 2027-01-03",
+        )
+        both = ["dec:2026-11-01-d1", "dec:2026-11-02-d2"]
+        for as_of, include_deferred, listed, hidden_overdue in (
+            (AS_OF, False, [], 1),
+            (AS_OF, True, both, 0),
+            (datetime.date(2027, 1, 3), False, both, 0),
+        ):
+            with self.subTest(as_of=as_of, include_deferred=include_deferred):
+                result = self.scan(as_of, include_deferred=include_deferred)
+                self.assertEqual(ids(result["continuity_items"]), listed)
+                self.assertEqual(result["decisions"]["overdue_date"], [])
+                self.assertEqual(result["decisions"]["event_due"], [])
+                self.assertEqual(result["decisions"]["deferred_overdue_count"], hidden_overdue)
+
+    def test_the_file_decides_observed_and_extended_decisions(self) -> None:
+        self.decisions("2026-12-01", "2026-12-02")
+        self.retro(
+            "2026-12-15",
+            "dec:2026-11-01-d1 | decision | D1 | observed | works",
+            "dec:2026-11-02-d2 | decision | D2 | extended | new date",
+        )
+        self.assertEqual(
+            ids(self.scan()["decisions"]["overdue_date"]), ["dec:2026-11-01-d1", "dec:2026-11-02-d2"]
+        )
+
+    def test_queued_items_wait_for_their_revisit_date_or_the_policy_days(self) -> None:
+        self.feedback("2026-12-01", "check")
+        self.write(
+            "runs/2026/2026-12-20-work.md",
+            "---\ndate: 2026-12-20\n---\n## Learned\n"
+            "- candidate mechanism: one\n- candidate mechanism: two\n- candidate mechanism: three\n",
+        )
+        self.retro(
+            "2026-12-21",
+            "fb:2026-12-01-check | feedback | F | queued-check | build it, revisit 2027-01-02",
+            "cand:2026-12-20-work#1 | candidate-mechanism | One | queued-mechanism | build it",
+            "cand:2026-12-20-work#2 | candidate-mechanism | Two | queued-mechanism | revisit 2027-02-01",
+            "cand:2026-12-20-work#3 | candidate-mechanism | Three | rejected | no need",
+        )
+        early = ["fb:2026-12-01-check"]  # 12 days old, but its own date has come
+        later = ["cand:2026-12-20-work#1", "fb:2026-12-01-check"]
+        everything = ["cand:2026-12-20-work#1", "cand:2026-12-20-work#2", "fb:2026-12-01-check"]
+        for as_of, include_deferred, listed in (
+            (datetime.date(2027, 1, 1), False, []),
+            (AS_OF, False, early),
+            (datetime.date(2027, 1, 4), False, later),
+            (datetime.date(2027, 2, 1), False, everything),
+            (datetime.date(2027, 1, 1), True, everything),
+        ):
+            with self.subTest(as_of=as_of, include_deferred=include_deferred):
+                result = self.scan(as_of, include_deferred=include_deferred)
+                self.assertEqual(ids(result["continuity_items"]), listed)
+                self.assertEqual(result["runs"]["recent_runs_with_candidates"], [])
+                for bucket in ("repeated_prose", "recent_prose", "older_prose_batch"):
+                    self.assertEqual(result["feedback"][bucket], [])
+
+
 if __name__ == "__main__":
     unittest.main()

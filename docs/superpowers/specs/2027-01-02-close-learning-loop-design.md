@@ -131,7 +131,7 @@ Keeps headings in English and user values in the user's configured language:
      - `older_down_to` (exact `<YYYY-MM-DD>/<filename>` watermark of the oldest historical run inspected so far; older runs drain **newest-first** backward from the initial cutoff so recent history is surfaced before ancient records).
      - **Soft-cap overflow & legacy noise rule:** `recent_up_to` and `older_down_to` advance only across runs *actually inspected* in the retro run. Any run truncated before inspection because of the soft cap stays outside the watermark and is never orphaned. Conversely, legacy prose noise discarded by the agent inside inspected runs needs no individual ledger rows because the watermark advances past those inspected runs.
      - **Ledger item state map:** For every `item_id` appearing across prior retro ledgers, retains its newest row (`outcome`, `note`, `last_run`, `as_of`).
-     - `deferred_items`: items whose latest outcome is `defer`, plus any `queued-check` / `queued-mechanism` items whose revisit window (default `14` days) has elapsed while the underlying item remains unclosed.
+     - `deferred_items`: items whose latest outcome is `defer` and whose revisit date, if any, has come, plus any `queued-check` / `queued-mechanism` items whose revisit date has come or, without one, whose revisit window (default `14` days) has elapsed, while the underlying item remains unclosed.
 2. **Decisions (`<area>/decisions.md`) (*classification rules: designer call*):**
    - Splits entries by the configured heading prefix; parses due text and single-line or multiline observed-effect blocks.
    - Classifies empty-observation entries:
@@ -139,14 +139,15 @@ Keeps headings in English and user values in the user's configured language:
      - `event_due`: due text has a non-empty event condition and no overdue ISO date (including mixed `"event or by YYYY-MM-DD"` entries whose date is still in the future).
      - `upcoming`: due text has only a future ISO date `> as_of`.
      - `no_due`: due text is empty or marked none (excluded from the retro agenda).
-   - Excludes entries currently `defer` whose revisit date is still in the future (unless `--include-deferred` is passed).
+   - Treats an entry whose latest outcome is `reversed` as closed.
+   - Lists an entry currently `defer` only among `deferred_items`, never in `overdue_date` or `event_due`, and hides it while its revisit date is still in the future (unless `--include-deferred` is passed).
    - Returns up to the policy's batch limit of `overdue_date` entries (oldest due first), plus the separate `event_due` list (so pure event-triggered entries do not blindly consume the `overdue_date` batch cap) and remaining counts.
 3. **Feedback (`<area>/feedback/*.md`) (*state-without-cursor and resurfacing rules: designer call*):**
    - Parses YAML frontmatter without third-party packages (`id`, `date`, `domains`, `target`, `rule`, `status`, `check`, `violations`).
    - Does not rely on a separate feedback cursor; open state is derived directly from each file's `status` plus the latest retro ledger row for `fb:<id>`:
      - `applied`, `check`, `retired`: closed; never surfaced.
      - `prose` with latest outcome `kept`: suppressed **unless** `len(violations)` is now strictly greater than the count recorded when `kept` was decided (stored in `note`, e.g., `violations=1`), in which case it resurfaces automatically.
-     - `prose` with latest outcome `queued-check` (and `check: none`): suppressed until the revisit window (default `14` days) elapses, then resurfaced as a reminder so abandoned follow-up checks are not silently lost.
+     - `prose` with latest outcome `queued-check` (and `check: none`): suppressed until its revisit date or, without one, until the revisit window (default `14` days) elapses, then resurfaced as a reminder so abandoned follow-up checks are not silently lost.
      - `prose` with latest outcome `defer`: suppressed until its revisit date/condition is met.
    - Returns three buckets for remaining open `status == prose` items:
      - `repeated_prose`: `len(violations) >= 2` (always prioritized).
