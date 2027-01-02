@@ -3,7 +3,10 @@
 import contextlib
 import io
 import itertools
+import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -532,6 +535,16 @@ class CommandTests(unittest.TestCase):
     def test_day_that_no_card_can_show(self):
         self.assert_no_card("every asked day is over", "--days", "2027-01-01")
         self.assert_no_card("2027-01-10 is after 2027-01-09, the last day of the week block", "--days", "2027-01-10")
+
+    def test_run_leaves_nothing_beside_the_script(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for module in (card, kma):
+                shutil.copy(module.__file__, folder)
+            # These variables of the caller would hide a cache that the script writes.
+            clean = {name: value for name, value in os.environ.items()
+                     if name not in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX")}
+            subprocess.run([sys.executable, str(Path(folder) / "card.py"), "--help"], env=clean, check=True, stdout=subprocess.DEVNULL)
+            self.assertEqual(sorted(p.name for p in Path(folder).iterdir()), ["card.py", "kma.py"])
 
     def test_output_that_cannot_be_written(self):
         code, out, err, _ = self.run_card("--output", "/nowhere/card.svg")
