@@ -17,48 +17,48 @@ def panels(view, *days):
 
 
 class PanelWordTests(unittest.TestCase):
-    def assert_words(self, panel, landscape, portrait=None):
-        self.assertEqual(panel.words, {"landscape": landscape, "portrait": portrait or landscape})
+    def assert_words(self, panel, *words):
+        self.assertEqual((panel.when, panel.particle, panel.word), words)
 
     def test_until_is_not_said_when_snow_returns_the_same_day(self):
         night = {**span(0, 23, 23, "눈"), **span(1, 0, 1, "눈")}
-        halves = {"both halves": ({"morning": "한때 눈", "afternoon": "눈 계속"}, "눈"), "one half": ({"afternoon": "눈 계속"}, "오후 눈")}
-        for name, (given, word) in halves.items():
+        halves = {"both halves": ({"morning": "한때 눈", "afternoon": "눈 계속"}, ""), "one half": ({"afternoon": "눈 계속"}, "오후")}
+        for name, (given, half) in halves.items():
             with self.subTest(name):
                 _, sunday = panels(forecast({**night, **span(1, 15, 23, "눈")}, days={1: given}), day(0), day(1))
-                self.assert_words(sunday, word)
+                self.assert_words(sunday, half, "", "눈")
 
     def test_until_is_said_when_snow_returns_on_another_day(self):
         wet = {**span(0, 23, 23, "눈"), **span(1, 0, 1, "눈"), **span(2, 0, 3, "눈")}
         _, sunday = panels(forecast(wet, days={1: {"morning": "한때 눈"}}), day(0), day(1))
-        self.assert_words(sunday, "새벽까지 눈")
+        self.assert_words(sunday, "새벽", "까지", "눈")
 
     def test_from_is_said_also_when_snow_returns_the_same_day(self):
         wet = {**span(1, 2, 3, "눈"), **span(1, 15, 16, "눈")}
         _, sunday = panels(forecast(wet, days={1: {"morning": "한때 눈", "afternoon": "한때 눈"}}), day(0), day(1))
-        self.assert_words(sunday, "새벽부터 눈", "새벽 눈")
+        self.assert_words(sunday, "새벽", "부터", "눈")
 
     def test_snow_that_only_the_hours_show(self):
         _, sunday = panels(forecast(span(1, 1, 4, "눈")), day(0), day(1))
-        self.assert_words(sunday, "새벽부터 눈", "새벽 눈")
+        self.assert_words(sunday, "새벽", "부터", "눈")
         self.assertEqual((sunday.condition.kind, card.icon_of(sunday.condition)), ("snow", "snow"))
 
     def test_kinds_that_differ_in_the_hours_of_a_day_that_is_dry_in_the_daily_forecast(self):
         _, sunday = panels(forecast({(1, 9): "비", (1, 10): "눈"}), day(0), day(1))
-        self.assert_words(sunday, "오전부터 비/눈", "오전 비/눈")
+        self.assert_words(sunday, "오전", "부터", "비/눈")
         self.assertEqual(sunday.condition.kind, "sleet")
 
     def test_hours_alone_give_the_word_without_a_time_when_they_do_not_settle_it(self):
         returns = {**span(0, 23, 23, "눈"), **span(1, 0, 1, "눈"), **span(1, 15, 23, "눈")}
         _, sunday = panels(forecast(returns), day(0), day(1))
-        self.assert_words(sunday, "눈")
+        self.assert_words(sunday, "", "", "눈")
         # The hourly rows end on Wednesday 0:00, in a snow that began on Tuesday.
         _, wednesday = panels(forecast({**span(3, 18, 23, "눈"), (4, 0): "눈"}), day(3), day(4))
-        self.assert_words(wednesday, "눈")
+        self.assert_words(wednesday, "", "", "눈")
 
     def test_day_that_is_dry_in_both_forecasts_shows_the_word_of_the_service(self):
         _, sunday = panels(forecast(span(2, 0, 3, "눈"), days={1: {"afternoon": "구름많음"}}), day(0), day(1))
-        self.assert_words(sunday, "구름많음")
+        self.assert_words(sunday, "", "", "구름많음")
         self.assertEqual(sunday.condition.kind, "cloudy")
 
 
@@ -132,22 +132,23 @@ class DryTailTests(unittest.TestCase):
 class NextHourTests(unittest.TestCase):
     """It is 13:02 or later, so the forecast still holds hours that the card leaves out."""
 
-    def assert_today(self, view, today, two_days, landscape):
+    def assert_today(self, view, today, two_days, *words):
         self.assertEqual(headline(view), today)
         self.assertEqual(headline(view, day(0), day(1)), two_days)
-        self.assertEqual(panels(view, day(0), day(1))[0].words["landscape"], landscape)
+        first = panels(view, day(0), day(1))[0]
+        self.assertEqual((first.when, first.particle, first.word), words)
 
     def test_snow_starts_after_a_dry_current_hour(self):
         self.assert_today(forecast(span(0, 14, 16, "눈"), now=(2, 13, 2)),
-                          "오후 2시부터 눈이 옵니다", "오늘 오후부터 눈이 옵니다", "오후부터 눈")
+                          "오후 2시부터 눈이 옵니다", "오늘 오후부터 눈이 옵니다", "오후", "부터", "눈")
 
     def test_snow_goes_on_after_a_wet_current_hour(self):
         self.assert_today(forecast(span(0, 13, 16, "눈"), now=(2, 13, 2)),
-                          "오후 4시까지 눈이 옵니다", "오늘 오후까지 눈이 옵니다", "오후까지 눈")
+                          "오후 4시까지 눈이 옵니다", "오늘 오후까지 눈이 옵니다", "오후", "까지", "눈")
 
     def test_wet_next_hour_has_begun_when_the_forecast_does_not_hold_the_current_hour(self):
         self.assert_today(forecast(span(0, 13, 16, "눈")),
-                          "오후 4시까지 눈이 옵니다", "오늘 오후까지 눈이 옵니다", "오후까지 눈")
+                          "오후 4시까지 눈이 옵니다", "오늘 오후까지 눈이 옵니다", "오후", "까지", "눈")
 
     def test_short_pause_up_to_now_does_not_start_the_snow_again(self):
         again = lambda hour: headline(forecast({(0, 13): "눈", (0, hour): "눈"}, now=(2, hour - 1, 2)))

@@ -286,7 +286,9 @@ class Point(NamedTuple):
 class Panel(NamedTuple):
     day: kma.Day
     condition: Condition
-    words: dict  # the condition word for each shape
+    when: str  # the part of the day before the word, or "계속", or nothing
+    particle: str  # "부터" or "까지" after the part of the day, or nothing
+    word: str
 
 
 class Plan(NamedTuple):
@@ -327,26 +329,22 @@ def panel(view, day):
     start = next((i for i in rows if view.wet[i]), None)
     if condition.kind not in WET:
         if start is None:
-            return Panel(day, condition, dict.fromkeys(SHAPES, condition.word))
+            return Panel(day, condition, "", "", condition.word)
         # Only the hours show rain or snow. A dry word here would deny what the headline says.
         kind = blend(view.kinds(rows))
         condition = Condition(kind, WET[kind][1])
-    word = WET[condition.kind][1]
-    of_the_day = dict.fromkeys(SHAPES, f"{condition.half} {word}".strip())
-    if start is None:
-        return Panel(day, condition, of_the_day)
-    begun, end = view.stretch(start)
-    if begun and end >= rows[-1]:
-        # Rows that end earlier do not say how the day goes on, but the daily forecast does.
-        whole = view.hours[rows[-1]].at.hour == 23
-        return Panel(day, condition, dict.fromkeys(SHAPES, f"계속 {word}") if whole else of_the_day)
-    part = part_of_day(view.hours[end if begun else start].at.hour)
-    if begun:
-        if any(view.wet[i] for i in rows if i > end):
-            return Panel(day, condition, of_the_day)  # it returns the same day, so "until" would read as a dry rest
-        return Panel(day, condition, dict.fromkeys(SHAPES, f"{part}까지 {word}"))
-    # The narrow panel drops "from". It keeps "until", because without it a snow that ends reads as one that starts.
-    return Panel(day, condition, {"landscape": f"{part}부터 {word}", "portrait": f"{part} {word}"})
+    when, particle = condition.half, ""
+    if start is not None:
+        begun, end = view.stretch(start)
+        if not begun:
+            when, particle = part_of_day(view.hours[start].at.hour), "부터"
+        elif end >= rows[-1]:
+            # Rows that end earlier do not say how the day goes on, but the daily forecast does.
+            if view.hours[rows[-1]].at.hour == 23:
+                when = "계속"
+        elif not any(view.wet[i] for i in rows if i > end):  # if it returns the same day, "until" would read as a dry rest
+            when, particle = part_of_day(view.hours[end].at.hour), "까지"
+    return Panel(day, condition, when, particle, WET[condition.kind][1])
 
 
 def plan(view, days=(), week=None):
@@ -620,11 +618,14 @@ def week_in_rows(drawing, plan, y0, row):
 def panels(drawing, plan, shape, x0, y, across, gap):
     """One panel for each of two days: the high on the left, and the icon with its word on the right."""
     wide, names = (across - gap) / 2, {plan.view.today: "오늘 ", plan.view.today + timedelta(days=1): "내일 "}
+    # The narrow panel drops "from". It keeps "until", because without it a snow that ends reads as one that starts.
+    dropped = "부터" if shape == "portrait" else ""
+    words = [f"{panel.when}{panel.particle.removeprefix(dropped)} {panel.word}".strip() for panel in plan.panels]
     # A long word gets smaller type, so that the high stays the largest text.
-    word_size = min(fit(panel.words[shape], 26, 0.45 * wide) for panel in plan.panels)
-    group = max(96, *(width(panel.words[shape], word_size) for panel in plan.panels))
+    word_size = min(fit(word, 26, 0.45 * wide) for word in words)
+    group = max(96, *(width(word, word_size) for word in words))
     high_size = min(fit(degrees(panel.day.high), 108, wide - 24 - 12 - group - 20) for panel in plan.panels)
-    for i, panel in enumerate(plan.panels):
+    for i, (panel, word) in enumerate(zip(plan.panels, words)):
         x, day, wet = x0 + i * (wide + gap), panel.day, panel.condition.kind in WET
         name, short = names.get(day.date, ""), f"{day.date.month}/{day.date.day} "
         drawing.rect(x, y, wide, 236, 22, "band")
@@ -632,7 +633,7 @@ def panels(drawing, plan, shape, x0, y, across, gap):
         middle = x + wide - max(78, 20 + group / 2)
         if panel.condition.kind:
             drawing.icon(icon_of(panel.condition), middle, y + 82, 96)
-        drawing.text(middle, y + 162, panel.words[shape], word_size, "accent" if wet else "ink", "middle", 800)
+        drawing.text(middle, y + 162, word, word_size, "accent" if wet else "ink", "middle", 800)
         drawing.text(x + 24, y + 166, degrees(day.high), high_size, weight=800, spacing=TIGHT)
         drawing.text(x + 30, y + 212, f"최저 {degrees(day.low)}", 30, "mute", weight=800)
 
