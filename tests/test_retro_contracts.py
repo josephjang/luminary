@@ -1,0 +1,39 @@
+"""Contract tests for the retro procedure's text."""
+
+from pathlib import Path
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _between(text: str, start: str, end: str) -> str:
+    """Return the text after the first `start` and before the next `end`."""
+    return text.split(start, 1)[1].split(end, 1)[0]
+
+
+class RetroProcedureContractsTest(unittest.TestCase):
+    """Verify the rules of skills/retro/SKILL.md that no script enforces."""
+
+    def setUp(self) -> None:
+        self.proc = (REPO_ROOT / "skills" / "retro" / "SKILL.md").read_text(encoding="utf-8")
+        self.synthesize = _between(self.proc, "## 2. Synthesize and Filter", "## 3. Present and Decide")
+        self.close = _between(self.proc, "## 4. Close Learning Records", "## 5. Record and Ledger")
+        self.invariants = self.proc.split("## Invariants", 1)[1]
+
+    def test_shipped_mechanism_closes_only_with_its_adoption_entry(self) -> None:
+        continuity = _between(self.synthesize, "1. **Continuity items", "2. **Decisions")
+        self.assertIn("only together with its adoption entry in `<area>/decisions.md`", continuity)
+        self.assertIn("draft the missing entry", continuity)
+
+        adopted = _between(self.close, "  - `adopted`:", "\n- **`<area>/principles.md`**")
+        self.assertIn("a mechanism that has shipped without its entry", adopted)
+        self.assertIn("only then close its ledger row as `adopted`", adopted)
+        self.assertIn("without approval the row stays `queued-mechanism`", adopted)
+        # The ban still covers what is not implemented
+        self.assertIn("Do **not** append a `decisions.md` adoption entry for approved but unimplemented", adopted)
+        self.assertIn("not closed as `adopted` while its entry is missing", self.invariants)
+
+
+if __name__ == "__main__":
+    unittest.main()
