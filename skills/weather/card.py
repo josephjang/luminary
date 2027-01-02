@@ -133,6 +133,17 @@ class Forecast:
             end += 1
         return self.begun if start == 0 else self.wet[start - 1], end
 
+    def goes_on(self, end, last_day):
+        """Whether a stretch that ends at this row can go on after the last row, up to this day: fewer than six dry
+        hours follow it in the rows, and the daily forecast is wet in the half of the day that comes next."""
+        if self.hours[-1].at - self.hours[end].at >= PAUSE:
+            return False
+        after = self.hours[-1].at + timedelta(hours=1)
+        if after.date() > last_day:
+            return False
+        day = self.days[(after.date() - self.today).days]
+        return kind_of((day.morning if after.hour < 12 else day.afternoon) or "") in WET
+
     def condition(self, day):
         """The daily forecast has two conditions for a day; this is the one that a card shows."""
         halves = [
@@ -190,6 +201,8 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
         start = next((i for i in rows if view.hours[i].at.date() == day and view.wet[i]), None)
         if start is not None:
             begun, end = view.stretch(start)
+            if not hour_named and view.goes_on(end, days[-1]):
+                end = len(view.hours) - 1
             kinds = view.kinds(range(start, min(end, rows[-1]) + 1))
             if not begun:
                 return Rain([(time(start), True), (f"부터 {WET[blend(kinds)][0]} 옵니다", False)], True)
@@ -197,7 +210,7 @@ def rain(view, rows, days, hour_named, tomorrow=False, daily=True):
                 return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)
             if start != rows[0]:
                 return Rain([(view.name(day), True), (f"에 {WET[blend(kinds)][0]} 옵니다", False)], True)
-            # Every row is wet. The hours of a day between the asked ones can show the end.
+            # No row of the asked days ends it. The hours of a day between the asked ones can show the end.
             last = view.hours[end].at
             if end < len(view.hours) - 1 and last.date() < days[-1] and not hour_named:
                 return Rain([(time(end), True), (f"까지 {WET[blend(kinds)][0]} 옵니다", False)], True)

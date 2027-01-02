@@ -1,6 +1,7 @@
 """The weather card: how its words follow rain or snow through a day and past it, on fixed forecasts. No network."""
 
 import unittest
+from datetime import datetime, timedelta
 
 from test_weather_card import card, day, forecast, headline, span
 
@@ -81,6 +82,45 @@ class DaysApartTests(unittest.TestCase):
     def test_snow_through_the_last_asked_day_still_goes_on(self):
         view = forecast({**span(0, 13, 23, "눈"), **span(1, 0, 23, "눈")})
         self.assertEqual(headline(view, day(0), day(1)), "눈이 계속 옵니다")
+
+
+class DryTailTests(unittest.TestCase):
+    """It snows from Saturday on, and the hourly rows end dry, on Wednesday 0:00 unless a test says otherwise."""
+
+    SNOW = {"morning": "눈", "afternoon": "눈"}
+
+    def view(self, dry, days, rows=84):
+        last = datetime(2027, 1, 2, 13) + timedelta(hours=rows - 1)
+        tail = [last - timedelta(hours=back) for back in range(dry)]
+        return forecast({(at.day - 2, at.hour): "흐림" for at in tail}, skies="눈", days=days, rows=rows)
+
+    def test_daily_forecast_continues_snow_over_a_short_dry_tail(self):
+        daily = {number: self.SNOW for number in range(6)}
+        for dry in (1, 3, 5):
+            with self.subTest(dry=dry):
+                self.assertEqual(headline(self.view(dry, daily), week="all"), "목요일까지 눈이 옵니다")
+                self.assertEqual(headline(self.view(dry, daily), day(0), day(5)), "눈이 계속 옵니다")
+
+    def test_dry_tail_of_six_hours_ends_the_snow(self):
+        daily = {number: self.SNOW for number in range(6)}
+        self.assertEqual(headline(self.view(6, daily), week="all"), "화요일 저녁까지 눈이 옵니다")
+
+    def test_half_of_the_next_hour_decides(self):
+        # After 84 rows the next hour is Wednesday 1:00, and after 95 rows it is Wednesday 12:00.
+        cases = [(84, "morning", "수요일까지"), (84, "afternoon", "화요일 밤까지"),
+                 (95, "morning", "수요일 오전까지"), (95, "afternoon", "수요일까지")]
+        for rows, half, until in cases:
+            with self.subTest(rows=rows, half=half):
+                self.assertEqual(headline(self.view(2, {4: {half: "눈"}}, rows), week="all"), f"{until} 눈이 옵니다")
+
+    def test_day_after_the_asked_ones_does_not_continue_the_snow(self):
+        # After 83 rows the next hour is Wednesday 0:00.
+        view = self.view(2, {number: self.SNOW for number in range(6)}, rows=83)
+        self.assertEqual(headline(view, day(0), day(3)), "화요일 밤까지 눈이 옵니다")
+        self.assertEqual(headline(view, day(0), day(4)), "눈이 계속 옵니다")
+
+    def test_kind_of_the_daily_forecast_counts(self):
+        self.assertEqual(headline(self.view(2, {4: {"morning": "비", "afternoon": "비"}}), week="all"), "수요일까지 비나 눈이 옵니다")
 
 
 class NextHourTests(unittest.TestCase):
