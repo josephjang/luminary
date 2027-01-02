@@ -2,6 +2,9 @@
 
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import tempfile
 import tomllib
 import unittest
 
@@ -68,16 +71,58 @@ class ContextPruneContractsTest(unittest.TestCase):
 
         # 4. Archive-before-shrink write order
         self.assertIn("archive-before-shrink", proc)
-        self.assertIn("Verify the archive write succeeded before touching the source note", proc)
+        self.assertIn("**Arrival check** (just before lines are removed from any note)", proc)
+        self.assertIn("at least as many times as it is removed", proc)
 
         # 5. Path-boundary validation and missing-archive blocked precondition
         self.assertIn("## Path-boundary validation", proc)
         self.assertIn("outcome: blocked", proc)
         self.assertIn("not `.`, no `..`", proc)
 
-        # 6. Single-pass split safety (existing target snapshot + new target collision stop)
+        # 6. One move operation, which also serves targets without a timeline
+        self.assertEqual(proc.count("**Move operation**"), 1)
+        self.assertIn("adding that heading at the end of the file when it is missing", proc)
+        self.assertIn("append the incoming lines that stay active", proc)
+        self.assertIn("it must not be the source note itself", proc)
+
+        # 7. Single-pass split safety (existing target snapshot + new target collision stop)
         self.assertIn("create-only operation fails because another session created that path first", proc)
         self.assertIn("existing* context note", proc)
+
+    def _arrival_check(self, removed: str, *destinations: str) -> subprocess.CompletedProcess:
+        """Run the adapter's own arrival-check program on the given texts."""
+        adapter = (REPO_ROOT / ".claude" / "skills" / "context-prune" / "SKILL.md").read_text(encoding="utf-8")
+        program = re.search(r"`awk '(.*?)' <\(sed", adapter)
+        self.assertIsNotNone(program, "Missing arrival-check command in the adapter")
+        with tempfile.TemporaryDirectory() as folder:
+            files = []
+            for index, text in enumerate((removed, *destinations)):
+                path = Path(folder) / f"{index}.md"
+                path.write_text(text, encoding="utf-8")
+                files.append(str(path))
+            return subprocess.run(["awk", program.group(1), *files], capture_output=True, text=True, check=False)
+
+    @unittest.skipUnless(shutil.which("awk"), "awk is not available")
+    def test_arrival_check_counts_lines_in_every_destination(self) -> None:
+        archive = "## Archived Timeline\n- a\n- b\n"
+        self.assertEqual(self._arrival_check("- a\n- b\n", archive).returncode, 0)
+        # CRLF in a destination is not a difference.
+        self.assertEqual(self._arrival_check("- a\n- b\n", archive.replace("\n", "\r\n")).returncode, 0)
+        # Two identical lines need two copies, which two destination files may share.
+        short = self._arrival_check("- a\n- b\n- b\n", archive)
+        self.assertEqual(short.returncode, 1)
+        self.assertIn("MISSING 1: - b", short.stdout)
+        shared = self._arrival_check("- a\n- b\n- b\n", archive, "## Timeline\n- b\n")
+        self.assertEqual(shared.returncode, 0)
+        self.assertIn("3 lines checked", shared.stdout)
+        # A wrong line range that selects nothing does not pass.
+        self.assertEqual(self._arrival_check("", archive).returncode, 1)
+
+    def test_adapters_reserve_paths_without_shell_expansion(self) -> None:
+        for skill in ("context-prune", "record"):
+            adapter = (REPO_ROOT / ".claude" / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("(set -C; : > '<path>')", adapter)
+            self.assertNotIn('"<path>"', adapter)
 
     def test_policy_template_and_ledger_contract(self) -> None:
         policy = (REPO_ROOT / "templates" / "context-prune-policy.md").read_text(encoding="utf-8")

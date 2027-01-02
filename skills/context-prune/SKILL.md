@@ -35,6 +35,8 @@ Before reading or writing any destination root, validate every configured destin
 - When both `archive` and `reference` are set, they must not overlap (neither equals or contains the other).
 - Every `split-context` target must resolve to a writable path inside `context` outside `<area>`, `read_only`, `context_exclude`, `<archive>`, `<reference>`, and hidden folders.
 
+A valid root does not make every path under it safe. Just before each write, resolve the destination's final path with links followed (for a new file, its nearest existing parent folder). It must still be inside its own root and outside every protected path, and it must not be the source note itself. Otherwise do not write it, and keep its lines in the source.
+
 ## Preconditions
 
 A run that stops here says why, writes a run record with `skill: context-prune` and `outcome: blocked`, and leaves no ledger table.
@@ -98,29 +100,33 @@ Ask the user for explicit approval. The user may approve all, approve selectivel
 
 ## 4. Apply
 
-Apply approved actions per note in strict crash-safe and concurrent-safe order:
+Destinations are written first and the source note last (archive-before-shrink), so a stop at any point leaves every line in at least one file.
 
-0. **Pre-flight re-read (source and any existing single-pass split target):**
-   - Immediately after Stage 3 approval and before writing any destination file, re-read the source note whole (and any existing `split-context` target receiving single-pass synthesis).
-   - Compare against the Stage 2 snapshot. If anything other than pure tail appends to `## Timeline` changed (edits to user-authored prose, edits to `## Current`/`## Open`/`## References`, or modifications/deletions of snapshot `## Timeline` lines), stop without writing any destination or archive file, mark that note `Outcome: conflict`, and ask the user to re-draft against the updated note.
-1. **Write split targets, reference targets, and approved visuals first:**
-   - For a *new* `split-context` target receiving single-pass synthesis: if the create-only operation fails because another session created that path first, stop and ask the user to re-draft against the existing file (`Outcome: conflict`) rather than blindly appending or overwriting. Otherwise, if single-pass archiving is approved for that target, create and verify `<archive>/<target-rel>-archive.md` before writing the target's trimmed `## Timeline`.
-   - For a *new* append-only `split-context` or `move-reference` target: create with a create-only operation following neighboring frontmatter conventions (no Luminary-specific keys, no routing `aliases`). On create-only collision, re-read and append moved lines under `## Timeline` (deduplicating exact matches).
-   - For an *existing* append-only `split-context` or `move-reference` target: re-read immediately before appending moved lines under `## Timeline` (deduplicating exact matches). For an *existing* `split-context` target receiving single-pass synthesis, write its archive file (if any) first, then apply the Step 3 pre-edit re-read and update rules to it before shrinking the source note.
+Change an existing file with the smallest edit that does it, made on the content just read. Never write a whole existing file back. When the edit is refused because the file changed, re-read the file and repeat the check or the move step below that belongs to it.
+
+### Checks and the move operation
+
+- **Divergence check** (the source note, and an existing split target that receives synthesis): re-read the note whole and compare it with its Stage 2 snapshot. Only pure tail appends to `## Timeline` may differ. Any other change (to user-authored prose, to `## Current`/`## Open`/`## References`, or to a snapshot `## Timeline` line) is a conflict: leave the note as it is, mark its row `Outcome: conflict`, report every destination already written, and ask the user to re-draft against the updated note.
+- **Move operation** (every move of lines into an archive file, a split target, or a reference note). With 0 lines to move, skip it and create no file.
+  1. Resolve the destination as "Path-boundary validation" says.
+  2. When the file does not exist, create it with a create-only operation. An archive file holds `# <Title> Archive`, `Source: [[<rel>]]` (or a markdown link per `## Link style`), and the lines under `## Archived Timeline`. A split target or reference note follows the frontmatter conventions of its neighbours (no Luminary-specific keys, no routing `aliases`) and holds `# <Title>` and the lines under `## Timeline`.
+  3. When the file exists, also because create-only just failed, re-read it. An archive file must link back to this active note; a split target or reference note must cover the approved subject. If it does not, this move is a conflict: write nothing there and ask the user. Otherwise append the lines verbatim at the end of `## Archived Timeline` or `## Timeline`, adding that heading at the end of the file when it is missing. Append a line only until the file holds it as many times as it is moved, so a retry adds nothing twice and identical lines are not merged into one.
+- **Arrival check** (just before lines are removed from any note): re-read the destination and count, with a command and not by eye, every line about to be removed. The destination must hold each one at least as many times as it is removed; for a split target that archives, its `## Timeline` and its archive file count together. On any shortfall, remove nothing and report it.
+
+### Order
+
+0. **Pre-flight re-read:** immediately after approval and before any write, run the divergence check on the source note and on every existing split target that receives synthesis.
+1. **Split targets, reference targets, and approved visuals:**
+   - A target that only receives lines: the move operation.
+   - A *new* split target receiving synthesis: reserve it with the create-only operation. If the create-only operation fails because another session created that path first, that is a conflict; ask the user to re-draft against the existing file. Otherwise move its archived lines into `<archive>/<target-rel>-archive.md`, then write the target with its synthesis sections and its remaining lines.
+   - An *existing* split target receiving synthesis: move its archived lines into its archive file, then update it as step 3 updates the source. In the same edit, append the incoming lines that stay active at the end of its `## Timeline`.
    - For each approved visual: generate the asset at the create-only versioned path inside the validated attachment folder using the policy's configured visual skill/tool, and verify it before embedding using the policy's `## Link style`. Never overwrite or delete existing asset files on disk. If the visual skill/tool is unavailable or fails verification, fall back cleanly: omit the embed, proceed with approved text edits, and report the visual failure in the answer and run record.
-2. **Write the source note's archive file second (archive-before-shrink):**
-   - If 0 lines are approved for `archive`, skip Step 2 (create no empty archive file) and record `Archive path: -`.
-   - Otherwise, create `<archive>/<rel>-archive.md` using a create-only operation with `# <Title> Archive`, `Source: [[<rel>]]` (or markdown link per `## Link style`), and `## Archived Timeline` holding the approved archived lines verbatim.
-   - If create-only fails because the archive file already exists, re-read it immediately: verify it belongs to this active note (stop and ask the user if an unrelated file occupies the path), then append the newly archived lines under `## Archived Timeline` (deduplicating exact matches).
-   - Verify the archive write succeeded before touching the source note.
-3. **Pre-edit re-read and update source note last:**
-   - Re-read the source note immediately before editing.
-   - Apply the same full-note divergence check as Step 0: if anything other than pure tail appends to `## Timeline` changed since Stage 2, stop without editing the source note, set run `outcome: partial` (ledger row `Outcome: conflict`), and report every already-written destination/archive path (a later retry deduplicates exact matches on append).
-   - Otherwise:
-     - Preserve every post-snapshot `## Timeline` line added by a concurrent session verbatim at the end of `## Timeline`.
-     - Preserve all user-authored prose (including non-bullet content inside pre-existing synthesis headings and any sections below `## Timeline`) verbatim.
-     - Insert or replace only the designated synthesis sections (`## Current`, `## Open` if non-empty, `## References` if non-empty), placing new sections immediately above `## Timeline` (or keeping pre-existing headings in place).
-     - Remove only the approved `archive`, `split-context`, and `move-reference` lines from `## Timeline`.
+2. **The source note's archive file:** the move operation.
+3. **Pre-edit re-read and update of the source note:** run the divergence check, then the arrival check. When both pass:
+   - Preserve every post-snapshot `## Timeline` line added by a concurrent session verbatim at the end of `## Timeline`.
+   - Preserve all user-authored prose verbatim.
+   - Insert or replace only the designated synthesis sections, placing new ones immediately above `## Timeline` and keeping pre-existing headings in place.
+   - Remove only the approved `archive`, `split-context`, and `move-reference` lines from `## Timeline`.
 
 ## 5. Record
 
@@ -143,7 +149,7 @@ Write the run record following `skills/record/SKILL.md` with `skill: context-pru
 
 1. No context, reference, archive, or visual file is written before explicit user approval of the concrete Stage 3 draft.
 2. 100% line conservation: every snapshot `## Timeline` line is accounted for as `keep`, `archive`, `split-context`, or `move-reference`; no line is silently deleted.
-3. Archive-before-shrink: all approved split targets, reference targets, visual assets, and archive files are durably written and verified before any line is removed from the source note's `## Timeline`.
+3. Archive-before-shrink: no line is removed from a note before the arrival check has found it in its destination.
 4. Pre-flight and pre-edit re-reads preserve post-snapshot concurrent `## Timeline` appends verbatim and stop on any non-tail divergence rather than overwriting concurrent edits.
 5. User-authored prose (including custom headings, non-bullet content inside pre-existing synthesis headings, and sections below `## Timeline`) is strictly untouched.
 6. Standard markdown only: no Luminary-specific frontmatter keys, no edits to `aliases`, no central index file, and no writes outside validated paths inside `notes` (never under `read_only` or `<area>`).
