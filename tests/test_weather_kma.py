@@ -24,22 +24,27 @@ def saved(path, **params):
     return (SAVED / f"{name}-{kind[path.rsplit('/', 1)[1]]}").read_text(encoding="utf-8")
 
 
-def run(*args, get=saved, now=NOW):
+@contextlib.contextmanager
+def captured(module, get, now):
+    """Answer the requests of `module` with `get` at the time `now`. After the block, the list has its output and errors."""
     class Clock(datetime):
         @classmethod
         def now(cls, tz=None):
             return now
 
-    out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-    err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-    with (patch.object(kma, "get", get), patch.object(kma, "datetime", Clock),
-          patch.object(sys, "argv", ["kma.py", *args]),
-          contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
-        code = kma.main()
+    out, err = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))
     texts = []
+    with (patch.object(kma, "get", get), patch.object(module, "datetime", Clock),
+          contextlib.redirect_stdout(out), contextlib.redirect_stderr(err)):
+        yield texts
     for stream in (out, err):
         stream.flush()
         texts.append(stream.buffer.getvalue().decode("utf-8"))
+
+
+def run(*args, get=saved, now=NOW):
+    with captured(kma, get, now) as texts, patch.object(sys, "argv", ["kma.py", *args]):
+        code = kma.main()
     return (code, *texts)
 
 
