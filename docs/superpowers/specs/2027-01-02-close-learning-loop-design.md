@@ -134,7 +134,7 @@ Keeps headings in English and user values in the user's configured language:
      - `deferred_items`: items whose latest outcome is `defer` and whose revisit date, if any, has come, plus any `queued-check` / `queued-mechanism` items whose revisit date has come or, without one, whose revisit window (default `14` days) has elapsed, while the underlying item remains unclosed.
 2. **Decisions (`<area>/decisions.md`) (*classification rules: designer call*):**
    - Splits entries by the configured heading prefix; parses due text and single-line or multiline observed-effect blocks.
-   - Classifies empty-observation entries:
+   - Classifies empty-observation entries, taking the due date only from the text before any parenthetical or semicolon note, or from the whole due text when nothing comes before the note:
      - `overdue_date`: due text contains an ISO date `<= as_of` (including mixed `"event or by YYYY-MM-DD"` entries whose date has passed).
      - `event_due`: due text has a non-empty event condition and no overdue ISO date (including mixed `"event or by YYYY-MM-DD"` entries whose date is still in the future).
      - `upcoming`: due text has only a future ISO date `> as_of`.

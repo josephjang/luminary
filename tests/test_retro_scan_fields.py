@@ -336,6 +336,38 @@ class TestObservedFieldWithAnEmptyMarker(unittest.TestCase):
                 self.assertEqual(self._scan_observed("none yet", due), (0, []))
 
 
+class TestDateInADueNote(unittest.TestCase):
+    def test_only_the_primary_clause_gives_the_date(self) -> None:
+        for due, expected in (
+            ("After first release (decided 2026-11-01)", ("event_due", None)),
+            ("After first release; decided 2026-11-01", ("event_due", None)),
+            ("After first release\uff08decided 2026-11-01\uff09", ("event_due", None)),
+            ("After first release\uff1b decided 2026-11-01", ("event_due", None)),
+            ("none (superseded 2026-11-01)", ("no_due", None)),
+            ("none; superseded 2026-11-01", ("no_due", None)),
+            ("none\uff08superseded 2026-11-01\uff09", ("no_due", None)),
+            ("2027-02-01 (extended from 2026-12-10)", ("upcoming", "2027-02-01")),
+            ("2027-02-01\uff08extended from 2026-12-10\uff09", ("upcoming", "2027-02-01")),
+            # Without a primary clause, the note is all there is.
+            ("(2026-12-01)", ("overdue_date", "2026-12-01")),
+            (" \uff082026-12-01\uff09", ("overdue_date", "2026-12-01")),
+            ("(2027-02-01)", ("upcoming", "2027-02-01")),
+        ):
+            with self.subTest(due=due):
+                self.assertEqual(scan._classify_due_text(due, AS_OF, {"(empty)", "-", "none", "pending"}), expected)
+
+    def test_such_entries_take_no_place_in_the_overdue_batch(self) -> None:
+        result = scan_decisions(
+            "### 2026-11-01 Event\n- Observation date: After first release (decided 2026-11-01)\n- Observed: (empty)\n\n"
+            "### 2026-11-02 None\n- Observation date: none (superseded 2026-11-01)\n- Observed: (empty)\n"
+        )
+        decisions = result["decisions"]
+        self.assertEqual(decisions["overdue_date"], [])
+        self.assertEqual([d["item_id"] for d in decisions["event_due"]], ["dec:2026-11-01-event"])
+        self.assertEqual(decisions["no_due_count"], 1)
+        self.assertEqual(result["warnings"], [])
+
+
 class TestInvalidDueDate(unittest.TestCase):
     def _scan_due(self, due: str, observed: str = "(empty)") -> dict:
         return scan_decisions(f"### 2026-11-01 Sample\n- Observation date: {due}\n- Observed: {observed}\n")
@@ -345,7 +377,7 @@ class TestInvalidDueDate(unittest.TestCase):
             ("2026-11-31", "2026-11-31"),
             ("5 runs or 2026-13-01", "2026-13-01"),
             ("2026-02-29 (extended from 2026-01-31)", "2026-02-29"),
-            ("after the release (by 2026-11-31)", "2026-11-31"),
+            ("(by 2026-11-31)", "2026-11-31"),
         ):
             with self.subTest(due=due):
                 result = self._scan_due(due)
@@ -363,6 +395,7 @@ class TestInvalidDueDate(unittest.TestCase):
             ("2026-11-30", "(empty)"),
             ("2026-11-30 (extended from 2026-10-32)", "(empty)"),
             ("after the release", "(empty)"),
+            ("after the release (by 2026-11-31)", "(empty)"),
             ("2026-11-31", "works"),
         ):
             with self.subTest(due=due, observed=observed):
